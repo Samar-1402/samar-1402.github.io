@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>French Fact Cards: Grade 6-8</title>
+<style>
+:root{--pw:210mm;--ph:297mm}
+*{box-sizing:border-box}
+body{margin:0;background:#111827;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px}
+.btn{font:inherit;font-size:14px;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid #334155;background:#1e293b;color:#e2e8f0}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn-main{background:#6ee7d0;color:#0f172a;border:0;font-weight:700}
+.btn-print{background:#fcd34d;color:#0f172a;border:0;font-weight:700}
+.seg{display:inline-flex;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:3px}
+.seg button{font:inherit;font-size:14px;background:none;border:0;color:#cbd5e1;padding:7px 12px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#60a5fa;color:#0f172a;font-weight:700}
+.chk{display:inline-flex;align-items:center;gap:8px;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:#60a5fa}
+.notice{margin:0 14px 14px;padding:10px 14px;border:1px solid #f59e0b;border-radius:10px;color:#fde68a;background:#1e293b;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.notice.hidden{display:none}
+.viewbar{margin:0 14px 12px;padding:10px 14px;border-radius:10px;background:#1e3a5f;color:#bfdbfe;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.archive{margin:0 14px 14px;padding:12px 14px;border:1px solid #334155;border-radius:12px;background:#1e293b;color:#e2e8f0;font-size:14px}
+.archive[hidden],.viewbar[hidden],.notice[hidden]{display:none}
+.arch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.arow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #334155}
+.arow span{color:#cbd5e1}
+.muted{color:#94a3b8}
+.msg{color:#a7f3d0;font-size:13px;padding:0 14px 10px;min-height:18px}
+.preview{display:flex;flex-direction:column;align-items:center;gap:24px;padding:10px 0 40px}
+.page{width:var(--pw);height:var(--ph);background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.4);padding:10mm;display:flex;flex-direction:column;overflow:hidden}
+.phead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#334155;border-bottom:1px solid #e2e8f0;padding-bottom:3mm;margin-bottom:3mm;font-weight:600}
+.phead .r{color:#64748b;font-weight:400}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:0}
+.cell{padding:2.5mm;min-height:0}
+body.cut .cell{border:1px dashed #94a3b8}
+.card{height:100%;border:2px solid var(--c);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center}
+.topr{display:flex;align-items:center;gap:6px}
+.num{border:1.5px solid var(--c);color:var(--c);border-radius:999px;padding:2px 10px;font-weight:700;font-size:12px}
+.tag{background:color-mix(in srgb,var(--c) 12%,white);color:var(--c);font-size:10px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px}
+.plus{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--c);background:#fff;color:var(--c);font-weight:700;font-size:15px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.plus:hover{background:var(--c);color:#fff}
+.icon{font-size:30px;text-align:center;margin:6px 0 0;line-height:1.1}
+h3{margin:4px 0 6px;font-size:15px;line-height:1.2;text-align:center;color:#0f172a}
+.fr{font-size:11px;line-height:1.38;text-align:center;margin:0;color:#1f2937}
+.en{font-size:10px;line-height:1.35;text-align:center;color:#64748b;font-style:italic;margin:4px 0 0}
+.cwhy{font-size:9.5px;line-height:1.3;color:#334155;margin:5px 0 0;text-align:left}
+.cwhy b{color:var(--c)}
+.tip{margin-top:auto;background:color-mix(in srgb,var(--c) 10%,white);border-left:4px solid var(--c);border-radius:8px;padding:6px 9px;font-size:10px;line-height:1.35;color:#1f2937}
+.tip b{color:var(--c);letter-spacing:.03em}
+body.ink .card{background:#fff}
+body.ink .tag{background:none;border:1px solid var(--c)}
+body.ink .tip{background:none;border:1px solid var(--c);border-left-width:4px}
+body.ink .tip b{color:#111827}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:24px;position:relative;color:#1f2937;border-top:6px solid var(--c,#0f9f8f)}
+.mbox{max-height:90vh;overflow:auto}
+.mbox h2{margin:6px 0 10px;font-size:20px;color:#0f172a}
+.mtag{font-size:11px;font-weight:700;letter-spacing:.08em;color:#0f9f8f}
+.mbox p{font-size:15px;line-height:1.5;margin:0 0 10px}
+.mbox .men{color:#64748b;font-style:italic;font-size:14px}
+.mx{position:absolute;top:10px;right:12px;background:none;border:0;font-size:24px;cursor:pointer;color:#475569}
+@media print{
+  body{background:#fff}
+  .page{zoom:1!important}
+  .toolbar,.notice,.msg,.viewbar,.archive,.modal,.plus{display:none!important}
+  .preview{padding:0;gap:0;display:block}
+  .page{box-shadow:none;break-after:page;page-break-after:always;padding:10mm}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.ink *{-webkit-print-color-adjust:economy;print-color-adjust:economy}
+}
+</style>
+</head>
+<body class="cut">
+
+<div class="toolbar">
+  <button class="btn btn-main" id="shuffle">&#x1F500; New Facts (Shuffle 12)</button>
+  <button class="btn" id="archBtn">&#x1F4DA; Archive (<span id="count">0</span>)</button>
+  <div class="seg" role="group" aria-label="Paper size">
+    <button id="pA4" class="on">A4</button>
+    <button id="pLetter">US Letter</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="cut" checked> Cut Guides</label>
+  <label class="chk"><input type="checkbox" id="ink"> Ink-Saver Mode</label>
+  <button class="btn btn-print" id="print">&#x1F5A8; Print / Save as PDF</button>
+  <button class="btn" id="dl">&#x2B07; Download HTML</button>
+  <button class="btn" id="copy">Copy HTML</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<div class="viewbar" id="viewbar" hidden>
+  <span id="viewText"></span>
+  <button class="btn small" id="back">Back to latest set</button>
+</div>
+
+<div class="archive" id="archive" hidden>
+  <div class="arch-head">
+    <b>Archive of generated sets</b>
+    <button class="btn small" id="clearArch">Clear archive</button>
+  </div>
+  <div id="archList"></div>
+  <p class="muted" style="margin:8px 0 0;font-size:12px">Sets are saved in this browser only. Each New Facts click adds one set.</p>
+</div>
+
+<div class="notice hidden" id="notice">
+  <span><b>Print window blocked?</b> Use <b>Copy HTML</b>, paste it into a text file saved as <b>french_fact_cards.html</b>, open it in a browser tab, then press <b>Ctrl+P</b> (Windows) or <b>Cmd+P</b> (Mac) to save as PDF.</span>
+  <button class="btn small" id="dismiss">Dismiss</button>
+</div>
+
+<div class="preview" id="sheets"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbox" id="mbox">
+    <button class="mx" id="mx" aria-label="Close">&times;</button>
+    <div class="mtag" id="mTag"></div>
+    <h2 id="mTitle"></h2>
+    <p id="mBody"></p>
+    <p class="men" id="mEn"></p>
+  </div>
+</div>
+
+<script>
+const COLORS={CULTURE:'#0f9f8f',MOTS:'#3aa655',HISTOIRE:'#5b5fd6',GRAMMAIRE:'#d98c10',PRONONCIATION:'#d1477a','G\u00c9OGRAPHIE':'#2b8fd6'};
+
+const FACTS=[
+{c:'CULTURE',i:'\u{1F30D}',t:'Cinq continents',f:'Le fran\u00e7ais est parl\u00e9 sur les cinq continents. Plus de 300 millions de personnes le parlent.',e:'French is spoken on all five continents by over 300 million people.',x:'Le Canada, la Belgique et la Suisse sont des pays o\u00f9 l\u2019on parle fran\u00e7ais.',m:'Le fran\u00e7ais est une des six langues officielles de l\u2019ONU. Il est aussi utilis\u00e9 au Comit\u00e9 international olympique, \u00e0 c\u00f4t\u00e9 de l\u2019anglais.',me:'French is one of the six official languages of the United Nations. The International Olympic Committee also uses it alongside English.'},
+{c:'MOTS',i:'\u{1F4BB}',t:'Le mot \u00ab\u00a0ordinateur\u00a0\u00bb',f:'Le mot \u00ab\u00a0ordinateur\u00a0\u00bb a \u00e9t\u00e9 propos\u00e9 en 1955 par un professeur fran\u00e7ais, \u00e0 la demande d\u2019IBM.',e:'The French word \u201cordinateur\u201d (computer) was suggested in 1955 by a French professor, at IBM\u2019s request.',x:'Il vient du verbe \u00ab\u00a0ordonner\u00a0\u00bb, qui veut dire mettre en ordre.',m:'\u00ab\u00a0Ordonner\u00a0\u00bb veut dire mettre en ordre. Un ordinateur met en ordre des informations et fait des calculs tr\u00e8s vite.',me:'\u201cOrdonner\u201d means to put in order. A computer organizes information and does calculations very quickly.'},
+{c:'HISTOIRE',i:'\u{1F3DB}\uFE0F',t:'Une acad\u00e9mie depuis 1635',f:'L\u2019Acad\u00e9mie fran\u00e7aise a \u00e9t\u00e9 cr\u00e9\u00e9e en 1635 pour prot\u00e9ger et guider la langue fran\u00e7aise.',e:'The French Academy was founded in 1635 to protect and guide the French language.',x:'Ses 40 membres s\u2019appellent \u00ab\u00a0les Immortels\u00a0\u00bb.',m:'Ses membres sont des \u00e9crivains et des personnalit\u00e9s, et l\u2019Acad\u00e9mie r\u00e9dige le dictionnaire officiel du fran\u00e7ais.',me:'Its members are writers and well-known figures, and the Academy writes the official French dictionary.'},
+{c:'GRAMMAIRE',i:'\u{1F4C5}',t:'Les jours de la semaine',f:'\u00ab\u00a0Lundi\u00a0\u00bb vient du latin \u00ab\u00a0lunae dies\u00a0\u00bb, le jour de la Lune.',e:'\u201cLundi\u201d (Monday) comes from Latin \u201clunae dies\u201d, the day of the Moon.',x:'Mardi = Mars, mercredi = Mercure, jeudi = Jupiter, vendredi = V\u00e9nus.',m:'\u00ab\u00a0Mercredi\u00a0\u00bb vient du latin \u00ab\u00a0Mercurii dies\u00a0\u00bb, le jour de Mercure, le messager des dieux.',me:'\u201cMercredi\u201d comes from Latin \u201cMercurii dies\u201d, the day of Mercury, messenger of the gods.'},
+{c:'GRAMMAIRE',i:'\u{1F5D3}\uFE0F',t:'Des mois en minuscules',f:'En fran\u00e7ais, on n\u2019\u00e9crit pas les mois avec une majuscule : janvier, f\u00e9vrier, mars\u2026',e:'In French, month names are not capitalized: janvier, f\u00e9vrier, mars\u2026',x:'On \u00e9crit : \u00ab\u00a0le 14 juillet\u00a0\u00bb, pas \u00ab\u00a0le 14 Juillet\u00a0\u00bb.',m:'Les jours de la semaine s\u2019\u00e9crivent aussi en minuscules, sauf au d\u00e9but d\u2019une phrase.',me:'Days of the week are also written in lowercase, unless they start a sentence.'},
+{c:'GRAMMAIRE',i:'\u{1F319}',t:'Chaque nom a un genre',f:'En fran\u00e7ais, chaque nom est masculin ou f\u00e9minin : \u00ab\u00a0la lune\u00a0\u00bb, \u00ab\u00a0le soleil\u00a0\u00bb.',e:'In French, every noun is masculine or feminine: la lune (moon), le soleil (sun).',x:'Le genre se voit avec l\u2019article : le, la, les, un, une.',m:'Le genre ne suit pas toujours le sens : \u00ab\u00a0la table\u00a0\u00bb est f\u00e9minin, \u00ab\u00a0le livre\u00a0\u00bb est masculin. Il faut donc apprendre chaque nom avec son article.',me:'Gender does not always match meaning: la table is feminine, le livre is masculine. So learn each noun with its article.'},
+{c:'GRAMMAIRE',i:'\u{1F697}',t:'L\u2019adjectif apr\u00e8s le nom',f:'On place souvent l\u2019adjectif apr\u00e8s le nom : une voiture rouge, un chat noir.',e:'Adjectives usually come after the noun: une voiture rouge = a red car.',x:'Mais \u00ab\u00a0grand\u00a0\u00bb, \u00ab\u00a0petit\u00a0\u00bb et \u00ab\u00a0beau\u00a0\u00bb se placent souvent avant : un grand arbre.',m:'Les adjectifs de couleur, de forme ou de nationalit\u00e9 se placent presque toujours apr\u00e8s le nom : une maison bleue, un film fran\u00e7ais.',me:'Colour, shape and nationality adjectives almost always come after the noun: une maison bleue, un film fran\u00e7ais.'},
+{c:'GRAMMAIRE',i:'\u{1F91D}',t:'Tu ou vous\u00a0?',f:'On dit \u00ab\u00a0vous\u00a0\u00bb aux adultes qu\u2019on ne conna\u00eet pas bien, pour \u00eatre poli.',e:'Use \u201cvous\u201d with adults you don\u2019t know well, to be polite.',x:'\u00ab\u00a0Tu\u00a0\u00bb sert surtout avec les amis, la famille et les enfants.',m:'Dans un magasin ou \u00e0 l\u2019\u00e9cole, on utilise souvent \u00ab\u00a0vous\u00a0\u00bb avec les adultes, m\u00eame si on les conna\u00eet un peu.',me:'In shops or at school, people often use \u201cvous\u201d with adults, even if they know them a little.'},
+{c:'MOTS',i:'\u{1F1EB}\u{1F1F7}',t:'Mots fran\u00e7ais en anglais',f:'\u00ab\u00a0D\u00e9j\u00e0 vu\u00a0\u00bb, \u00ab\u00a0rendez-vous\u00a0\u00bb et \u00ab\u00a0entrepreneur\u00a0\u00bb viennent du fran\u00e7ais.',e:'D\u00e9j\u00e0 vu, rendez-vous and entrepreneur are French words used in English.',x:'Le fran\u00e7ais a donn\u00e9 beaucoup de mots \u00e0 l\u2019anglais, surtout dans la cuisine et la mode.',m:'\u00ab\u00a0Restaurant\u00a0\u00bb vient aussi du fran\u00e7ais : le mot d\u00e9signait d\u2019abord un bouillon qui redonne des forces.',me:'\u201cRestaurant\u201d also comes from French. The word first meant a broth that restores strength.'},
+{c:'MOTS',i:'\u{1F44B}',t:'Bonjour, \u00e7a veut dire quoi\u00a0?',f:'\u00ab\u00a0Bonjour\u00a0\u00bb veut dire \u00ab\u00a0bon jour\u00a0\u00bb. \u00ab\u00a0Bonsoir\u00a0\u00bb veut dire \u00ab\u00a0bonne soir\u00e9e\u00a0\u00bb.',e:'Bonjour literally means \u201cgood day\u201d, and bonsoir means \u201cgood evening\u201d.',x:'Dire \u00ab\u00a0bonjour\u00a0\u00bb avant une question, c\u2019est poli.',m:'On dit \u00ab\u00a0bonjour\u00a0\u00bb le matin et l\u2019apr\u00e8s-midi, et \u00ab\u00a0bonsoir\u00a0\u00bb en soir\u00e9e.',me:'Say \u201cbonjour\u201d in the morning and afternoon, and \u201cbonsoir\u201d in the evening.'},
+{c:'PRONONCIATION',i:'\u{1F431}',t:'Lettres muettes',f:'En fran\u00e7ais, beaucoup de lettres \u00e0 la fin des mots ne se prononcent pas : \u00ab\u00a0chat\u00a0\u00bb se dit \u00ab\u00a0cha\u00a0\u00bb.',e:'Many final letters are silent: \u201cchat\u201d (cat) sounds like \u201csha\u201d.',x:'Le \u00ab\u00a0t\u00a0\u00bb de \u00ab\u00a0petit\u00a0\u00bb est muet, mais il se prononce dans \u00ab\u00a0petite\u00a0\u00bb.',m:'Les lettres finales s, t, d, x et p sont souvent muettes : \u00ab\u00a0les amis\u00a0\u00bb, \u00ab\u00a0un petit prix\u00a0\u00bb.',me:'Final s, t, d, x and p are often silent: les amis, un petit prix.'},
+{c:'PRONONCIATION',i:'\u270F\uFE0F',t:'Les accents changent le sens',f:'\u00ab\u00a0Ou\u00a0\u00bb veut dire \u00ab\u00a0or\u00a0\u00bb. \u00ab\u00a0O\u00f9\u00a0\u00bb veut dire \u00ab\u00a0where\u00a0\u00bb.',e:'Accents change meaning: \u201cou\u201d means \u201cor\u201d and \u201cou\u201d with an accent (o\u00f9) means \u201cwhere\u201d.',x:'Il y a cinq signes : l\u2019accent aigu, grave, circonflexe, le tr\u00e9ma et la c\u00e9dille.',m:'L\u2019accent aigu (\u00e9) donne un son \u00ab\u00a0\u00e9\u00a0\u00bb ferm\u00e9, et l\u2019accent grave (\u00e8) donne un son \u00ab\u00a0\u00e8\u00a0\u00bb plus ouvert, comme dans \u00ab\u00a0m\u00e8re\u00a0\u00bb.',me:'The acute accent (\u00e9) gives a closed e sound, and the grave accent (\u00e8) gives an open e sound, as in m\u00e8re (mother).'},
+{c:'PRONONCIATION',i:'\u{1F95A}',t:'La ligature \u0152',f:'Les lettres \u00ab\u00a0\u0153\u00a0\u00bb et \u00ab\u00a0\u00e6\u00a0\u00bb sont des ligatures : deux lettres coll\u00e9es ensemble.',e:'\u0153 and \u00e6 are ligatures, two letters joined into one shape.',x:'On \u00e9crit \u00ab\u00a0un \u0153uf\u00a0\u00bb et \u00ab\u00a0un c\u0153ur\u00a0\u00bb.',m:'Le \u00ab\u00a0\u0153\u00a0\u00bb n\u2019appara\u00eet que dans quelques mots courants, comme \u00ab\u00a0s\u0153ur\u00a0\u00bb (sister) et \u00ab\u00a0n\u0153ud\u00a0\u00bb (knot).',me:'The letter \u0153 appears in only a few common words, such as s\u0153ur (sister) and n\u0153ud (knot).'},
+{c:'CULTURE',i:'\u{1F950}',t:'Le croissant',f:'Le croissant est souvent reli\u00e9 \u00e0 l\u2019Autriche, mais il est devenu tr\u00e8s fran\u00e7ais au XIXe si\u00e8cle.',e:'The croissant is often linked to Austria, but it became very French in the 1800s.',x:'Son nom vient de \u00ab\u00a0croissant\u00a0\u00bb, la forme d\u2019une Lune en croissant.',m:'Vers 1839, un boulanger autrichien, August Zang, a aid\u00e9 \u00e0 faire conna\u00eetre les viennoiseries \u00e0 Paris.',me:'Around 1839, Austrian baker August Zang helped make Viennese-style pastries popular in Paris.'},
+{c:'CULTURE',i:'\u{1F3C5}',t:'Les Jeux olympiques',f:'Le fran\u00e7ais et l\u2019anglais sont les deux langues officielles des Jeux olympiques.',e:'French and English are the two official languages of the Olympic Games.',x:'Les Jeux modernes ont \u00e9t\u00e9 relanc\u00e9s en 1896 par le Fran\u00e7ais Pierre de Coubertin.',m:'Pierre de Coubertin voulait que les Jeux r\u00e9unissent des athl\u00e8tes du monde entier dans un esprit de paix.',me:'Pierre de Coubertin wanted the Games to bring athletes from around the world together in a spirit of peace.'},
+{c:'CULTURE',i:'\u{1F6B4}',t:'Le Tour de France',f:'Le Tour de France est une course cycliste cr\u00e9\u00e9e en 1903.',e:'The Tour de France is a bike race created in 1903.',x:'Elle dure environ trois semaines et traverse toute la France.',m:'Le maillot jaune, port\u00e9 par le leader du classement g\u00e9n\u00e9ral, existe depuis 1919.',me:'The yellow jersey, worn by the overall leader, has been used since 1919.'},
+{c:'CULTURE',i:'\u{1F5BC}\uFE0F',t:'Le Louvre',f:'Le mus\u00e9e du Louvre, \u00e0 Paris, est l\u2019un des plus grands mus\u00e9es du monde.',e:'The Louvre in Paris is one of the largest museums in the world.',x:'Il abrite la Joconde, peinte par L\u00e9onard de Vinci.',m:'Le Louvre a d\u2019abord \u00e9t\u00e9 une forteresse au XIIe si\u00e8cle, puis un palais royal, et il est devenu un mus\u00e9e en 1793.',me:'The Louvre was first a fortress in the 1100s, then a royal palace, and became a museum in 1793.'},
+{c:'CULTURE',i:'\u{1F30D}',t:'Le fran\u00e7ais en Afrique',f:'Le fran\u00e7ais est une langue officielle dans de nombreux pays d\u2019Afrique, comme le S\u00e9n\u00e9gal.',e:'French is an official language in many African countries, such as Senegal.',x:'Le Cameroun a deux langues officielles : le fran\u00e7ais et l\u2019anglais.',m:'Au S\u00e9n\u00e9gal, le fran\u00e7ais est la langue officielle, et le wolof est aussi tr\u00e8s parl\u00e9 dans la vie de tous les jours.',me:'In Senegal, French is the official language, and Wolof is also widely spoken in daily life.'},
+{c:'G\u00c9OGRAPHIE',i:'\u26F0\uFE0F',t:'Le Mont Blanc',f:'Le Mont Blanc est la plus haute montagne des Alpes. Il est \u00e0 la fronti\u00e8re entre la France et l\u2019Italie.',e:'Mont Blanc is the tallest mountain in the Alps, on the France\u2013Italy border.',x:'Il mesure environ 4\u00a0800 m\u00e8tres d\u2019altitude.',m:'Sa hauteur change un peu avec la neige et la glace, donc on la mesure de temps en temps.',me:'Its height changes a little with snow and ice, so it is measured from time to time.'},
+{c:'G\u00c9OGRAPHIE',i:'\u{1F33F}',t:'La Guyane fran\u00e7aise',f:'La Guyane fran\u00e7aise se trouve en Am\u00e9rique du Sud, mais elle fait partie de la France.',e:'French Guiana is in South America but is part of France.',x:'C\u2019est le seul territoire fran\u00e7ais en Am\u00e9rique du Sud.',m:'Le Centre spatial guyanais, \u00e0 Kourou, lance des fus\u00e9es europ\u00e9ennes vers l\u2019espace.',me:'The Guiana Space Centre at Kourou launches European rockets into space.'},
+{c:'HISTOIRE',i:'\u{1F5FC}',t:'La tour Eiffel',f:'La tour Eiffel a \u00e9t\u00e9 construite pour l\u2019Exposition universelle de 1889 \u00e0 Paris.',e:'The Eiffel Tower was built for the 1889 World\u2019s Fair in Paris.',x:'Elle devait \u00eatre d\u00e9mont\u00e9e apr\u00e8s vingt ans, mais elle est rest\u00e9e.',m:'La tour a \u00e9t\u00e9 repeinte plusieurs fois, et elle mesure environ 330 m\u00e8tres avec ses antennes.',me:'The tower has been repainted several times, and it is about 330 metres tall with its antennas.'},
+{c:'HISTOIRE',i:'\u270D\uFE0F',t:'Louis Braille',f:'Louis Braille, un Fran\u00e7ais, a invent\u00e9 l\u2019\u00e9criture en relief pour les personnes aveugles, vers 1824.',e:'Frenchman Louis Braille invented raised-dot writing for blind people around 1824.',x:'Son alphabet utilise six points en relief.',m:'Louis Braille n\u2019avait que 15 ans lorsqu\u2019il a mis au point son syst\u00e8me d\u2019\u00e9criture.',me:'Louis Braille was only 15 when he developed his writing system.'}
+];
+
+/* Reasoning: why each fact is true, shown on each card (French). Same order as FACTS. */
+const WHY=[
+{r:"Le fran\u00e7ais est langue officielle dans des pays de tous les continents, par exemple en France, au Canada, en Belgique, en Suisse et au S\u00e9n\u00e9gal. Le chiffre de plus de 300 millions vient des estimations de l\u2019Organisation internationale de la Francophonie (OIF).",re:"French is an official language in countries on every continent, such as France, Canada, Belgium, Switzerland and Senegal. The figure of over 300 million comes from estimates by the International Organisation of La Francophonie (OIF)."},
+{r:"C\u2019est un fait d\u2019histoire de l\u2019informatique : IBM France a demand\u00e9 un mot fran\u00e7ais pour l\u2019ordinateur, et le professeur Jacques Perret a propos\u00e9 \u00ab\u00a0ordinateur\u00a0\u00bb, selon les r\u00e9cits les plus cit\u00e9s.",re:"This is a fact from computing history: IBM France asked for a French word for the computer, and professor Jacques Perret proposed \u201cordinateur\u201d, according to the most common accounts."},
+{r:"La fondation en 1635 sous le cardinal de Richelieu et le roi Louis XIII est bien document\u00e9e. Le nombre de 40 si\u00e8ges et le surnom \u00ab\u00a0Immortels\u00a0\u00bb sont aussi tr\u00e8s connus.",re:"The founding in 1635 under Cardinal Richelieu and King Louis XIII is well documented. The 40 seats and the nickname \u201cImmortels\u201d are also well known."},
+{r:"La semaine romaine \u00e9tait li\u00e9e aux astres visibles \u00e0 l\u2019\u00e9poque. Les noms viennent du latin : Lundi (Lune), Mardi (Mars), Mercredi (Mercure), Jeudi (Jupiter) et Vendredi (V\u00e9nus).",re:"The Roman week was linked to the planets visible at the time. The names come from Latin: Lundi (Moon), Mardi (Mars), Mercredi (Mercury), Jeudi (Jupiter) and Vendredi (Venus)."},
+{r:"En fran\u00e7ais, les noms de mois et de jours sont des noms communs. Or les noms communs ne prennent pas de majuscule, sauf en d\u00e9but de phrase.",re:"In French, names of months and days are common nouns. Common nouns are not capitalized, except at the start of a sentence."},
+{r:"Le genre est une r\u00e8gle de grammaire : chaque nom a un genre, indiqu\u00e9 par l\u2019article (le, la, les, un, une). Il n\u2019est pas toujours logique, donc il faut apprendre chaque nom avec son article.",re:"Gender is a grammar rule: each noun has a gender, shown by its article (le, la, les, un, une). It is not always logical, so each noun should be learned with its article."},
+{r:"C\u2019est une r\u00e8gle d\u2019ordre des mots : les adjectifs de couleur, de forme et de nationalit\u00e9 suivent en g\u00e9n\u00e9ral le nom, alors que grand, petit, beau et bon se placent souvent avant.",re:"This is a word-order rule: colour, shape and nationality adjectives usually follow the noun, while grand, petit, beau and bon often come before it."},
+{r:"Le \u00ab\u00a0vous\u00a0\u00bb marque le respect et la distance, le \u00ab\u00a0tu\u00a0\u00bb marque la proximit\u00e9. Employer \u00ab\u00a0vous\u00a0\u00bb avec un adulte qu\u2019on conna\u00eet peu est donc la r\u00e8gle de politesse habituelle.",re:"\u201cVous\u201d shows respect and distance, while \u201ctu\u201d shows closeness. Using \u201cvous\u201d with an adult you do not know well is the usual rule of politeness."},
+{r:"Ces mots sont pass\u00e9s en anglais par les contacts entre les deux langues, surtout au Moyen \u00c2ge et au XIXe si\u00e8cle. Les dictionnaires anglais les signalent comme emprunts au fran\u00e7ais. Le mot \u00ab\u00a0restaurant\u00a0\u00bb vient de \u00ab\u00a0restaurer\u00a0\u00bb, redonner des forces.",re:"These words entered English through contact between the two languages, especially in the Middle Ages and the 1800s. English dictionaries list them as borrowings from French. \u201cRestaurant\u201d comes from \u201crestaurer\u201d, to restore."},
+{r:"Le sens vient des mots eux-m\u00eames : \u00ab\u00a0bon\u00a0\u00bb (good) et \u00ab\u00a0jour\u00a0\u00bb (day) dans bonjour, \u00ab\u00a0bonne\u00a0\u00bb et \u00ab\u00a0soir\u00e9e\u00a0\u00bb dans bonsoir. C\u2019est l\u2019\u00e9tymologie de ces salutations.",re:"The meaning comes from the words themselves: bon (good) and jour (day) in bonjour, bonne and soir\u00e9e (evening) in bonsoir. This is the etymology of these greetings."},
+{r:"En fran\u00e7ais standard, les consonnes finales sont souvent muettes, sauf dans certains mots ou devant une voyelle (liaison). C\u2019est une r\u00e8gle de prononciation tr\u00e8s courante.",re:"In standard French, final consonants are often silent, except in some words or before a vowel (liaison). This is a very common pronunciation rule."},
+{r:"Les accents indiquent la prononciation et distinguent des mots au sens diff\u00e9rent, comme \u00ab\u00a0ou\u00a0\u00bb (or) et \u00ab\u00a0o\u00f9\u00a0\u00bb (where). Le fran\u00e7ais utilise cinq signes diacritiques : aigu, grave, circonflexe, tr\u00e9ma et c\u00e9dille.",re:"Accents show pronunciation and separate words with different meanings, such as ou (or) and o\u00f9 (where). French uses five diacritical marks: acute, grave, circumflex, diaeresis and cedilla."},
+{r:"\u0152 et \u00c6 viennent du latin, o\u00f9 ils \u00e9taient \u00e9crits comme des ligatures. Le fran\u00e7ais a gard\u00e9 le \u0153 dans des mots comme \u0153uf, c\u0153ur, s\u0153ur et n\u0153ud.",re:"\u0152 and \u00c6 come from Latin, where they were written as ligatures. French kept \u0153 in words like \u0153uf, c\u0153ur, s\u0153ur and n\u0153ud."},
+{r:"Le croissant est souvent rattach\u00e9 \u00e0 la kipferl, une viennoiserie autrichienne, et son nom vient de sa forme de croissant de lune. Le boulanger August Zang a ouvert une boulangerie viennoise \u00e0 Paris vers 1839.",re:"The croissant is often linked to the Austrian kipferl, and its name comes from its crescent-moon shape. Baker August Zang opened a Viennese bakery in Paris around 1839."},
+{r:"Le fran\u00e7ais et l\u2019anglais sont les deux langues officielles des Jeux olympiques, selon la Charte olympique. Pierre de Coubertin a fond\u00e9 les Jeux modernes, relanc\u00e9s \u00e0 Ath\u00e8nes en 1896.",re:"French and English are the two official languages of the Olympic Games, according to the Olympic Charter. Pierre de Coubertin founded the modern Games, which restarted in Athens in 1896."},
+{r:"Le Tour a \u00e9t\u00e9 cr\u00e9\u00e9 en 1903 par le journal L\u2019Auto pour se faire conna\u00eetre. Le maillot jaune, qui signale le leader, existe depuis 1919.",re:"The Tour was created in 1903 by the newspaper L\u2019Auto to promote itself. The yellow jersey, which marks the leader, has been used since 1919."},
+{r:"La forteresse construite au XIIe si\u00e8cle par Philippe Auguste a \u00e9t\u00e9 suivie d\u2019un palais royal. Le mus\u00e9e a ouvert en 1793, pendant la R\u00e9volution fran\u00e7aise.",re:"The fortress built in the 12th century by Philip II was followed by a royal palace. The museum opened in 1793, during the French Revolution."},
+{r:"Le fran\u00e7ais est la langue officielle du S\u00e9n\u00e9gal, selon sa Constitution. Le wolof est la langue la plus parl\u00e9e au quotidien.",re:"French is the official language of Senegal, according to its constitution. Wolof is the most widely spoken language in everyday life."},
+{r:"La hauteur est mesur\u00e9e par des relev\u00e9s topographiques. La neige et la glace modifient le sommet, donc les chiffres varient un peu d\u2019une mesure \u00e0 l\u2019autre.",re:"Its height comes from surveys. Snow and ice change the summit, so the figure shifts slightly between measurements."},
+{r:"La Guyane est un d\u00e9partement et une r\u00e9gion d\u2019outre-mer, donc une partie de la France. Le Centre spatial guyanais, \u00e0 Kourou, est g\u00e9r\u00e9 par le CNES et lance les fus\u00e9es Ariane et Vega.",re:"French Guiana is an overseas department and region, so it is part of France. The Guiana Space Centre at Kourou is run by the French space agency CNES and launches Ariane and Vega rockets."},
+{r:"L\u2019Exposition universelle de 1889 c\u00e9l\u00e9brait le centenaire de la R\u00e9volution. La tour a \u00e9t\u00e9 con\u00e7ue par Gustave Eiffel, son permis \u00e9tait pr\u00e9vu pour vingt ans, et elle a \u00e9t\u00e9 gard\u00e9e pour ses antennes radio.",re:"The 1889 World\u2019s Fair marked the centenary of the Revolution. Gustave Eiffel designed the tower, its permit was for 20 years, and it was kept for radio antennas."},
+{r:"Louis Braille a cr\u00e9\u00e9 son syst\u00e8me en 1824, alors qu\u2019il \u00e9tait \u00e9l\u00e8ve \u00e0 l\u2019Institut royal des jeunes aveugles \u00e0 Paris. Il repose sur une cellule de six points.",re:"Louis Braille developed his system in 1824 while a student at the Royal Institute for Blind Youth in Paris. It is based on a cell of six dots."}
+];
+
+const $=id=>document.getElementById(id);
+const KEY='frenchFactArchive.v1';
+const sizeStyle=document.createElement('style');
+document.head.appendChild(sizeStyle);
+
+let gens=[];
+let viewingN=null;
+
+function loadGens(){
+  try{ const v=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(v)?v:[]; }
+  catch(e){ return []; }
+}
+function saveGens(){
+  try{ localStorage.setItem(KEY,JSON.stringify(gens.slice(-50))); }catch(e){}
+}
+function latest(){ return gens[gens.length-1]; }
+function fmt(iso){
+  try{ return new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return iso; }
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function cardHTML(n,id){
+  const f=FACTS[id];
+  const col=COLORS[f.c]||'#555';
+  return `<div class="card" style="--c:${col}">
+    <div class="top"><span class="num">#${String(n).padStart(2,'0')}</span><span class="topr"><span class="tag">${f.c}</span><button class="plus" data-id="${id}" aria-label="More information">+</button></span></div>
+    <div class="icon">${f.i}</div>
+    <h3>${f.t}</h3>
+    <p class="fr">${f.f}</p>
+    <p class="en">${f.e}</p>
+    <p class="cwhy"><b>Pourquoi ?</b> ${WHY[id].r}</p>
+    <div class="tip"><b>SAVIEZ-VOUS\u00a0?</b> ${f.x}</div>
+  </div>`;
+}
+
+function pagesHTML(ids,n){
+  return [0,1,2].map(p=>{
+    const cells=[0,1,2,3].map(i=>{
+      const k=p*4+i;
+      return `<div class="cell">${cardHTML(k+1,ids[k])}</div>`;
+    }).join('');
+    return `<section class="page">
+      <div class="phead"><span>\u2605 Generation #${n} \u00b7 Les Faits Fran\u00e7ais</span><span class="r">Cut along the dashed lines \u00b7 Page ${p+1} of 3</span></div>
+      <div class="grid">${cells}</div>
+    </section>`;
+  }).join('');
+}
+
+function showGen(g,isLatest){
+  $('sheets').innerHTML=pagesHTML(g.ids,g.n);
+  if(isLatest){
+    $('viewbar').hidden=true;
+  }else{
+    $('viewText').textContent=`Viewing set #${g.n} from ${fmt(g.t)}.`;
+    $('viewbar').hidden=false;
+  }
+  fit();
+}
+
+function newSet(){
+  const ids=shuffle(FACTS.map((_,i)=>i)).slice(0,12);
+  const n=latest()?latest().n+1:1;
+  gens.push({n,t:new Date().toISOString(),ids});
+  if(gens.length>50) gens=gens.slice(-50);
+  saveGens();
+  viewingN=null;
+  showGen(latest(),true);
+  renderArchive();
+}
+
+function viewSet(n){
+  const g=gens.find(x=>x.n===n);
+  if(!g) return;
+  viewingN=n;
+  showGen(g,false);
+  say(`Showing set #${n}.`);
+}
+
+function backToLatest(){
+  viewingN=null;
+  showGen(latest(),true);
+  say('Back to the latest set.');
+}
+
+function renderArchive(){
+  $('count').textContent=gens.length;
+  $('archList').innerHTML=gens.length
+    ? gens.slice().reverse().map(g=>`<div class="arow"><span>Set #${g.n} \u00b7 ${fmt(g.t)} \u00b7 12 facts</span><button class="btn small" data-n="${g.n}">View</button></div>`).join('')
+    : '<p class="muted" style="margin:6px 0">No sets yet. Click New Facts to start.</p>';
+}
+
+function clearArchive(){
+  const keep=viewingN!==null?gens.find(x=>x.n===viewingN):latest();
+  gens=keep?[keep]:[];
+  saveGens();
+  viewingN=null;
+  if(keep) showGen(keep,true);
+  renderArchive();
+  say('Archive cleared. The set on screen is kept.');
+}
+
+function openInfo(id){
+  const f=FACTS[id];
+  const col=COLORS[f.c]||'#0f9f8f';
+  $('mbox').style.setProperty('--c',col);
+  $('mTag').textContent=f.c;
+  $('mTitle').textContent=f.t;
+  $('mBody').textContent=f.m;
+  $('mEn').textContent=f.me;
+  $('modal').classList.add('open');
+}
+function closeInfo(){ $('modal').classList.remove('open'); }
+
+function setPaper(kind){
+  const letter=kind==='letter';
+  document.documentElement.style.setProperty('--pw',letter?'215.9mm':'210mm');
+  document.documentElement.style.setProperty('--ph',letter?'279.4mm':'297mm');
+  sizeStyle.textContent=`@page{size:${letter?'letter':'A4'} portrait;margin:0}`;
+  $('pA4').classList.toggle('on',!letter);
+  $('pLetter').classList.toggle('on',letter);
+  fit();
+}
+
+/* Scale each sheet down so the whole page fits the window width (keeps every card fully visible). */
+function fit(){
+  const box=$('sheets');
+  const pages=document.querySelectorAll('.page');
+  pages.forEach(p=>p.style.zoom=1);
+  if(!pages.length) return;
+  const pw=pages[0].getBoundingClientRect().width;
+  const s=Math.min(1,(box.clientWidth-24)/pw);
+  pages.forEach(p=>p.style.zoom=s);
+}
+
+function say(t){ $('msg').textContent=t; }
+
+function pageHTML(){ return '<!DOCTYPE html>\n'+document.documentElement.outerHTML; }
+
+$('shuffle').onclick=()=>{ newSet(); say('New set created. Find it later in the Archive.'); };
+$('archBtn').onclick=()=>{ $('archive').hidden=!$('archive').hidden; };
+$('clearArch').onclick=clearArchive;
+$('back').onclick=backToLatest;
+$('archList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-n]');
+  if(b) viewSet(+b.dataset.n);
+});
+$('sheets').addEventListener('click',e=>{
+  const b=e.target.closest('.plus');
+  if(b) openInfo(+b.dataset.id);
+});
+$('mx').onclick=closeInfo;
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal')) closeInfo(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeInfo(); });
+
+$('pA4').onclick=()=>setPaper('a4');
+$('pLetter').onclick=()=>setPaper('letter');
+$('cut').onchange=e=>document.body.classList.toggle('cut',e.target.checked);
+$('ink').onchange=e=>document.body.classList.toggle('ink',e.target.checked);
+$('dismiss').onclick=()=>$('notice').classList.add('hidden');
+
+$('print').onclick=()=>{
+  try{ window.print(); }catch(err){ $('notice').classList.remove('hidden'); }
+};
+
+$('dl').onclick=async()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([pageHTML()],{type:'text/html'}));
+  a.download='french_fact_cards.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  say('Download started.');
+};
+
+$('copy').onclick=async()=>{
+  try{ await navigator.clipboard.writeText(pageHTML()); say('HTML copied. Paste it into a file named french_fact_cards.html.'); }
+  catch(err){ say('Copy was blocked. Select the page text manually instead.'); }
+};
+
+setPaper('a4');
+gens=loadGens();
+if(gens.length){ showGen(latest(),true); renderArchive(); }
+else{ newSet(); }
+addEventListener('resize',fit);
+</script>
+</body>
+</html>
