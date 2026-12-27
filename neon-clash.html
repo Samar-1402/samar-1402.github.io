@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Clash</title>
+<meta name="claude:search" content="Neon Clash is a 2D top-down neon arena shooter for phone and desktop. Pick a gun, fight bots in Blue vs Red team modes like Rounds, Team Deathmatch, King of the Hill, Survival, Gun Game and Gem Grab, and earn coins for skins. Glowing synthwave look, like a mini Brawl Stars or Rivals style shooter.">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   html,body{width:100%;height:100%;overflow:hidden;background:#05060d;color:#e8ecff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -278,7 +279,7 @@
       <div class="seg" id="mapSeg"><button data-act="map" data-m="grid">Neon Grid</button><button data-act="map" data-m="cross">Crossfire</button><button data-act="map" data-m="bunker">Bunker</button><button data-act="map" data-m="portal">Portal</button><button data-act="map" data-m="yard">Crate Yard</button><button data-act="map" data-m="bounce">🟡 Bounce Park</button><button data-act="map" data-m="ice">❄️ Frozen Lake</button></div>
       <p id="mapDesc" class="tag"></p>
       <div class="optH">🎲 MUTATOR</div>
-      <div class="seg" id="mutSeg"><button data-act="mut" data-u="none">Off</button><button data-act="mut" data-u="big">🎈 Big Heads</button><button data-act="mut" data-u="turbo">⚡ Turbo</button><button data-act="mut" data-u="inf">♾️ No Reload</button><button data-act="mut" data-u="glass">💥 Glass Cannon</button><button data-act="mut" data-u="bounce">🏀 Bouncy Bullets</button><button data-act="mut" data-u="rand">🎲 Random</button></div>
+      <div class="seg" id="mutSeg"><button data-act="mut" data-u="none">Off</button><button data-act="mut" data-u="big">🎈 Big Heads</button><button data-act="mut" data-u="turbo">⚡ Turbo</button><button data-act="mut" data-u="inf">♾️ No Reload</button><button data-act="mut" data-u="glass">💥 Glass Cannon</button><button data-act="mut" data-u="bounce">🏀 Bouncy Bullets</button><button data-act="mut" data-u="mini">🐜 Tiny Troops</button><button data-act="mut" data-u="rand">🎲 Random</button></div>
       <p id="mutDesc" class="tag"></p>
       <div class="optH">🤖 BOTS</div>
       <div class="seg" id="diffSeg"><button data-act="diff" data-d="easy">😊 Easy</button><button data-act="diff" data-d="normal" class="on">😎 Normal</button><button data-act="diff" data-d="hard">😈 Hard</button></div>
@@ -314,11 +315,11 @@
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse aims · click to shoot · <kbd>Shift</kbd> dash · <kbd>E</kbd> grenade · <kbd>R</kbd> reload · <kbd>Esc</kbd> pause
     <h3>📰 What's New</h3>
     <ul id="whatsNew">
+      <li><b>25 Dec:</b> 🐜 New mutator: <b>Tiny Troops!</b> Everyone shrinks to pocket size and runs a bit faster. Tiny targets are hard to hit! Pick it under 🎲 MUTATOR on the menu. Merry Christmas! 🎄</li>
       <li><b>18 Dec:</b> 🏀 New mutator: <b>Bouncy Bullets!</b> Your bullets bounce off walls up to 2 times, so you can shoot around corners. Pick it under 🎲 MUTATOR on the menu.</li>
       <li><b>11 Dec:</b> 💥 <b>Boom Barrels!</b> Shoot a red barrel to blow up enemies next to it, and set off chain reactions. Plus a new mission and the <b>Boom Master</b> achievement.</li>
       <li><b>7 Dec:</b> 📦 <b>Supply drops</b> parachute in with a power weapon (grab it first!), arrows point to off-screen enemies, spinning team rings, punchier kills, and a cleaner gun picker and phone layout.</li>
       <li><b>4 Dec:</b> 🪅 <b>Party Piñata!</b> A star piñata floats into matches. Pop it first for coins, health orbs and a surprise boost. Plus a new mission and the <b>Piñata Popper</b> achievement.</li>
-      <li><b>28 Nov:</b> 🎉 <b>Neon Weekend</b> event! Every Saturday and Sunday you earn <b>2× coins</b>, grab a free 🎁 weekend gift on the menu, and golden 💰 <b>coin drops</b> pop up in matches. Plus the <b>Weekend Warrior</b> and <b>Gold Digger</b> achievements.</li>
     </ul>
     <h3>⭐ Abilities</h3>
     Pick one under the guns. Phone: tap the ⭐ ability button. Computer: press <kbd>F</kbd>. Quick chat: tap 💬 (or press <kbd>T</kbd>).<br>
@@ -330,7 +331,7 @@
     <b>🎉 Neon Weekend:</b> every Saturday and Sunday, all coins from matches are doubled. Tap the gold weekend button on the menu for a free 🎁 gift (once per weekend). Golden 💰 coin drops appear in matches: grab them before the other team steals them!<br>
     <b>🪅 Party Piñata:</b> shoot the floating star (not in Online). Whoever lands the last hit wins the prize for their team: health orbs, a boost, and coins if it's Blue. Follow the pink arrow to find it. Bots want it too!<br>
     <b>💥 Boom Barrels:</b> shoot a red barrel (grenades and rockets work too) to hurt every enemy nearby. It never hurts you or your team, but enemies can set them off against you! They come back after a while. Not in Online.<br>
-    <b>🎲 Mutators</b> change the rules for a whole match (not Online): 🎈 Big Heads (giant heads, just for laughs), ⚡ Turbo (everyone runs 40% faster and dashes more), ♾️ No Reload (never run out of ammo) and 💥 Glass Cannon (all damage doubled!). New: 🏀 Bouncy Bullets, where bullets bounce off walls up to 2 times (rockets, sniper and railgun don't bounce).<br>
+    <b>🎲 Mutators</b> change the rules for a whole match (not Online): 🎈 Big Heads (giant heads, just for laughs), ⚡ Turbo (everyone runs 40% faster and dashes more), ♾️ No Reload (never run out of ammo) and 💥 Glass Cannon (all damage doubled!). 🏀 Bouncy Bullets: bullets bounce off walls up to 2 times (rockets, sniper and railgun don't bounce). New: 🐜 Tiny Troops, where everyone shrinks and runs a bit faster, so shots are hard to land!<br>
     Every 5th wave in Survival is a <b>BOSS WAVE</b>. The bosses take turns: the giant <b>Titan</b> (rocket blasts) and the <b>👑 Hive Queen</b>. The Queen sends out buzzing <b>drones</b> and shoots rings of purple stingers, so look for the gaps and slip through! Take her down and all her drones go POP.<br>
     Win matches to climb the <b>ranks</b>: Bronze → Silver → Gold → Platinum → Diamond → Master → Champion.<br>
     Pick a <b>perk</b> under the guns (more unlock as you level up).<br>
@@ -1149,9 +1150,10 @@ const MUTATORS = {
   inf:   { name: 'No Reload',    icon: '♾️', desc: 'Magazines never run out. Keep that trigger down!' },
   glass: { name: 'Glass Cannon', icon: '💥', desc: 'All damage is doubled. Fights end FAST.' },
   bounce: { name: 'Bouncy Bullets', icon: '🏀', desc: 'Bullets bounce off walls up to 2 times. Try some bank shots!' },
+  mini: { name: 'Tiny Troops',  icon: '🐜', desc: 'Everyone shrinks to pocket size and runs a bit faster. Tiny targets are hard to hit!' },
   rand: { name: 'Random',       icon: '🎲', desc: 'A surprise mutator every match.' }
 };
-const MUT_POOL = ['big', 'turbo', 'inf', 'glass', 'bounce'];
+const MUT_POOL = ['big', 'turbo', 'inf', 'glass', 'bounce', 'mini'];
 let mutPick = 'none', activeMut = 'none';
 try { mutPick = localStorage.getItem('nc_mut') || 'none'; if (!MUTATORS[mutPick]) mutPick = 'none'; } catch(e){}
 const mutOn = id => activeMut === id && gameMode !== 'online';
@@ -1516,7 +1518,7 @@ const TEAM_COL = { blue: '#3d8bff', red: '#ff3b4e' };
 const COLORS = ['#3d8bff', '#ff3b4e', '#7fb2ff', '#ff8a7a'];
 
 function makeFighter(name, color, weapon, bot, team){
-  return { name, color, weapon, bot, team, x: 0, y: 0, vx: 0, vy: 0, r: 16, hp: 100, a: 0, ammo: WEAPONS[weapon].mag, reload: 0, cool: 0,
+  return { name, color, weapon, bot, team, x: 0, y: 0, vx: 0, vy: 0, r: mutOn('mini') ? 11 : 16, hp: 100, a: 0, ammo: WEAPONS[weapon].mag, reload: 0, cool: 0,
     alive: true, maxHp: 100, lifeKills: 0, lastHurt: -9, buffSpeed: 0, buffDmg: 0, shield: 0, nadeCd: 0, reveal: 0, streak: 0, lastKillT: -9, roundKills: 0, dmgDealt: 0, burstLeft: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, inX: 0, inY: 0, respawn: 0, kills: 0, deaths: 0, flash: 0, hitT: 0, prot: 0, killer: null,
     ai: bot ? { think: 0, target: null, vis: false, strafe: 1, err: 0, react: .5, lx: 0, ly: 0, wander: null, wanderT: 0 } : null };
 }
@@ -1568,6 +1570,7 @@ function startRound(){
     f.weapon = gameMode === 'gun' ? GG_ORDER[Math.min(GG_ORDER.length - 1, f.gg || 0)] : f === me ? myWeapon : wk[Math.floor(Math.random() * wk.length)];
     const [x, y] = sp[f.team][idx[f.team]++];
     setMaxHp(f); f.x = x; f.y = y; f.vx = f.vy = 0; f.hp = f.maxHp; f.alive = true; f.prot = 0; f.killer = null;
+    if (!f.boss && !f.drone) f.r = mutOn('mini') ? 11 : 16;
     f.ammo = WEAPONS[f.weapon].mag; f.reload = 0; f.cool = 0; f.flash = 0; f.hitT = 0; f.dashT = 0; f.dashCd = 0; f.burstLeft = 0; f.buffSpeed = 0; f.buffDmg = 0; f.shield = 0; f.padT = 0; f.padCd = 0; f.frozen = 0; f.onIce = false; f.nadeCd = 2; f.gems = 0; f.roundKills = 0; f.streak = 0; f.reveal = 0;
     f.a = f.team === 'blue' ? 0 : Math.PI;
     if (f.ai){ f.ai.target = null; f.ai.wander = null; f.ai.wanderT = 0; f.ai.react = .6; f.ai.lx = x; f.ai.ly = y; }
@@ -2223,7 +2226,7 @@ function collide(f){
 }
 function moveFighter(f, mx, my, dt){
   const l = Math.hypot(mx, my); if (l > 1){ mx /= l; my /= l; }
-  const spd = WEAPONS[f.weapon].move * (f.boss ? .72 : f.drone ? 1.12 : 1) * (f.buffSpeed > 0 ? 1.35 : 1) * (hasPerk(f, 'swift') ? 1.12 : 1) * (f.frozen > 0 ? FROST_SLOW : 1) * (mutOn('turbo') ? 1.4 : 1);
+  const spd = WEAPONS[f.weapon].move * (f.boss ? .72 : f.drone ? 1.12 : 1) * (f.buffSpeed > 0 ? 1.35 : 1) * (hasPerk(f, 'swift') ? 1.12 : 1) * (f.frozen > 0 ? FROST_SLOW : 1) * (mutOn('turbo') ? 1.4 : 1) * (mutOn('mini') ? 1.12 : 1);
   if (f.padT > 0){
     f.padT -= dt; f.vx = f.padX * PAD_SPEED; f.vy = f.padY * PAD_SPEED;
     parts.push({ x: f.x, y: f.y, vx: 0, vy: 0, life: .22, max: .22, col: '#ffd166', ghost: true, a: f.a });

@@ -5,6 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Tag</title>
+<meta name="claude:search" content="Neon Tag is a fast neon tag game in the style of Poki tag games. Run, jump and dodge the tagger in side-view jump levels, top-down arenas or 3D, with power-ups, hats, badges, daily challenges and four game modes like Hot Potato, Infection and Freeze Tag. Play solo against bots or with two players on touch or keyboard.">
+
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#04050d;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:Orbitron,system-ui,sans-serif;color:#fff}
@@ -130,13 +132,13 @@ p{margin:0;max-width:440px;font-family:system-ui,sans-serif;color:#b8c0ff;line-h
   <div class="panel"><h3>GAME MODE</h3><div class="modes" id="modeGrid"></div></div>
   <div class="panel"><h3>MAP</h3><div class="maps" id="mapGrid"></div></div>
   <div class="panel"><h3>ABILITY</h3><div class="row" id="abRow"></div><div class="small" id="abDesc"></div></div>
-  <div class="small">📱 Drag to move · tap your ability button · ⌨️ P1: WASD + Space · P2: Arrows + Enter<br>⚡ Speed · 🛡 Shield · ❄ Ice blast · 🌀 Teleport · 🧲 Coin magnet · 🍌 Banana peels · 🦖 Giant · 🫥 Sneaky · 😮 Dodge a tag by a hair for a CLOSE CALL!<br>🪙 Earn coins every match and spend them in the SHOP</div>
+  <div class="small">📱 Drag to move · tap your ability button · ⌨️ P1: WASD + Space · P2: Arrows + Enter<br>⚡ Speed · 🛡 Shield · ❄ Ice blast · 🌀 Teleport · 🧲 Coin magnet · 🍌 Banana peels · 🦖 Giant · 🫥 Sneaky · 🔄 Swap places · 😮 Dodge a tag by a hair for a CLOSE CALL!<br>🪙 Earn coins every match and spend them in the SHOP</div>
   <div class="small" id="whatsNew" style="text-align:left;border:2px solid #2b3166;border-radius:12px;padding:8px 12px;background:#0b0e24"><b style="color:#ffe600;font-family:Orbitron,sans-serif;letter-spacing:2px">🆕 WHAT'S NEW</b>
+    <div>• 2026-12-25: 🔄 SWAP POWER-UP! Grab the blue double-arrow and instantly trade places with another player! Escape the tagger or pop up right next to a runner. Merry Christmas! 🎄</div>
     <div>• 2026-12-18: 🫥 SNEAKY POWER-UP! Grab the lilac eye and turn see-through for 5 seconds. Bots lose track of you unless they get really close — sneak past the tagger!</div>
     <div>• 2026-12-11: 🦖 GIANT POWER-UP! Grab the pink arrow and grow HUGE for 6 seconds. If you're IT you get a super long reach. If you're running, taggers bounce right off you!</div>
     <div>• 2026-12-04: 🍌 BANANA PEELS! Grab the new banana power-up and keep running — you drop 3 slippery peels. Anyone who steps on one goes spinning! (Your own peels can't trip you.)</div>
     <div>• 2026-12-03: 🗺 6 NEW MAPS! Ice Rink (slippery!), Bumper Bash (bouncy bumpers), Conveyor City (moving floors), Candy Clouds (moving platforms), Volcano (hot lava bounces you up!) and Moon Base (low gravity!). Pick one from the new MAP panel. Plus a ⏸ PAUSE menu.</div>
-    <div>• 2026-12-03: 🌅 New animated main screen, player faces at the top of the screen, and a winners' podium!</div>
   </div>
 </div></div>
 
@@ -858,7 +860,7 @@ function botThink(p) {
 }
 
 // ---------- power-ups ----------
-const PUPS = { speed: '#ffe600', shield: '#3dffc5', ice: '#7fd8ff', tele: '#b06bff', magnet: '#ff9a1f', banana: '#c8ff3a', giant: '#ff5fa2', sneak: '#a9b4ff' };
+const PUPS = { speed: '#ffe600', shield: '#3dffc5', ice: '#7fd8ff', tele: '#b06bff', magnet: '#ff9a1f', banana: '#c8ff3a', giant: '#ff5fa2', sneak: '#a9b4ff', swap: '#4d7cff' };
 const reach = p => p.giant > 0 ? 14 : 0;
 let bananas = [];
 const MAGNET_R = 300;
@@ -867,6 +869,20 @@ function usePup(p, type) {
     p.giant = 6; addText(p.x, p.y, 'GIANT!', PUPS.giant); starBurst(p.x, p.y, 8, PUPS.giant);
     rings.push({ x: p.x, y: p.y, r: p.r, max: 90, t: .45, m: .45, color: PUPS.giant, w: 7 });
     beep(160, .45, 'square', .09, 640);
+    return;
+  }
+  if (type === 'swap') {
+    const opts = players.filter(q => q.alive && q !== p && !q.stuck && (p.it ? isTarget(p, q) : !q.it));
+    const q = opts[Math.floor(Math.random() * opts.length)];
+    if (!q) { p.boost = Math.max(p.boost, 2); addText(p.x, p.y, 'NO ONE TO SWAP!', PUPS.swap); return }
+    for (const k of ['x', 'y', 'vx', 'vy']) { const t = p[k]; p[k] = q[k]; q[k] = t }
+    for (const z of [p, q]) {
+      z.trail = []; z.plan = null; z.cache = null; z.think = 0;
+      burst(z.x, z.y, PUPS.swap, 22, 220); starBurst(z.x, z.y, 6, '#ffffff');
+      rings.push({ x: z.x, y: z.y, r: 4, max: 70, t: .4, m: .4, color: PUPS.swap, w: 5 });
+    }
+    addText(p.x, p.y, 'SWAP!', PUPS.swap); addText(q.x, q.y, 'SWAPPED!', PUPS.swap); say(q, 'tagged', .7);
+    sfx.warp(); setTimeout(() => beep(1200, .15, 'triangle', .07, 600), 90);
     return;
   }
   if (type === 'sneak') {
@@ -1327,6 +1343,7 @@ function drawPupIcon(g, type, t) {
   }
   else if (type === 'ice') { g.lineWidth = 2.5; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); g.lineTo(-Math.cos(a) * 9, -Math.sin(a) * 9) } g.stroke() }
   else if (type === 'sneak') { g.ellipse(0, 0, 10, 6.5, 0, 0, TAU); g.fill(); g.fillStyle = shade(c, .2); g.beginPath(); g.arc(0, 0, 3.6, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-9, 9); g.lineTo(9, -9); g.stroke() }
+  else if (type === 'swap') { g.lineWidth = 2.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.moveTo(-8, -4); g.lineTo(8, -4); g.moveTo(3, -9); g.lineTo(8, -4); g.lineTo(3, 1); g.moveTo(8, 6); g.lineTo(-8, 6); g.moveTo(-3, 1); g.lineTo(-8, 6); g.lineTo(-3, 11); g.stroke() }
   else { g.lineWidth = 2.5; for (let a = 0; a < 5.5; a += .2) { const rr = 1 + a * 1.5; a ? g.lineTo(Math.cos(a + t * 4) * rr, Math.sin(a + t * 4) * rr) : g.moveTo(1, 0) } g.stroke() }
 }
 function drawFieldCoin(g, c) {

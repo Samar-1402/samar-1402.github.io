@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Rush</title>
+<meta name="claude:search" content="Neon Rush is a top-down neon night highway racing game for phones and desktop. Switch between four lanes to dodge traffic, collect coins, unlock cars in the garage, and battle bosses across four glowing worlds. Similar to an endless runner or traffic-dodging arcade game.">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#05050a;font-family:'Orbitron',system-ui,sans-serif;color:#fff;
@@ -132,17 +133,19 @@
     <div id="colors"></div>
     <div class="lbl" style="margin:14px 0 0">🐾 PICK YOUR PET BUDDY</div>
     <div id="pets" class="petrow"></div>
+    <div class="lbl" style="margin:14px 0 0">🌈 PICK YOUR TRAIL</div>
+    <div id="trails" class="petrow"></div>
     <div class="lbl" style="margin:14px 0 0">📣 PICK YOUR HORN</div>
     <div id="horns"></div>
     <div class="pu"><span class="glow-c">🛡 SHIELD</span><span class="glow-y">⚡ BOOST = SMASH</span><span class="glow-p">✦ NEAR MISS</span><span style="color:#efe4ff;text-shadow:0 0 8px #b388ff">👻 GHOST</span><span style="color:#ffe0b0;text-shadow:0 0 8px #ff9a00">🛹 RAMP = JUMP</span><span style="color:#ffd8c0;text-shadow:0 0 8px #ff3b00">☄️ RED RING = MOVE!</span><span style="color:#c8fff0;text-shadow:0 0 8px #00ffa3">⏳ SLOW-MO</span><span class="glow-y">🐾 PET = FETCHES COINS</span><span class="glow-c">🔤 SPELL R-U-S-H = 🌈 PARTY</span><span style="color:#ffd0f6;text-shadow:0 0 8px #ff2bd6">🎁 GIFT BOX = SURPRISE</span></div>
     <div class="info" id="help"></div>
     <div class="info glow-y" id="menuBest"></div>
     <div id="news"><div class="lbl" style="text-align:center;margin-top:6px">WHAT'S NEW</div>
+      <div class="nw"><b>26 DEC 2026</b>🌈 COOL TRAILS! Pick a Rainbow, Star, Fire or Heart trail and watch it sparkle behind your car as you zoom down the road!</div>
       <div class="nw"><b>19 DEC 2026</b>🎁 MYSTERY GIFT BOXES! Look for the bouncing pink present on the road and drive into it. You get a surprise: a coin shower, shield, magnet, boost, slow-mo or bonus points!</div>
       <div class="nw"><b>12 DEC 2026</b>🌈 SPELL R-U-S-H! Catch the glowing letters on the road. Get all four for a RAINBOW PARTY with fireworks, +300 points and double coins!</div>
       <div class="nw"><b>05 DEC 2026</b>🐾 PET BUDDIES! Pick a puppy, kitty, baby dragon or robot to fly beside your car. Your buddy zooms into other lanes and fetches coins for you!</div>
       <div class="nw"><b>28 NOV 2026</b>🌬️ REAL ROAD UPDATE! Hear the wind, cars whooshing past and drivers honking. See warm headlights, red tail lights, brake lights, yellow blinkers and shiny road reflections!</div>
-      <div class="nw"><b>28 NOV 2026</b>📣 HONK HONK! Tap the new horn button and nearby cars flash their lights and beep back. Pick from 5 silly horns: Beep, Big Truck, Ducky, Party and Spaceship!</div>
     </div>
   </div>
 </div>
@@ -887,7 +890,7 @@ const OWN = 170;
 function newPlayer(){ const d=dims(playerType); player={lane:1, x:laneX(1), w:d.w, h:d.h, spr:sprite(playerType,(TYPES[playerType].fixed&&playerType!=='cyber')?TYPES[playerType].fixed:playerColor,false), tilt:0, shield:false, boost:0, magnet:0, ghost:0, slow:0, jump:0, jumpCars:0, inv:0, dead:false}; }
 function start(){
   initAudio();
-  newPlayer(); veh=[]; coins=[]; pus=[]; gifts=[]; ramps=[]; parts=[]; pops=[];
+  newPlayer(); veh=[]; coins=[]; pus=[]; gifts=[]; ramps=[]; parts=[]; pops=[]; tfx=[]; tfxT=0;
   bridges=[]; bridgeAcc=0; nextBridge=1800; trail=[];
   speed=380; t=0; dist=0; rowDist=0; nextGap=420; lastFree=[0,1,2,3];
   score=0; bonus=0; coinCount=0; nearCount=0; combo=0; shake=0; flashA=0;
@@ -1593,6 +1596,7 @@ function update(dt){
   shake = Math.max(0, shake - dt*40); flashA = Math.max(0, flashA - dt*2.2);
   if (playing){ score = Math.floor(dist/25) + bonus; if (!recordHit && runBest>0 && score>runBest && !player.dead) celebrateRecord(); }
   updateFw(dt);
+  updateTfx(dt, eff);
   updateHonk(dt);
   updateRoad(dt);
   engine(eff);
@@ -1676,6 +1680,7 @@ function draw(now){
   }
   ctx.globalCompositeOperation='source-over';
   drawCop(tm);
+  drawTfx();
   // player
   if (player && !player.dead){
     let jk=1, jy=0;
@@ -1814,13 +1819,13 @@ function buildMenu(){
   $('help').innerHTML = (TOUCH ? 'Tap ◀ ▶ (or swipe) to switch lanes' : '← → or A / D to switch lanes · P to pause') + '<br>Collect coins to unlock new rides!<br>Watch for orange blinkers — cars switch lanes!<br>Grab the green ⏳ clock to slow down time!<br>' + (TOUCH ? 'Tap 📣 to honk!' : 'Press H or click 📣 to honk!');
   $('menuBest').textContent = best ? 'BEST SCORE: '+best : '';
   $('bankTxt').textContent = bank.toLocaleString();
-  if (giftMsg){ const gm=giftMsg; giftMsg=''; setTimeout(()=>{ try{ toast(gm); }catch(e){} }, 600); } renderMissions(); renderTrophies(); renderHorns(); renderPets();
+  if (giftMsg){ const gm=giftMsg; giftMsg=''; setTimeout(()=>{ try{ toast(gm); }catch(e){} }, 600); } renderMissions(); renderTrophies(); renderHorns(); renderPets(); renderTrails();
   if (bank>=1000 && !trophies.includes('rich')) setTimeout(()=>trophy('rich'), 400);
 }
 function toMenu(){
   boss=null; barrels=[]; rockets=[]; missiles=[]; warns=[]; $('bossBar').classList.add('hidden');
   rush=0; rushT=0; meteorT=0; meteors=[]; craters=[]; meteorCD=0;
-  state='menu'; rainOn=false; cop=null; sirenOff(); setZone(0, zone!==0); veh=[]; coins=[]; pus=[]; gifts=[]; ramps=[]; parts=[]; pops=[]; fws=[]; fwT=0; resetWord(); newPlayer();
+  state='menu'; rainOn=false; cop=null; sirenOff(); setZone(0, zone!==0); veh=[]; coins=[]; pus=[]; gifts=[]; ramps=[]; parts=[]; pops=[]; fws=[]; fwT=0; tfx=[]; resetWord(); newPlayer();
   $('over').classList.add('hidden'); $('hud').classList.add('hidden'); $('ctrl').classList.add('hidden'); $('status').textContent=''; $('honk').classList.add('hidden'); replies=[]; honkT=0;
   $('menu').classList.remove('hidden'); buildMenu();
 }
@@ -1960,6 +1965,44 @@ function drawWord(tm){
   rr(ctx,x-r,y-r,r*2,r*2,r*0.4); ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
   ctx.fillStyle='#14102a'; ctx.font=`900 ${r*1.3}px Orbitron, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(WORD[word], x, y+1);
   ctx.restore();
+}
+
+// ---------- COOL TRAILS ----------
+const TRAILS = [
+  {id:'none',    ic:'🚫', name:'NONE'},
+  {id:'rainbow', ic:'🌈', name:'RAINBOW'},
+  {id:'stars',   ic:'⭐', name:'STARS'},
+  {id:'fire',    ic:'🔥', name:'FIRE'},
+  {id:'hearts',  ic:'💖', name:'HEARTS'},
+];
+const RAINBOW = ['#ff3355','#ff9a00','#ffe600','#39ff14','#00f0ff'];
+let tfxKind = TRAILS[1], tfx = [], tfxT = 0;
+try{ tfxKind = TRAILS.find(x => x.id===localStorage.getItem('neonRush_trail')) || TRAILS[1]; }catch(e){}
+function updateTfx(dt, eff){
+  for (const p of tfx){ p.y += eff*dt; p.x += p.vx*dt; p.life -= dt; }
+  tfx = tfx.filter(p => p.life > 0);
+  if (state!=='play' || !player || player.dead || player.jump>0 || tfxKind.id==='none') return;
+  tfxT -= dt; if (tfxT > 0) return;
+  const id = tfxKind.id, ry = L.playerY + player.h/2 - 2;
+  if (id==='rainbow'){ tfxT=0.016; RAINBOW.forEach((c,i) => tfx.push({x:player.x+(i-2)*6, y:ry, vx:0, life:.4, max:.4, c, r:4.2})); }
+  else if (id==='fire'){ tfxT=0.025; tfx.push({x:player.x+rand(-8,8), y:ry, vx:rand(-25,25), life:.45, max:.45, c:pick(['#ff3b00','#ff9a00','#ffe600']), r:rand(5,9)}); }
+  else { tfxT=0.07; tfx.push({x:player.x+rand(-14,14), y:ry, vx:rand(-40,40), life:.8, max:.8, ch:id==='stars'?pick(['⭐','✨']):pick(['💖','💗','❤️']), r:rand(12,20)}); }
+  if (tfx.length > 260) tfx.splice(0, tfx.length-260);
+}
+function drawTfx(){
+  if (!tfx.length) return;
+  ctx.save();
+  for (const p of tfx){ const a = Math.max(0, p.life/p.max);
+    if (p.ch){ ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=Math.min(1,a*1.5); ctx.font=p.r+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.ch, p.x, p.y); }
+    else { ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=a*0.85; ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*(0.6+a*0.4), 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function renderTrails(){
+  $('trails').innerHTML='';
+  for (const k of TRAILS){ const b=document.createElement('button'); b.className='hn'+(k===tfxKind?' sel':''); b.innerHTML=k.ic+'<small>'+k.name+'</small>';
+    b.onclick=()=>{ tfxKind=k; try{ localStorage.setItem('neonRush_trail', k.id); }catch(e){} initAudio(); if (k.id!=='none') [784,988,1319].forEach((f,i)=>tone(f,0.09,'triangle',0.04,i*0.06)); renderTrails(); };
+    $('trails').appendChild(b); }
 }
 
 // ---------- PET BUDDIES ----------

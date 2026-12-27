@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Quanta</title>
+<meta name="claude:search" content="Quanta is a neon-styled calculator app with a scientific calculator, unit and currency converter, graphing, a toolbox of everyday calculators (bill split, loans, fractions, number bases, factors and primes, time and more) and a Math Blitz quiz game. Works on phones and desktop. Similar to a multi-tool calculator suite.">
+
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -515,6 +517,7 @@ select.sel{appearance:none;-webkit-appearance:none;background:#14142a url("data:
           <button class="tcard wide" data-tool="base"><span class="ti">💻</span><div><b>Number Bases</b><span>Binary, hex and octal like a programmer. Tap the bits to flip them</span></div></button>
           <button class="tcard wide" data-tool="grow"><span class="ti">🌱</span><div><b>Compound Growth</b><span>See how savings or investments snowball over the years</span></div></button>
           <button class="tcard wide" data-tool="time"><span class="ti">⏱️</span><div><b>Time Calculator</b><span>Add or take away hours and minutes, and work out hours worked with a break</span></div></button>
+          <button class="tcard wide" data-tool="prim"><span class="ti">🔢</span><div><b>Factors &amp; Primes</b><span>Is it prime? Prime factors, all factors, plus GCD and LCM of two numbers</span></div></button>
           <button class="tcard wide" data-tool="buy"><span class="ti">🛒</span><div><b>Best Buy</b><span>Which pack is really cheaper? Compare the price per 100 g, 100 mL or item</span></div></button>
         </div>
       </div>
@@ -656,6 +659,20 @@ select.sel{appearance:none;-webkit-appearance:none;background:#14142a url("data:
           <div class="pres" id="wR"></div><div class="psub" id="wS"></div>
         </div>
       </div>
+      <div class="tp" id="tp-prim">
+        <div class="field box"><span class="lbl">Number A (whole number)</span><input class="inp" id="pA" inputmode="numeric" value="360" autocomplete="off"></div>
+        <div class="card">
+          <span class="lbl">🔬 Prime factors</span>
+          <div class="pres" id="pfR" style="word-break:break-word"></div><div class="psub" id="pfS"></div>
+          <div class="frWork" id="pfL"></div>
+        </div>
+        <div class="field box" style="margin-top:10px"><span class="lbl">Number B (to compare with A)</span><input class="inp" id="pB" inputmode="numeric" value="84" autocomplete="off"></div>
+        <div class="card out">
+          <div class="r"><span>GCD (biggest shared factor)</span><b id="pgG" style="word-break:break-all"></b></div>
+          <div class="r"><span>LCM (smallest shared multiple)</span><b id="pgL" style="word-break:break-all"></b></div>
+          <div class="sub" id="pgS"></div>
+        </div>
+      </div>
       <div class="tp" id="tp-buy">
         <div class="seg" id="buySeg"><button data-t="w">Weight</button><button data-t="v">Volume</button><button data-t="c">Count</button></div>
         <div id="buyList"></div>
@@ -774,16 +791,16 @@ select.sel{appearance:none;-webkit-appearance:none;background:#14142a url("data:
     <button class="linkBtn" id="trBtn2">🏆 My trophies</button>
     <h3>WHAT'S NEW</h3>
     <ul class="wn" id="whatsNew">
+      <li><b>26 Dec 2026 · v5.7</b> 🔢 New Factors &amp; Primes tool in Tools: see if a number is prime, break it into prime factors (360 = 2³ × 3² × 5), list every factor, and find the GCD and LCM of two numbers.</li>
       <li><b>19 Dec 2026 · v5.6</b> ⏱️ New Time Calculator in Tools: add or take away hours, minutes and seconds (2h 45m + 1h 30m = 4:15:00), and work out hours worked from a start time, end time and break, even past midnight.</li>
       <li><b>12 Dec 2026 · v5.5</b> 🛒 New Best Buy tool in Tools: enter the price and size of up to 4 packs (multipacks too) and see which is cheapest per 100 g, 100 mL or item.</li>
       <li><b>5 Dec 2026 · v5.4</b> 🌱 New Compound Growth tool in Tools: enter a starting amount, a monthly top-up, a yearly return and the years, then see the total, what you put in, the growth earned and a bar for every year.</li>
       <li><b>28 Nov 2026 · v5.3</b> 🧠 New memory keys on the calculator: M+ and M− add or take away the answer, MR puts it back into your sum, MC clears it. A glowing M badge shows what's saved, and it stays saved after you close the app.</li>
-      <li><b>27 Nov 2026 · v5.2</b> 💻 New Number Bases tool in Tools: type in decimal, hex, octal or binary and see all four at once, tap the glowing bits to flip them, and see how binary adds up (13 = 8 + 4 + 1).</li>
     </ul>
     <div class="privacy">🔒 <b>Private by design.</b> Quanta has no ads, no accounts and no tracking. Your history, settings and scores are saved only on this device and never leave it.</div>
     <button class="dangerBtn" id="resetBtn">Reset all data</button>
     <div class="sheetBtns"><button data-close>Done</button></div>
-    <div class="about">Quanta v5.6 · Calculator · Converter · Graphing · 12 Tools · Math Blitz</div>
+    <div class="about">Quanta v5.7 · Calculator · Converter · Graphing · 13 Tools · Math Blitz</div>
   </div>
 </div>
 <div class="sheetBg" id="stepsSheet">
@@ -1160,6 +1177,23 @@ function clockSpan(a, b) {
   const d = t(b) - t(a);
   return d < 0 ? d + 86400 : d;
 }
+// ---------- Factors and primes (whole numbers up to 1 trillion, exact) ----------
+function primeFactors(n) {
+  const out = [];
+  for (let p = 2; p * p <= n; p += p === 2 ? 1 : 2) {
+    let e = 0; while (n % p === 0) { n /= p; e++; }
+    if (e) out.push([p, e]);
+  }
+  if (n > 1) out.push([n, 1]);
+  return out;
+}
+function divisorsOf(f) {
+  let d = [1];
+  f.forEach(([p, e]) => { const base = d; d = []; for (let k = 0, m = 1; k <= e; k++, m *= p) base.forEach(x => d.push(x * m)); });
+  return d.sort((a, b) => a - b);
+}
+const supNum = e => String(e).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+const factorText = f => f.map(([p, e]) => e > 1 ? p + supNum(e) : String(p)).join(' × ');
 //EVAL_END
 
 (() => {
@@ -1817,7 +1851,7 @@ function clockSpan(a, b) {
   $('pPlus').onclick = () => { people = Math.min(50, people + 1); calcTip(); beep(760); buzz(6); };
 
   // ================= TOOLS HUB =================
-  const TOOL_NAMES = { hub: 'TOOLS', split: 'BILL SPLIT', disc: 'DISCOUNT', pct: 'PERCENTAGE', days: 'DAYS & AGE', loan: 'LOAN / EMI', save: 'SAVINGS GOAL', stats: 'STATISTICS', frac: 'FRACTIONS', base: 'NUMBER BASES', grow: 'COMPOUND GROWTH', buy: 'BEST BUY', time: 'TIME CALCULATOR' };
+  const TOOL_NAMES = { hub: 'TOOLS', split: 'BILL SPLIT', disc: 'DISCOUNT', pct: 'PERCENTAGE', days: 'DAYS & AGE', loan: 'LOAN / EMI', save: 'SAVINGS GOAL', stats: 'STATISTICS', frac: 'FRACTIONS', base: 'NUMBER BASES', grow: 'COMPOUND GROWTH', prim: 'FACTORS & PRIMES', buy: 'BEST BUY', time: 'TIME CALCULATOR' };
   let tool = store.get('tool', 'hub');
   function openTool(t) {
     if (!TOOL_NAMES[t]) t = 'hub';
@@ -1827,7 +1861,7 @@ function clockSpan(a, b) {
     $('tTitle').textContent = TOOL_NAMES[t];
     $('tBack').classList.toggle('on', t !== 'hub');
     $('v-tools').scrollTop = 0;
-    ({ split: calcTip, disc: calcDisc, pct: calcPct, days: calcDays, loan: calcLoan, save: calcSave, stats: calcStats, frac: calcFrac, base: calcBase, grow: calcGrow, buy: drawBuy, time: () => { calcTime(); calcWork(); } }[t] || (() => {}))();
+    ({ split: calcTip, disc: calcDisc, pct: calcPct, days: calcDays, loan: calcLoan, save: calcSave, stats: calcStats, frac: calcFrac, base: calcBase, grow: calcGrow, prim: calcPrim, buy: drawBuy, time: () => { calcTime(); calcWork(); } }[t] || (() => {}))();
   }
   document.querySelectorAll('.tcard').forEach(c => c.onclick = () => { openTool(c.dataset.tool); beep(760); buzz(6); });
   $('tBack').onclick = () => { openTool('hub'); beep(600); };
@@ -1986,6 +2020,26 @@ function clockSpan(a, b) {
   if (Array.isArray(gwSaved)) GW.forEach((id, i) => { if (typeof gwSaved[i] === 'string') $(id).value = gwSaved[i]; });
   GW.forEach(id => $(id).addEventListener('input', () => { store.set('grow', GW.map(k => $(k).value)); calcGrow(); }));
   $('gwF').onclick = () => { const t = $('gwF').textContent; if (t !== '—') { copy(t.replace(/[$,]/g, '')); beep(840); } };
+
+  // ---- factors and primes
+  const wholeIn = id => { const v = num(id); return Number.isInteger(v) && v >= 1 && v <= 1e12 ? v : NaN; };
+  const bigL = n => n.toLocaleString('en-US');
+  function calcPrim() {
+    const a = wholeIn('pA'), b = wholeIn('pB'), warn = '⚠️ Use a whole number from 1 to 1,000,000,000,000';
+    if (isNaN(a)) { $('pfR').textContent = ''; $('pfS').textContent = warn; $('pfL').textContent = ''; }
+    else {
+      const f = primeFactors(a), ds = divisorsOf(f), isP = a > 1 && f.length === 1 && f[0][1] === 1;
+      $('pfR').textContent = a === 1 ? '1' : isP ? `${bigL(a)} is prime ✨` : factorText(f);
+      $('pfS').textContent = (a === 1 ? '1 is neither prime nor composite' : isP ? 'Only 1 and itself fit inside it' : `${bigL(a)} is not prime`) + ` · ${plural(ds.length, 'factor')}` +
+        (ds.length % 2 ? ` · 🟦 perfect square (√ = ${bigL(Math.sqrt(a))})` : '');
+      $('pfL').textContent = '🪜 Factors: ' + ds.slice(0, 40).join(', ') + (ds.length > 40 ? ' …' : '');
+    }
+    if (isNaN(b) || isNaN(a)) { $('pgG').textContent = $('pgL').textContent = '—'; $('pgS').textContent = isNaN(b) ? warn : ''; return; }
+    const g = gcd(a, b);
+    $('pgG').textContent = bigL(g); $('pgL').textContent = bigL(BigInt(a) / BigInt(g) * BigInt(b));
+    $('pgS').textContent = `${bigL(a)}/${bigL(b)} simplifies to ${bigL(a / g)}/${bigL(b / g)}` + (g === 1 ? ' · no shared factors (coprime) 🤝' : '');
+  }
+  onInput(['pA', 'pB'], calcPrim);
 
   // ---- best buy (price per 100 g, per 100 mL or per item)
   const BUY = { w: { u: { g: 1, kg: 1000 }, per: 100, lbl: '100 g' }, v: { u: { mL: 1, L: 1000 }, per: 100, lbl: '100 mL' }, c: { u: { pcs: 1 }, per: 1, lbl: 'item' } };
