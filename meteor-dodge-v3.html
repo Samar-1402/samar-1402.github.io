@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Meteor Dodge</title>
+<meta name="claude:search" content="Meteor Dodge is a browser arcade game where you steer a ship left and right to dodge falling meteors. Press E or the up button to boost the ship upward for a few seconds to grab power-ups, then it drops back to base. Coins carry over into a wallet you can spend in an upgrade shop to make power-ups last longer. Also known as a falling-rocks dodger or meteor survival game.">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   html,body{margin:0;height:100%;background:#050816;font-family:system-ui,Arial,sans-serif;overflow:hidden}
@@ -12,7 +13,7 @@
   #hud{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;color:#fff;font-weight:700;pointer-events:none;text-shadow:0 2px 6px #000}
   #score{font-size:26px;line-height:1}
   #sub{font-size:13px;opacity:.9;margin-top:4px;color:#ffd93d}
-  #right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  #hudRight{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
   #best{font-size:16px}
   #tools{display:flex;gap:6px;pointer-events:auto}
   .tool{width:40px;height:40px;border-radius:12px;border:none;background:rgba(42,49,112,.85);color:#fff;font-size:18px}
@@ -27,6 +28,19 @@
   #overlay .hint{font-size:13px;opacity:.6}
   #go{font-size:22px;padding:14px 34px;border:none;border-radius:30px;background:linear-gradient(#ffb347,#ff6a3d);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(255,106,61,.45)}
   #go:active{transform:scale(.96)}
+  .sec{font-size:18px;padding:12px 28px;border:none;border-radius:24px;background:#2a3170;color:#fff;font-weight:700;margin-top:4px}
+  #shop{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;background:rgba(5,8,22,.94);color:#fff;text-align:center;padding:24px 16px;overflow-y:auto}
+  #shop.show{display:flex}
+  #shop h2{margin:0 0 6px;font-size:30px}
+  #walletLine{font-size:20px;color:#ffd93d;font-weight:800;margin:0 0 12px}
+  #shopList{width:100%;max-width:440px;display:flex;flex-direction:column}
+  .up{display:flex;align-items:center;gap:12px;background:#1a2050;border-radius:14px;padding:10px 12px;margin:5px 0;text-align:left}
+  .up .ic{font-size:26px;width:34px;text-align:center}
+  .up .info{flex:1}
+  .up .info b{display:block;font-size:15px}
+  .up .info small{opacity:.75;font-size:12px}
+  .buy{padding:10px 14px;border:none;border-radius:10px;background:#ffb347;color:#1a1020;font-weight:800;font-size:14px;white-space:nowrap}
+  .buy:disabled{background:#3a3f6b;color:#9aa0c8}
 </style>
 </head>
 <body>
@@ -34,7 +48,7 @@
   <canvas id="c"></canvas>
   <div id="hud">
     <div><div id="score">Score: 0</div><div id="sub"></div></div>
-    <div id="right">
+    <div id="hudRight">
       <div id="best">Best: 0</div>
       <div id="tools">
         <button class="tool" id="pause" aria-label="Pause">⏸</button>
@@ -44,23 +58,34 @@
   </div>
   <div id="overlay" class="show">
     <h1 id="title">☄️ Meteor Dodge</h1>
-    <p id="msg">Dodge meteors and grab ⭐ coins. Chain coins for a combo multiplier.</p>
+    <p id="msg">Dodge meteors and grab ⭐ coins.</p>
     <p class="legend">
       🛡️ Shield · 🐢 Slow-mo · ⚡ Speed · 🧲 Magnet · 💣 Nuke<br>
       👻 Ghost · 💰 Double points · 🔹 Tiny ship · ❄️ Freeze · ❤️ Extra life
     </p>
     <button id="go">Start</button>
-    <p class="hint">Drag, arrows or A/D to move · P to pause · M to mute</p>
+    <button id="shopBtn" class="sec">🛒 Upgrades</button>
+    <p class="hint">Drag, arrows or A/D to move · E or ▲ to boost up for a few seconds · P to pause · M to mute</p>
+  </div>
+  <div id="shop">
+    <h2>🛒 Upgrades</h2>
+    <p id="walletLine"></p>
+    <div id="shopList"></div>
+    <p class="hint">Upgrades make power-ups last longer: +10% per level, up to level 10 (2x).</p>
+    <button id="shopBack" class="sec">← Back</button>
   </div>
   <div id="controls">
     <button class="btn" id="left">◀</button>
+    <button class="btn" id="up">▲</button>
     <button class="btn" id="right">▶</button>
   </div>
 </div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const overlay=document.getElementById('overlay');
+const overlay=document.getElementById('overlay'),shopEl=document.getElementById('shop');
 const titleEl=document.getElementById('title'),msgEl=document.getElementById('msg'),goBtn=document.getElementById('go');
+const shopBtn=document.getElementById('shopBtn'),shopBack=document.getElementById('shopBack');
+const shopList=document.getElementById('shopList'),walletLine=document.getElementById('walletLine');
 const scoreEl=document.getElementById('score'),subEl=document.getElementById('sub'),bestEl=document.getElementById('best');
 const pauseBtn=document.getElementById('pause'),muteBtn=document.getElementById('mute');
 let W,H,dpr;
@@ -76,16 +101,16 @@ resize();
 
 // ---------- Config ----------
 const POWER={
-  shield:{icon:'🛡️',color:'#4cc9f0',label:'SHIELD',dur:10},     // blocks one hit (or lasts 10s)
-  slow:  {icon:'🐢',color:'#b983ff',label:'SLOW-MO',dur:5},     // meteors at 40% speed
-  fast:  {icon:'⚡',color:'#ffd93d',label:'SPEED',dur:5},       // ship 1.8x faster
-  magnet:{icon:'🧲',color:'#ff5fa2',label:'MAGNET',dur:7},      // pulls coins and power-ups in
-  ghost: {icon:'👻',color:'#e0e7ff',label:'GHOST',dur:4},       // fly straight through meteors
-  double:{icon:'💰',color:'#7CFC00',label:'DOUBLE PTS',dur:8},  // 2x time points and coin value
-  tiny:  {icon:'🔹',color:'#7dd3fc',label:'TINY SHIP',dur:8},   // smaller hitbox
-  freeze:{icon:'❄️',color:'#9be7ff',label:'FREEZE',dur:2.5},    // meteors stop completely
-  nuke:  {icon:'💣',color:'#ff6a3d',label:'NUKE',dur:0},        // instantly clears every meteor
-  life:  {icon:'❤️',color:'#ff4d6d',label:'EXTRA LIFE',dur:0}   // one saved hit, stacks
+  shield:{icon:'🛡️',color:'#4cc9f0',label:'SHIELD',dur:10},
+  slow:  {icon:'🐢',color:'#b983ff',label:'SLOW-MO',dur:5},
+  fast:  {icon:'⚡',color:'#ffd93d',label:'SPEED',dur:5},
+  magnet:{icon:'🧲',color:'#ff5fa2',label:'MAGNET',dur:7},
+  ghost: {icon:'👻',color:'#e0e7ff',label:'GHOST',dur:4},
+  double:{icon:'💰',color:'#7CFC00',label:'DOUBLE PTS',dur:8},
+  tiny:  {icon:'🔹',color:'#7dd3fc',label:'TINY SHIP',dur:8},
+  freeze:{icon:'❄️',color:'#9be7ff',label:'FREEZE',dur:2.5},
+  nuke:  {icon:'💣',color:'#ff6a3d',label:'NUKE',dur:0},
+  life:  {icon:'❤️',color:'#ff4d6d',label:'EXTRA LIFE',dur:0}
 };
 const WEIGHTS={shield:3,slow:3,fast:3,magnet:2,ghost:2,double:2,tiny:2,freeze:2,nuke:1,life:1};
 const TIMED=['shield','slow','fast','magnet','ghost','double','tiny','freeze'];
@@ -94,18 +119,41 @@ const KIND={
   hot:   {body:'#b3261e',stroke:'#ff7b54',trail:'rgba(255,77,109,.75)'},
   boulder:{body:'#5a5f78',stroke:'#9aa3c7',trail:'rgba(154,163,199,.35)'}
 };
+const BOOST_MAX=3;          // seconds of boost per charge
+const BOOST_REGEN=0.5;      // charge gained per second while not boosting
+const LIFT_FRAC=0.4;        // how high the ship can rise, as a fraction of the screen
+const UPGRADE_MAX=10;       // levels per power-up
+const UPGRADE_STEP=0.10;    // +10% duration per level (level 10 = 2x)
+const UPGRADE_COST=Array.from({length:UPGRADE_MAX},(_,n)=>30+15*n); // 30 coins for level 1, up to 165 for level 10
+
+// ---------- Saved progress (best score, wallet, upgrades) ----------
+let best=0,wallet=0,upgrades={};
+TIMED.forEach(k=>upgrades[k]=0);
+try{
+  best=parseInt(localStorage.getItem('meteorBest')||'0',10)||0;
+  wallet=parseInt(localStorage.getItem('meteorWallet')||'0',10)||0;
+  Object.assign(upgrades,JSON.parse(localStorage.getItem('meteorUpgrades')||'{}'));
+}catch(e){}
+bestEl.textContent='Best: '+best;
+function saveProgress(){
+  try{
+    localStorage.setItem('meteorBest',String(best));
+    localStorage.setItem('meteorWallet',String(wallet));
+    localStorage.setItem('meteorUpgrades',JSON.stringify(upgrades));
+  }catch(e){}
+}
+function durMult(k){return 1+UPGRADE_STEP*(upgrades[k]||0);}
+function durOf(k){return POWER[k].dur*durMult(k);}
 
 // ---------- State ----------
-let best=0;
-try{best=parseInt(localStorage.getItem('meteorBest')||'0',10)||0;}catch(e){}
-bestEl.textContent='Best: '+best;
-
 let running=false,paused=false,muted=false;
 let time=0,tscore=0,bonus=0,score=0,level=1,spawnT=0,powerT=3,coinT=1.5;
 let combo=0,comboT=0,maxMult=1,coinsGot=0,lives=0;
+let boostEnergy=BOOST_MAX,boosting=false;
 let player,meteors=[],powers=[],coins=[],particles=[],texts=[];
 let effects={shield:0,slow:0,fast:0,magnet:0,ghost:0,double:0,tiny:0,freeze:0};
-let dragX=null,keys={left:false,right:false},last=0,shake=0,flash=0;
+let effMax={};   // full duration each active power-up started with, for the timer bars
+let dragX=null,keys={left:false,right:false,up:false},last=0,shake=0,flash=0;
 const stars=Array.from({length:90},()=>{const d=Math.random();return{x:Math.random(),y:Math.random(),d,s:0.6+d*2};});
 
 // ---------- Sound (tiny synth, no files) ----------
@@ -136,14 +184,17 @@ function sfx(name){
 }
 
 // ---------- Helpers ----------
-function shipY(){return H-player.h/2-12;}
+// The ship sits at its base position at the bottom, and lift raises it while boosting.
+function shipY(){return H-player.h/2-12-(player?player.lift:0);}
 function shipScale(){return effects.tiny>0?0.6:1;}
 function reset(){
-  player={x:W/2,w:34,h:44,baseSpeed:Math.max(320,W*0.8)};
+  player={x:W/2,w:34,h:44,lift:0,baseSpeed:Math.max(320,W*0.8)};
   meteors=[];powers=[];coins=[];particles=[];texts=[];
   effects={shield:0,slow:0,fast:0,magnet:0,ghost:0,double:0,tiny:0,freeze:0};
-  time=0;tscore=0;bonus=0;score=0;level=1;spawnT=0;powerT=3;coinT=1.5;
+  effMax={};
+  time=0;tscore=0;bonus=0;score=0;level=1;spawnT=2;powerT=3;coinT=1.5;
   combo=0;comboT=0;maxMult=1;coinsGot=0;lives=0;shake=0;flash=0;
+  boostEnergy=BOOST_MAX;boosting=false;
 }
 function burst(x,y,colors,n=40,speed=240){
   for(let i=0;i<n;i++){
@@ -169,8 +220,8 @@ function pickPower(){
 function spawnMeteor(){
   const roll=Math.random();
   const kind=roll<0.15?'hot':roll<0.3?'boulder':'normal';
-  let r=Math.random()*18+12+Math.min(time*0.4,14);
-  let vy=130+Math.random()*90+time*7;
+  let r=Math.random()*14+10+Math.min(time*0.2,8);
+  let vy=100+Math.random()*60+time*4;
   if(kind==='hot'){r=10+Math.random()*7;vy*=1.45;}
   if(kind==='boulder'){r=28+Math.random()*12;vy*=0.7;}
   meteors.push({
@@ -210,7 +261,8 @@ function activate(type,x,y){
     return;
   }
   const cfg=POWER[type];
-  effects[type]=cfg.dur;   // grabbing again refreshes the timer
+  effMax[type]=durOf(type);
+  effects[type]=effMax[type];   // grabbing again refreshes the timer
   bonus+=25;
   burst(x,y,[cfg.color,'#fff'],24,180);
   showText(cfg.label+'!',x,y-24,cfg.color);
@@ -221,6 +273,7 @@ function collectCoin(c){
   maxMult=Math.max(maxMult,multiplier());
   const val=10*multiplier()*(effects.double>0?2:1);
   bonus+=val;coinsGot++;
+  wallet++;saveProgress();          // coins go straight into the wallet
   burst(c.x,c.y,['#ffd93d','#fff8c0'],14,140);
   showText('+'+val,c.x,c.y-16,'#ffd93d');
   sfx('coin');
@@ -228,15 +281,54 @@ function collectCoin(c){
 function togglePause(){
   if(!running)return;
   paused=!paused;
-  if(paused)showOverlay('⏸ Paused','Press P or tap Resume to keep dodging.','Resume');
+  if(paused)showOverlay('⏸ Paused','Press P or tap Resume to keep dodging.','Resume',false);
   else hideOverlay();
 }
 function toggleMute(){muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';}
 
-// ---------- Overlay ----------
+// ---------- Overlays and upgrade shop ----------
 function isOverlayOn(){return overlay.classList.contains('show');}
-function showOverlay(t,m,b){titleEl.textContent=t;msgEl.innerHTML=m;goBtn.textContent=b;overlay.classList.add('show');}
+function showOverlay(t,m,b,canShop){
+  titleEl.textContent=t;msgEl.innerHTML=m;goBtn.textContent=b;
+  shopBtn.style.display=canShop?'':'none';
+  overlay.classList.add('show');
+}
 function hideOverlay(){overlay.classList.remove('show');}
+function showMenu(){
+  showOverlay('☄️ Meteor Dodge',
+    'Dodge meteors and grab ⭐ coins. Every coin goes in your wallet.<br><b>⭐ Wallet: '+wallet+'</b>',
+    'Start',true);
+}
+function openShop(){hideOverlay();renderShop();shopEl.classList.add('show');}
+function closeShop(){shopEl.classList.remove('show');showMenu();}
+function renderShop(){
+  walletLine.textContent='⭐ Wallet: '+wallet;
+  shopList.innerHTML='';
+  for(const k of TIMED){
+    const cfg=POWER[k],lvl=upgrades[k]||0,maxed=lvl>=UPGRADE_MAX;
+    const row=document.createElement('div');
+    row.className='up';
+    row.innerHTML='<div class="ic">'+cfg.icon+'</div>'
+      +'<div class="info"><b>'+cfg.label+'</b><small>Lasts '+durOf(k).toFixed(1)+'s · Level '+lvl+'/'+UPGRADE_MAX+'</small></div>'
+      +(maxed
+        ?'<button class="buy" disabled>MAX</button>'
+        :'<button class="buy" data-k="'+k+'" '+(wallet<UPGRADE_COST[lvl]?'disabled':'')+'>⭐ '+UPGRADE_COST[lvl]+'</button>');
+    shopList.appendChild(row);
+  }
+}
+function buyUpgrade(k){
+  const lvl=upgrades[k]||0;
+  if(lvl>=UPGRADE_MAX||wallet<UPGRADE_COST[lvl])return;
+  wallet-=UPGRADE_COST[lvl];
+  upgrades[k]=lvl+1;
+  saveProgress();
+  sfx('power');
+  renderShop();
+}
+shopList.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');
+  if(b&&!b.disabled)buyUpgrade(b.dataset.k);
+});
 
 // ---------- Game flow ----------
 function start(){
@@ -247,11 +339,13 @@ function gameOver(){
   running=false;
   boom(player.x,shipY());shake=22;flash=.8;sfx('hit');
   const isNew=score>best;
-  if(isNew){best=score;try{localStorage.setItem('meteorBest',String(best));}catch(e){}}
+  if(isNew)best=score;
+  saveProgress();
   bestEl.textContent='Best: '+best;
-  const stats='Score '+score+' · '+Math.floor(time)+'s survived · '+coinsGot+' coins · best combo x'+maxMult
+  const stats='Score '+score+' · '+Math.floor(time)+'s survived · best combo x'+maxMult
+    +'<br>⭐ +'+coinsGot+' coins this run · Wallet '+wallet
     +(isNew?'<br>🏆 New best!':'');
-  setTimeout(()=>{showOverlay('💥 Game Over',stats,'Play Again');},700);
+  setTimeout(()=>{showOverlay('💥 Game Over',stats,'Play Again',true);},700);
 }
 
 // ---------- Update ----------
@@ -269,6 +363,18 @@ function update(dt){
   const mult=multiplier();
   subEl.textContent=(lives>0?'❤️ x'+lives+'  ':'')+(mult>1?'🔥 x'+mult+' COMBO  ':'')+'Level '+level;
 
+  // Boost: hold E or ▲ to rise. Charge drains while boosting and refills when released,
+  // and the ship drops back to its base position once the charge runs out or the key is let go.
+  boosting=keys.up&&boostEnergy>0;
+  if(boosting)boostEnergy=Math.max(0,boostEnergy-dt);
+  else boostEnergy=Math.min(BOOST_MAX,boostEnergy+dt*BOOST_REGEN);
+  const liftTarget=boosting?H*LIFT_FRAC:0;
+  player.lift+=(liftTarget-player.lift)*Math.min(1,dt*(boosting?5:4));
+  if(player.lift<0.5&&!boosting)player.lift=0;
+  if(boosting&&Math.random()<0.7){
+    particles.push({x:player.x+(Math.random()-.5)*10,y:shipY()+player.h/2,vx:0,vy:120,life:.4,c:'#4cc9f0'});
+  }
+
   const py=shipY();
   const speed=player.baseSpeed*(effects.fast>0?1.8:1);
   const dir=(keys.right?1:0)-(keys.left?1:0);
@@ -284,9 +390,8 @@ function update(dt){
     particles.push({x:player.x+(Math.random()-.5)*16,y:py+14,vx:0,vy:160,life:.6,c:'#ffd93d'});
   }
 
-  // Spawn rates: meteors, coins, and power-ups (power-ups now come every ~3.5–6s)
   spawnT-=dt;
-  if(spawnT<=0){spawnMeteor();spawnT=Math.max(.25,.85-time*.012);}
+  if(spawnT<=0){spawnMeteor();spawnT=Math.max(.45,1.1-time*.008);}
   coinT-=dt;
   if(coinT<=0){spawnCoin();coinT=1.2+Math.random()*1.2;}
   powerT-=dt;
@@ -308,9 +413,9 @@ function update(dt){
     if(m.hit)continue;
     const d=Math.hypot(m.x-player.x,(m.y-py)*0.8),hitR=m.r*0.85+14*sc;
     if(d<hitR){
-      if(effects.ghost>0)continue;               // ghost flies straight through
+      if(effects.ghost>0)continue;
       if(effects.shield>0){
-        effects.shield=0;m.hit=true;boom(m.x,m.y);shake=12;flash=.4;
+        m.hit=true;boom(m.x,m.y);shake=12;flash=.4;   // shield stays up for its full duration
         showText('BLOCKED!',player.x,py-40,'#4cc9f0');sfx('shield');
       }else if(lives>0){
         lives--;m.hit=true;boom(m.x,m.y);shake=16;flash=.6;
@@ -363,7 +468,7 @@ function drawShip(x,y,w,h){
   ctx.restore();
 }
 function drawShield(x,y){
-  if(effects.shield<2&&Math.floor(time*10)%2===0)return;   // blink when about to expire
+  if(effects.shield<2&&Math.floor(time*10)%2===0)return;
   ctx.save();ctx.translate(x,y);
   ctx.globalAlpha=0.6+0.2*Math.sin(time*8);
   ctx.strokeStyle='#4cc9f0';ctx.lineWidth=3;
@@ -411,13 +516,16 @@ function drawPower(p){
   const pulse=1+Math.sin(time*6+p.ph)*0.08;
   ctx.scale(pulse,pulse);
   const g=ctx.createRadialGradient(0,0,2,0,0,p.r);
-  g.addColorStop(0,'#ffffff');g.addColorStop(0.45,cfg.color);g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.shadowColor=cfg.color;ctx.shadowBlur=18;
+  // Soft colored glow behind the icon, a thin ring, then the big emoji on top
+  g.addColorStop(0,cfg.color+'66');g.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=g;
-  ctx.beginPath();ctx.arc(0,0,p.r,0,6.283);ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,p.r+6,0,6.283);ctx.fill();
+  ctx.strokeStyle=cfg.color;ctx.lineWidth=2;
+  ctx.shadowColor=cfg.color;ctx.shadowBlur=12;
+  ctx.beginPath();ctx.arc(0,0,p.r,0,6.283);ctx.stroke();
   ctx.shadowBlur=0;
-  ctx.font='18px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(cfg.icon,0,1);
+  ctx.font='28px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(cfg.icon,0,2);
   ctx.restore();
 }
 function drawHUDEffects(){
@@ -425,19 +533,28 @@ function drawHUDEffects(){
   ctx.textAlign='left';ctx.textBaseline='middle';
   for(const k of TIMED){
     if(effects[k]<=0)continue;
-    const cfg=POWER[k];
+    const cfg=POWER[k],full=effMax[k]||cfg.dur;
     const y=50+row*26;row++;
-    const label=k==='shield'?'SHIELD (1 hit)':cfg.label;
+    const label=cfg.label;
     ctx.fillStyle=cfg.color;ctx.font='bold 14px system-ui';
-    ctx.fillText(cfg.icon+' '+label+' '+Math.ceil(effects[k])+'s',14,y);
+    ctx.fillText(cfg.icon+' '+label+' '+effects[k].toFixed(1)+'s',14,y);
     ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(14,y+9,120,4);
-    ctx.fillStyle=cfg.color;ctx.fillRect(14,y+9,120*effects[k]/cfg.dur,4);
+    ctx.fillStyle=cfg.color;ctx.fillRect(14,y+9,120*effects[k]/full,4);
   }
+}
+function drawBoostBar(){
+  // Bottom-right of the play area, above the controls
+  const y=H-22,x=W-134;
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  ctx.fillStyle=boosting?'#4cc9f0':'#cfd8ff';
+  ctx.font='bold 14px system-ui';
+  ctx.fillText('🚀 BOOST '+Math.ceil(boostEnergy)+'s',W-14,y);
+  ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(x-10,y+9,120,4);
+  ctx.fillStyle='#4cc9f0';ctx.fillRect(x-10,y+9,120*boostEnergy/BOOST_MAX,4);
 }
 function draw(d){
   ctx.clearRect(0,0,W,H);
 
-  // Parallax starfield (three depths)
   ctx.fillStyle='#fff';
   for(const s of stars){
     s.y+=(s.d*60+15)*(running?1+level*0.08:1)*d/H;
@@ -476,7 +593,7 @@ function draw(d){
   ctx.globalAlpha=1;
   ctx.restore();
 
-  if(running)drawHUDEffects();
+  if(running){drawHUDEffects();drawBoostBar();}
   if(flash>0){ctx.fillStyle='rgba(255,255,255,'+(flash*0.5)+')';ctx.fillRect(0,0,W,H);}
   shake=Math.max(0,shake-d*30);
   flash=Math.max(0,flash-d*2.5);
@@ -490,6 +607,7 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 reset();
+showMenu();
 requestAnimationFrame(loop);
 
 // ---------- Input ----------
@@ -497,6 +615,7 @@ window.addEventListener('keydown',e=>{
   const k=e.key;
   if(['ArrowLeft','a','A'].includes(k))keys.left=true;
   if(['ArrowRight','d','D'].includes(k))keys.right=true;
+  if(['ArrowUp','e','E'].includes(k))keys.up=true;
   if((k===' '||k==='Enter')&&isOverlayOn()){
     if(paused)togglePause();else if(!running)start();
   }
@@ -507,8 +626,12 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
   if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;
   if(['ArrowRight','d','D'].includes(e.key))keys.right=false;
+  if(['ArrowUp','e','E'].includes(e.key))keys.up=false;
 });
-window.addEventListener('blur',()=>{if(running&&!paused)togglePause();});
+window.addEventListener('blur',()=>{
+  keys.left=keys.right=keys.up=false;
+  if(running&&!paused)togglePause();
+});
 
 function hold(id,k){
   const b=document.getElementById(id);
@@ -519,13 +642,15 @@ function hold(id,k){
   b.addEventListener('pointerleave',off);
   b.addEventListener('pointercancel',off);
 }
-hold('left','left');hold('right','right');
+hold('left','left');hold('up','up');hold('right','right');
 
 goBtn.addEventListener('click',()=>{if(paused)togglePause();else start();});
+shopBtn.addEventListener('click',openShop);
+shopBack.addEventListener('click',closeShop);
 pauseBtn.addEventListener('click',togglePause);
 muteBtn.addEventListener('click',toggleMute);
 
-// Drag to steer
+// Drag to steer (sideways only; boost is the up button or E)
 function canvasX(e){return e.clientX-cv.getBoundingClientRect().left;}
 cv.addEventListener('pointerdown',e=>{
   if(!running||paused)return;
