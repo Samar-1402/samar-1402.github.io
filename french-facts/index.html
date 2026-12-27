@@ -87,8 +87,6 @@ body.ink .tip b{color:#111827}
   <label class="chk"><input type="checkbox" id="cut" checked> Cut Guides</label>
   <label class="chk"><input type="checkbox" id="ink"> Ink-Saver Mode</label>
   <button class="btn btn-print" id="print">&#x1F5A8; Print / Save as PDF</button>
-  <button class="btn" id="dl">&#x2B07; Download HTML</button>
-  <button class="btn" id="copy">Copy HTML</button>
 </div>
 <div class="msg" id="msg"></div>
 
@@ -104,11 +102,6 @@ body.ink .tip b{color:#111827}
   </div>
   <div id="archList"></div>
   <p class="muted" style="margin:8px 0 0;font-size:12px">Sets are saved in this browser only. Each New Facts click adds one set.</p>
-</div>
-
-<div class="notice hidden" id="notice">
-  <span><b>Print window blocked?</b> Use <b>Copy HTML</b>, paste it into a text file saved as <b>french_fact_cards.html</b>, open it in a browser tab, then press <b>Ctrl+P</b> (Windows) or <b>Cmd+P</b> (Mac) to save as PDF.</span>
-  <button class="btn small" id="dismiss">Dismiss</button>
 </div>
 
 <div class="preview" id="sheets"></div>
@@ -314,8 +307,6 @@ function fit(){
 
 function say(t){ $('msg').textContent=t; }
 
-function pageHTML(){ return '<!DOCTYPE html>\n'+document.documentElement.outerHTML; }
-
 $('shuffle').onclick=()=>{ newSet(); say('New set created. Find it later in the Archive.'); };
 $('archBtn').onclick=()=>{ $('archive').hidden=!$('archive').hidden; };
 $('clearArch').onclick=clearArchive;
@@ -336,23 +327,9 @@ $('pA4').onclick=()=>setPaper('a4');
 $('pLetter').onclick=()=>setPaper('letter');
 $('cut').onchange=e=>document.body.classList.toggle('cut',e.target.checked);
 $('ink').onchange=e=>document.body.classList.toggle('ink',e.target.checked);
-$('dismiss').onclick=()=>$('notice').classList.add('hidden');
 
 $('print').onclick=()=>{
-  try{ window.print(); }catch(err){ $('notice').classList.remove('hidden'); }
-};
-
-$('dl').onclick=async()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([pageHTML()],{type:'text/html'}));
-  a.download='french_fact_cards.html';
-  document.body.appendChild(a); a.click(); a.remove();
-  say('Download started.');
-};
-
-$('copy').onclick=async()=>{
-  try{ await navigator.clipboard.writeText(pageHTML()); say('HTML copied. Paste it into a file named french_fact_cards.html.'); }
-  catch(err){ say('Copy was blocked. Select the page text manually instead.'); }
+  window.print();
 };
 
 setPaper('a4');
