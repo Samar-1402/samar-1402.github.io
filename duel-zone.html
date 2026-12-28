@@ -5254,4 +5254,17 @@ requestAnimationFrame(frame);
 </script>
 
 
+<!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
+<script data-goatcounter="https://funonlinegamez.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true}' async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var sent = false;
+  function play() {
+    if (sent || !window.goatcounter || !window.goatcounter.count) return;
+    sent = true;
+    window.goatcounter.count({ path: "play-duel-zone", title: "Duel Zone play", event: true });
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, play, { capture: true, passive: true }); });
+})();
+</script>
 </body></html>
