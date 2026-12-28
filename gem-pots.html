@@ -4,22 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gem Pots</title>
-<meta name="claude:search" content="Gem Pots, an original sorting brain puzzle with a candy-style level map of 1000 levels. Tap a clay pot, then another, to move one gem at a time. Some gems are hidden under others until uncovered. Earn coins to reshuffle stuck boards. Gems differ by shape as well as color.">
+<meta name="claude:search" content="Gem Pots, an original sorting brain puzzle with a candy-style level map of 1000 levels. Tap a glass pot, then another, to move one faceted gem at a time. Some gems are hidden under others until uncovered. Earn coins to reshuffle stuck boards. Each chapter has its own scenery, from a sunny meadow to crystal caves.">
 <style>
 :root{--ink:#fff;--muted:#b9b2e0;--gold:#ffd166}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#4b2a6e,#1d1238 70%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;overflow:hidden}
-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
-h1{font-size:1.2rem;margin:0;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#4b2a6e,#1d1238 70%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:8px;position:relative;z-index:3}
+.titles{flex:1;min-width:0;text-align:center;line-height:1.15}
+h1{font-size:1.2rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.78rem;font-weight:600;color:rgba(255,255,255,.85);margin-top:3px;white-space:nowrap}
 .pill{background:rgba(255,255,255,.1);padding:6px 12px;border-radius:999px;font-size:.85rem;font-weight:700;white-space:nowrap}
-.tag{font-size:.65rem;padding:3px 8px;border-radius:999px;vertical-align:middle;margin-left:4px;letter-spacing:1px;text-transform:uppercase}
+.tag{font-size:.6rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.8px;text-transform:uppercase}
 .tag.hard{background:#ff9f1c;color:#3b2000}
-.tag.extreme{background:#ff3d5a;color:#fff}
+.tag.extreme{background:#d81f42;color:#fff}
 button{font:inherit;border:0;border-radius:12px;padding:9px 16px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-weight:700}
 button:hover{filter:brightness(1.2)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.primary{background:var(--gold);color:#3b2600}
-.screen{height:calc(100vh - 64px)}
+button.danger{background:#d81f42}
+button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.icon{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;font-size:1.05rem}
+.icon svg{width:19px;height:19px}
+.screen{height:calc(100vh - 64px);height:calc(100dvh - 64px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* HOME */
 .home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
 .logo{font-size:4rem;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,209,102,.6))}
@@ -52,19 +60,8 @@ button.primary{background:var(--gold);color:#3b2600}
 .node .stars{font-size:.5rem;letter-spacing:1px;margin-top:-2px}
 @keyframes pulse{50%{transform:scale(1.12)}}
 .mapfab{position:fixed;right:14px;z-index:4;padding:10px 14px;border-radius:999px;background:#2a2352;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:.85rem}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2352;padding:10px 16px;border-radius:12px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:6;max-width:90vw;text-align:center}
-/* PLAY */
-#play{display:flex;flex-direction:column;align-items:center;padding-top:10px;position:relative;z-index:1}
-.pmotif{position:absolute;pointer-events:none;z-index:0}
-.board{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 16px;margin:24px 0;max-width:600px}
-.pot{width:88px;height:186px;position:relative;background:linear-gradient(90deg,#8e5a33,#c58a57 50%,#8e5a33);border-radius:0 0 44px 44px/0 0 36px 36px;display:flex;flex-direction:column-reverse;align-items:center;padding:0 0 10px;gap:4px;cursor:pointer;transition:transform .15s}
-.pot::before{content:"";position:absolute;top:-8px;left:-8px;right:-8px;height:14px;border-radius:8px;background:#e8ad7a}
-.pot.sel{transform:translateY(-14px)}
-.pot.done{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(255,209,102,.4)}
-.pot.hint-src{animation:hintMove 2s ease-in-out infinite;z-index:2;filter:drop-shadow(0 0 10px #fff)}
-.pot.hint-dst{box-shadow:0 0 0 3px #7ad7ff,0 0 22px rgba(122,215,255,.8);animation:hintPulse 1.2s ease-in-out infinite}
-@keyframes hintMove{0%{transform:translate(0,0)}35%{transform:translate(0,-26px)}65%{transform:translate(var(--dx,0px),-26px)}80%,100%{transform:translate(var(--dx,0px),0)}}
-@keyframes hintPulse{50%{filter:brightness(1.3)}}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#2a2352;padding:10px 16px;border-radius:12px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:6;width:max-content;max-width:90vw;text-align:center}
+/* small flat gems used on the home screen and map */
 .gem{width:40px;height:40px;flex-shrink:0}
 .s0{border-radius:50%}
 .s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
@@ -76,23 +73,105 @@ button.primary{background:var(--gold);color:#3b2600}
 .s7{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
 .s8{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 .s9{border-radius:50% 50% 50% 50%/60% 60% 40% 40%}
-.gem.hid{background:#4a3f6e;border-radius:10px;color:#cfc8f0;font-weight:900;font-size:1.1rem;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
-.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.hint{color:var(--muted);font-size:.85rem;text-align:center;max-width:460px;margin:0 16px}
+
+/* PLAY: scenery */
+#pbg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#pbg>*{position:absolute}
+#pbg .scene{inset:0;width:100%;height:100%}
+#pbg .shafts{left:-30%;top:-40%;width:150%;height:150%;transform-origin:15% 0;mix-blend-mode:screen;animation:sway 14s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-3deg);opacity:.75}to{transform:rotate(4deg);opacity:1}}
+#pbg .mist{width:90vmax;height:46vmax;border-radius:50%;animation:mist 22s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
+#pbg .corner{bottom:-14px;width:clamp(150px,24vw,320px);filter:blur(1.4px);transform-origin:50% 100%;animation:lean 9s ease-in-out infinite alternate}
+#pbg .corner.l{left:-46px}
+#pbg .corner.r{right:-46px}
+#pbg .corner.r svg{transform:scaleX(-1)}
+#pbg .corner svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes lean{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
+#pbg .bokeh{border-radius:50%;animation:breathe 7s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.35;transform:scale(.92)}to{opacity:.9;transform:scale(1.06)}}
+#pbg .mote{border-radius:50%}
+.mote.rise{animation:rise linear infinite}
+.mote.fall{animation:fall linear infinite}
+.mote.twk{animation:twk ease-in-out infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}80%{opacity:.9}100%{transform:translate(var(--dx),-85vh);opacity:0}}
+@keyframes fall{0%{transform:translate(0,-10vh) rotate(0)}100%{transform:translate(var(--dx),112vh) rotate(var(--rot,360deg))}}
+@keyframes twk{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+#pbg .veil{inset:0;background:radial-gradient(ellipse 75% 60% at 50% 46%,rgba(8,4,26,.34),rgba(8,4,26,.08) 65%,rgba(8,4,26,.42)),linear-gradient(180deg,rgba(8,4,26,.42),transparent 100px)}
+
+/* PLAY: board. Everything in a pot is sized in --u, set by fitBoard() */
+#play{display:flex;flex-direction:column;align-items:center;height:100%;position:relative;z-index:1}
+#stage{flex:1;min-height:0;width:100%;display:grid;place-items:center;align-content:center}
+.board{--u:1px;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(26*var(--u)) calc(14*var(--u))}
+.pot,.pot:hover{filter:none}
+.pot{--tint:transparent;width:calc(80*var(--u));height:calc(200*var(--u));position:relative;padding:0;background:none;border-radius:calc(20*var(--u));touch-action:manipulation}
+.pot>*,.lift>*{position:absolute;pointer-events:none}
+.shade{left:3%;right:3%;bottom:calc(-7*var(--u));height:calc(17*var(--u));border-radius:50%;background:radial-gradient(closest-side,rgba(4,1,16,.72),rgba(4,1,16,.3) 60%,transparent);transition:transform .22s,opacity .22s}
+.caustic{left:14%;right:14%;bottom:calc(-7*var(--u));height:calc(12*var(--u));border-radius:50%;background:radial-gradient(closest-side,var(--tint),transparent);opacity:.55}
+.lift{inset:0;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.back,.front,.rimSel,.rimDone,.glow,.sweep{inset:0;background-size:100% 100%}
+.glow{background-image:radial-gradient(ellipse 62% 34% at 50% 94%,var(--tint),transparent);opacity:.62;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.gems{left:0;right:0;bottom:calc(13*var(--u));display:flex;flex-direction:column-reverse;align-items:center;gap:calc(1.5*var(--u))}
+.jewel{width:calc(39*var(--u));height:calc(39*var(--u));background-size:100% 100%;position:relative;flex:none;transform-origin:50% 100%;transition:translate .22s cubic-bezier(.3,1.5,.5,1)}
+.jewel:not(.jh)::after{content:"";position:absolute;left:12%;top:8%;width:38%;height:38%;background:#fff;clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);opacity:0;animation:glint var(--gt,6s) var(--gd,0s) infinite}
+@keyframes glint{0%,86%,100%{opacity:0;transform:scale(.2) rotate(0)}93%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+.jewel.reveal{animation:reveal .45s ease-out}
+@keyframes reveal{0%{transform:scaleX(0);filter:brightness(2.6)}60%{transform:scaleX(1.12);filter:brightness(1.5)}100%{transform:none;filter:none}}
+.rimSel,.rimDone{opacity:0;transition:opacity .22s}
+.pot.sel .lift{transform:translateY(calc(-6*var(--u)))}
+.pot.sel .rimSel{opacity:1}
+.pot.sel .shade{transform:scale(.86);opacity:.7}
+.pot.sel .jewel:last-child{translate:0 calc(-5*var(--u))}
+.pot.no .lift{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.pot.done .rimDone{opacity:1}
+.cork{left:50%;top:calc(-5*var(--u));width:calc(48*var(--u));height:calc(26*var(--u));margin-left:calc(-24*var(--u));background-size:100% 100%;opacity:0}
+.pot.done .cork{opacity:1}
+.sweep{overflow:hidden;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.sweep::before{content:"";position:absolute;left:-10%;right:-10%;top:100%;height:60%;background:linear-gradient(0deg,transparent,var(--tint) 25%,#fff6cf 55%,rgba(255,209,102,.5) 75%,transparent)}
+.pot.justdone .sweep{opacity:.9}
+.pot.justdone .sweep::before{animation:sweep .75s cubic-bezier(.3,0,.4,1) both}
+@keyframes sweep{to{transform:translateY(-280%)}}
+.pot.justdone .cork{animation:cork .62s .16s cubic-bezier(.4,0,.5,1) both}
+@keyframes cork{0%{opacity:0;transform:translateY(-190%) rotate(-24deg)}50%{opacity:1;transform:translateY(12%) scale(1.1,.86)}70%{transform:translateY(-20%) rotate(4deg)}100%{opacity:1;transform:none}}
+.pot.hint-src{animation:hintMove 2s ease-in-out infinite;z-index:2}
+.pot.hint-src .rimSel,.pot.hint-dst .rimSel{opacity:1}
+.pot.hint-dst .lift{animation:hintPulse 1.2s ease-in-out infinite}
+@keyframes hintMove{0%{transform:translate(0,0)}35%{transform:translate(0,-26px)}65%{transform:translate(var(--dx,0px),calc(var(--dy,0px) - 26px))}80%,100%{transform:translate(var(--dx,0px),var(--dy,0px))}}
+@keyframes hintPulse{50%{filter:brightness(1.45)}}
+#fx{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#fx>*{position:absolute;left:0;top:0}
+.bit{width:14px;height:14px;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+#tip{margin:0 12px 10px;font-size:.88rem;font-weight:600;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.controls{display:flex;gap:8px;justify-content:center;padding:0 12px calc(18px + env(safe-area-inset-bottom,0px));width:100%;max-width:460px}
+.controls button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;padding:0 10px;border-radius:16px;font-size:.92rem;white-space:nowrap;color:#fff;background:linear-gradient(180deg,rgba(74,58,128,.92),rgba(36,24,76,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.35);transition:transform .1s}
+.controls button:active{transform:translateY(2px)}
+.controls button:disabled{color:rgba(255,255,255,.55);cursor:default;filter:none}
+.controls svg{width:18px;height:18px;flex:none}
+.cost{display:inline-flex;align-items:center;gap:4px;color:#ffe08a}
+.cost::before{content:"";width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc93c 45%,#c98208);box-shadow:inset 0 0 0 1.5px rgba(140,84,0,.55)}
+
+@media (max-width:359px){header{padding:0 8px;gap:5px}.icon{width:34px;height:34px}header .pill{padding:6px 8px;font-size:.78rem}h1{font-size:1rem}.sub{flex-direction:column;gap:1px;font-size:.7rem;margin-top:1px}.controls{gap:6px;padding-left:8px;padding-right:8px}.controls button{font-size:.8rem;padding:0 6px;gap:5px}.controls svg{width:15px;height:15px}}
 .win{position:fixed;inset:0;background:rgba(10,6,25,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .card{background:#2a2352;border-radius:20px;padding:28px;text-align:center;max-width:320px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .card h2{margin:0 0 6px}
 .card .big2{font-size:1.8rem;letter-spacing:4px;color:var(--gold);margin:8px 0}
 .card p{color:#cfc8f0;margin:0 0 18px}
 .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.card ul{margin:14px 0 20px;padding:0 0 0 18px;text-align:left;color:#dcd6f7;line-height:1.45;font-size:.94rem}
+.card li{margin-bottom:8px}
 </style>
 </head>
 <body>
 <header>
-  <button id="back" hidden>‹ Back</button>
-  <h1 id="title">Gem Pots</h1>
+  <button id="back" class="icon" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="titles">
+    <h1 id="title">Gem Pots</h1>
+    <div class="sub" id="sub" hidden><span class="tag" id="typeTag"></span><span id="moves"></span></div>
+  </div>
   <span class="pill" id="coins">🪙 0</span>
-  <span class="pill" id="moves" hidden></span>
+  <button id="sound" class="icon" aria-label="Sound"></button>
+  <button id="help" class="icon" aria-label="How to play" hidden>?</button>
 </header>
 
 <main id="home-screen" class="screen" hidden>
@@ -102,7 +181,7 @@ button.primary{background:var(--gold);color:#3b2600}
     <p id="homeLevel"></p>
     <button id="homePlay" class="primary big">▶ Play</button>
     <button id="homeMap">Level Map</button>
-    <button id="unlockAll">🔓 Unlock all (preview)</button>
+    <button id="reset" class="quiet" hidden>Reset progress</button>
   </div>
 </main>
 
@@ -113,16 +192,18 @@ button.primary{background:var(--gold);color:#3b2600}
 </main>
 
 <main id="play-screen" class="screen" hidden>
+  <div id="pbg" aria-hidden="true"></div>
   <div id="play">
-    <div class="board" id="board"></div>
-    <p class="hint">Tap a pot to pick it up, then tap another pot to move one gem. Gems can only land on the same shape and color, or in an empty pot. A “?” gem is hidden until the gem on top of it moves out.</p>
-    <div class="controls" style="margin-top:14px">
-      <button id="undo">↶ Undo</button>
-      <button id="shuffle">🔀 Shuffle · 30 🪙</button>
-      <button id="restart">⟳ Restart</button>
+    <div id="stage"><div class="board" id="board"></div></div>
+    <p id="tip" hidden>Tap a pot, then tap another to move its top gem.</p>
+    <div class="controls">
+      <button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5"/><path d="M3 9h11a6 6 0 010 12h-4"/></svg>Undo</button>
+      <button id="shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3M3 18h3c2 0 3.500-2 5-4.500M14 8c1.200-1.300 2.500-2 4-2h3"/><path d="M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Shuffle<span class="cost" id="shufCost"></span></button>
+      <button id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.500-5.800"/><path d="M20 3v5h-5"/></svg>Restart</button>
     </div>
   </div>
 </main>
+<div id="fx" aria-hidden="true"></div>
 
 <div class="win" id="win" hidden>
   <div class="card">
@@ -135,15 +216,38 @@ button.primary{background:var(--gold);color:#3b2600}
     </div>
   </div>
 </div>
-<div class="toast" id="toast" hidden></div>
+<div class="win" id="helpBox" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="card">
+    <h2 id="helpTitle">How to play</h2>
+    <ul>
+      <li>Tap a pot to pick it up, then tap another pot to move one gem.</li>
+      <li>Gems can only land on the same shape and color, or in an empty pot.</li>
+      <li>A “?” gem is hidden until the gem on top of it moves out.</li>
+      <li>Fill each pot with four matching gems to clear the level.</li>
+    </ul>
+    <button id="helpClose" class="primary">Got it</button>
+  </div>
+</div>
+<div class="win" id="resetBox" role="dialog" aria-modal="true" aria-labelledby="resetTitle" hidden>
+  <div class="card">
+    <h2 id="resetTitle">Reset progress?</h2>
+    <p id="resetMsg"></p>
+    <div class="row">
+      <button id="resetNo">Keep playing</button>
+      <button id="resetYes" class="danger">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 const COLORS=['#ff5d73','#ffb020','#3ddc84','#2f9bff','#b46bff','#ff8ad8','#00e5d4','#ff7a1a','#c7f23c','#f5f5f5'];
+const GEM_NAMES=['pink sphere','amber diamond','green star','blue hexagon','purple triangle','rose square','teal pentagon','orange cross','lime octagon','pearl egg'];
 const CAP=4, EMPTY=2, LEVELS=1000, HIDDEN=100, SHUFFLE_COST=30, START_COINS=50;
 const ROW=88, TOP=90, W=360, H=(LEVELS-1)*ROW+2*TOP;
 const CH_NAMES=['Sugar Meadow','Crystal Caves','Sunset Sea','Candy Peaks','Neon Night','Frost Garden'];
-const CH_HUES=[150,280,20,320,200,260];
 const $=id=>document.getElementById(id);
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 let P={unlocked:1,stars:{},coins:START_COINS};
 let screen='home', level=1, start=[], pots=[], history=[], moves=0, sel=-1, won=false;
@@ -175,8 +279,8 @@ function canMove(T,a,b){
 }
 
 function isSolved(T){return T.every(t=>!t.length||(t.length===CAP&&t.every(g=>!isHid(g)&&g===t[0])));}
+function potDone(p){return p.length===CAP&&isSolved([p]);}
 
-// Shuffle a solved board with legal moves; hidden gems sit below the top gem
 // Deal gems at random into full pots, so the board starts well mixed
 function dealRandom(L,hid){
   const n=colorsFor(L);
@@ -224,43 +328,31 @@ function shortestMoves(T,limit=30000){
   return -1;
 }
 
-function scrambleOld(L,hid){
-  const n=colorsFor(L);
-  const T=[];
-  for(let c=0;c<n;c++) T.push(Array(CAP).fill(c));
-  for(let e=0;e<EMPTY;e++) T.push([]);
-  const slots=[];
-  for(let i=0;i<n;i++) for(let j=0;j<CAP-1;j++) slots.push([i,j]);
-  shuffleArr(slots);
-  const h=Math.min(hid,slots.length);
-  for(let k=0;k<h;k++){const [i,j]=slots[k]; T[i][j]+=HIDDEN;}
-  const steps=Math.min(600,60+L*12);
-  let done=0;
-  for(let t=0;done<steps&&t<steps*60;t++){
-    const a=rnd(T.length), b=rnd(T.length);
-    if(!canMove(T,a,b)) continue;
-    T[b].push(T[a].pop()); reveal(T,a); done++;
-  }
-  return T;
-}
-
-// Depth-first solver with a node cap; confirms a board can be finished
-function solvable(T,limit=60000){
-  const seen=new Set(); let nodes=0;
-  const key=S=>S.map(t=>t.join(',')).join('|');
-  const dfs=S=>{
-    if(isSolved(S)) return true;
-    if(++nodes>limit) return false;
-    const k=key(S); if(seen.has(k)) return false; seen.add(k);
-    for(let a=0;a<S.length;a++) for(let b=0;b<S.length;b++){
-      if(!canMove(S,a,b)) continue;
-      const N=clone(S); const g=N[a].pop(); N[b].push(g); reveal(N,a);
-      if(dfs(N)) return true;
+// Depth-first solver with a node cap. Returns the winning moves, or null if none is found.
+// Uses its own stack rather than recursion, so big boards cannot overflow the browser's.
+const boardKey=S=>S.map(t=>t.join(',')).join('|');
+function after(S,a,b){ const N=clone(S); N[b].push(N[a].pop()); reveal(N,a); return N; }
+function solve(T,limit){
+  const seen=new Set(), stack=[{S:clone(T),up:null,m:null}];
+  for(let nodes=0;stack.length&&nodes<limit;nodes++){
+    const n=stack.pop();
+    if(isSolved(n.S)){
+      const path=[]; for(let q=n;q.m;q=q.up) path.unshift(q.m);
+      return path;
     }
-    return false;
-  };
-  return dfs(clone(T));
+    const k=boardKey(n.S); if(seen.has(k)) continue; seen.add(k);
+    // Pushed last is tried first: matching gems before empty pots
+    const match=[];
+    for(let a=0;a<n.S.length;a++) for(let b=0;b<n.S.length;b++){
+      if(!canMove(n.S,a,b)) continue;
+      const c={S:after(n.S,a,b),up:n,m:[a,b]};
+      if(n.S[b].length) match.push(c); else stack.push(c);
+    }
+    stack.push(...match);
+  }
+  return null;
 }
+function solvable(T,limit=60000){ return solve(T,limit)!==null; }
 
 // Every board returned here has been proven solvable: a search found a full solution.
 function makeLevel(L){
@@ -268,15 +360,9 @@ function makeLevel(L){
   let fallback=null;
   for(let t=0;t<200;t++){
     const T=dealRandom(L, t<150?hiddenFor(L):0);
-    if(isSolved(T)) continue;
-    const d=shortestMoves(T);
-    if(d===-1) continue;                 // exhaustive search: unsolvable, try another
-    if(d>=0){                            // solved in d moves
-      if(d>=need) return T;
-      fallback=fallback||T;
-      continue;
-    }
-    if(solvable(T,150000)) return T;     // search gave up on shortest, but found a full solution
+    if(isSolved(T)||!solvable(T,6000)) continue; // no full solution found quickly: deal another
+    if(shortestMoves(T)>=need) return T;         // hard enough (Infinity = too big to measure)
+    fallback=fallback||T;
   }
   if(fallback) return fallback;
   // Last resort: a board one move away from solved, which is always solvable
@@ -285,29 +371,6 @@ function makeLevel(L){
   for(let c=0;c<n;c++) T.push(Array(CAP).fill(c));
   for(let e=0;e<EMPTY;e++) T.push([]);
   T[n].push(T[0].pop());
-  return T;
-}
-
-function makeLevelV1(L){
-  const need=minMovesFor(L);
-  let fallback=null;
-  for(let t=0;t<12;t++){
-    const T=dealRandom(L, t<8?hiddenFor(L):0);
-    if(isSolved(T)) continue;
-    const d=shortestMoves(T);
-    if(d===-1) continue;               // unsolvable, try again
-    if(d===Infinity||d>=need) return T; // hard enough
-    fallback=fallback||T;
-  }
-  return fallback||dealRandom(L,0);
-}
-
-function makeLevelOld(L){
-  let T=null;
-  for(let t=0;t<6;t++){
-    T=scramble(L, t<4?hiddenFor(L):0); // fall back to fewer hidden gems if needed
-    if(!isSolved(T)&&solvable(T)) return T;
-  }
   return T;
 }
 
@@ -334,34 +397,246 @@ function toast(msg){
 
 function updateTop(){
   $('coins').textContent='🪙 '+P.coins;
-  $('shuffle').textContent='🔀 Shuffle · '+SHUFFLE_COST+' 🪙';
+  $('shufCost').textContent=SHUFFLE_COST;
 }
 
-// Play-screen backdrop for each chapter, matching its map band
-const CH_SCREENS=[
-  'radial-gradient(circle at 50% 0%,#2f7a4e,#15321f 70%)',
-  'radial-gradient(circle at 50% 0%,#4a2a9a,#120a33 70%)',
-  'linear-gradient(180deg,#ff8a5c 0%,#c2456b 30%,#2c3f8f 70%,#0d1a44 100%)',
-  'linear-gradient(180deg,#c2357a,#7a2a6b 50%,#3b1d4f)',
-  'radial-gradient(circle at 50% 30%,#3a0d6b,#070214 75%)',
-  'linear-gradient(180deg,#9fdcff,#4c7fb8 50%,#1d3a6b)'
+// ---- Sound: small synthesized effects (Web Audio, no files) ----
+let AC=null, muted=false;
+try{ muted=localStorage.getItem('gemPotsMuted')==='1'; }catch(e){}
+function tone(f,at,dur,vol=.12,type='sine',f2=0){
+  const t=AC.currentTime+at, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+.008);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+.02);
+}
+const SFX={
+  pick(){tone(620,0,.09,.07,'sine',880);},
+  drop(){tone(1318,0,.22,.09); tone(2637,.005,.14,.04); tone(190,0,.08,.1,'triangle',110);},
+  no(){tone(210,0,.12,.07,'triangle',150);},
+  reveal(){tone(740,0,.12,.05); tone(1108,.07,.2,.05);},
+  pot(){[784,988,1175,1568].forEach((f,i)=>tone(f,i*.07,.35,.08)); tone(320,.3,.07,.12,'triangle',700);},
+  shuffle(){for(let i=0;i<7;i++) tone(500+Math.random()*900,i*.045,.08,.05,'triangle');},
+  win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.1,.5,.09,'triangle'));}
+};
+function sfx(n){
+  if(muted) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    SFX[n]();
+  }catch(e){}
+}
+function drawSound(){
+  $('sound').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>'+(muted?'<path d="M16 9.500l5 5M21 9.500l-5 5"/>':'<path d="M15.500 9a4.200 4.200 0 010 6M18.300 6.300a8 8 0 010 11.400"/>')+'</svg>';
+  $('sound').setAttribute('aria-pressed',String(!muted));
+}
+
+// ---- Artwork: faceted gems and glass pots, drawn once as SVG images ----
+const uri=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function mix(a,b,t){const x=hex(a),y=hex(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+const ring=(n,fn)=>Array.from({length:n},(_,i)=>fn(i/n*Math.PI*2));
+const SHAPES=[
+  ring(12,a=>[50+47*Math.sin(a+.26),50-47*Math.cos(a+.26)]),
+  [[50,1],[97,50],[50,99],[3,50]],
+  ring(10,a=>{const r=Math.round(a/(Math.PI/5))%2?25:51; return [50+r*Math.sin(a),53-r*Math.cos(a)];}),
+  [[26,6],[74,6],[98,50],[74,94],[26,94],[2,50]],
+  [[50,4],[97,91],[3,91]],
+  [[17,7],[83,7],[93,17],[93,83],[83,93],[17,93],[7,83],[7,17]],
+  [[50,2],[98,38],[80,95],[20,95],[2,38]],
+  [[33,4],[67,4],[67,33],[96,33],[96,67],[67,67],[67,96],[33,96],[33,67],[4,67],[4,33],[33,33]],
+  [[31,4],[69,4],[96,31],[96,69],[69,96],[31,96],[4,69],[4,31]],
+  ring(14,a=>[50+(39-5*Math.cos(a))*Math.sin(a),50-48*Math.cos(a)])
+];
+const TABLE=[.6,.5,.42,.6,.42,.66,.56,.52,.62,.58];
+function gemSVG(n){
+  const c=COLORS[n], S=SHAPES[n], round=n===0||n===9;
+  const ink=n===9?'#4a4f8c':mix(c,'#1c0440',.82), deep=mix(c,ink,.62);
+  const cx=S.reduce((s,p)=>s+p[0],0)/S.length, cy=S.reduce((s,p)=>s+p[1],0)/S.length;
+  const O=S.map(p=>[50+(p[0]-50)*.91,50+(p[1]-50)*.91]);
+  const I=O.map(p=>[cx+(p[0]-cx)*TABLE[n],cy+(p[1]-cy)*TABLE[n]]);
+  const pt=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  let f='';
+  O.forEach((p,i)=>{
+    const j=(i+1)%O.length, q=O[j], dx=q[0]-p[0], dy=q[1]-p[1], l=Math.hypot(dx,dy);
+    const lit=(dy/l)*-.55+(-dx/l)*-.83; // outward normal (dy,-dx) against light from the top left
+    const col=lit>0?mix(c,'#ffffff',.08+lit*.6):mix(c,ink,.06-lit*.62);
+    f+=`<polygon points="${pt([p,q,I[j],I[i]])}" fill="${col}" stroke="${col}" stroke-width=".6"/>`;
+    // table split into wedges, lighter toward the top left
+    const mx=(I[i][0]+I[j][0])/2-cx, my=(I[i][1]+I[j][1])/2-cy, m=Math.hypot(mx,my)||1;
+    const tl=(mx*-.6+my*-.8)/m;
+    const tc=tl>0?mix(c,'#ffffff',.12+tl*.38):mix(c,ink,-tl*.3);
+    f+=`<polygon points="${pt([I[i],I[j],[cx,cy]])}" fill="${tc}" stroke="${tc}" stroke-width=".6"/>`;
+  });
+  const edges=O.map((p,i)=>`M${pt([p])}L${pt([I[i]])}`).join('');
+  const body=round?(n?`<ellipse cx="50" cy="50" rx="36.500" ry="44"/>`:`<circle cx="50" cy="50" r="43.500"/>`):`<polygon points="${pt(O)}"/>`;
+  const k=TABLE[n]/.6;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
+<clipPath id="c">${body}</clipPath>
+<radialGradient id="g" cx=".3" cy=".22" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="${ink}" stop-opacity="0"/><stop offset="1" stop-color="${ink}" stop-opacity=".55"/></radialGradient>
+<radialGradient id="b" cx=".72" cy=".84" r=".42"><stop offset="0" stop-color="${mix(c,'#ffffff',.55)}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+<g fill="${deep}" stroke="${deep}" stroke-width="7" stroke-linejoin="round">${body}</g>
+<g clip-path="url(#c)">${`<rect width="100" height="100" fill="${c}"/>`}<g opacity="${round?.72:1}">${f}</g>
+<path d="${edges}" stroke="#fff" stroke-opacity=".34" stroke-width=".9"/><polygon points="${pt(I)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.300"/>
+<rect width="100" height="100" fill="url(#b)"/><rect width="100" height="100" fill="url(#g)"/></g>
+<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-linejoin="round">${body}</g>
+<ellipse cx="${cx-13*k}" cy="${cy-15*k}" rx="${9.500*k}" ry="${5*k}" transform="rotate(-38 ${cx-13*k} ${cy-15*k})" fill="#fff" opacity=".92"/><circle cx="${cx-1*k}" cy="${cy-21*k}" r="${2.200*k}" fill="#fff" opacity=".85"/></svg>`;
+}
+const HID_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d80c4"/><stop offset=".5" stop-color="#54478a"/><stop offset="1" stop-color="#2a2052"/></linearGradient></defs><path d="M28 7h44l21 21v44L72 93H28L7 72V28z" fill="url(#a)" stroke="#1f1642" stroke-width="5" stroke-linejoin="round"/><path d="M28 7h44L64 22H36zM7 28L28 7l8 15-14 14z" fill="#fff" opacity=".22"/><path d="M93 72L72 93l-8-15 14-14zM72 93H28l8-15h28z" fill="#0c0626" opacity=".35"/><path d="M36 22h28l14 14v28L64 78H36L22 64V36z" fill="#3b3070" stroke="#b9aef0" stroke-opacity=".55" stroke-width="1.500"/><text x="50" y="66" font-family="system-ui,sans-serif" font-weight="900" font-size="46" fill="#efeaff" text-anchor="middle">?</text></svg>`;
+
+// Jar silhouette on an 80 x 200 grid: flared lip, short neck, shoulders, round base
+const JAR='M13 14V26C13 33 6 35 6 45V164C6 183 18 193 40 193S74 183 74 164V45C74 35 67 33 67 26V14Z';
+const svg80=s=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 200" preserveAspectRatio="none">${s}</svg>`;
+function potArt(){
+  const back=svg80(`<defs>
+<linearGradient id="a" x1="0" x2="1"><stop offset="0" stop-color="#cfd8ff" stop-opacity=".34"/><stop offset=".16" stop-color="#2a2258" stop-opacity=".5"/><stop offset=".5" stop-color="#140d34" stop-opacity=".44"/><stop offset=".84" stop-color="#2a2258" stop-opacity=".54"/><stop offset="1" stop-color="#bfd2ff" stop-opacity=".32"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a" stop-opacity=".6"/><stop offset=".16" stop-color="#05021a" stop-opacity="0"/><stop offset=".82" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>
+<path d="${JAR}" fill="url(#a)"/><path d="${JAR}" fill="url(#b)"/>
+<ellipse cx="40" cy="12" rx="34" ry="6.500" fill="#dfe6ff" fill-opacity=".3"/><ellipse cx="40" cy="12.500" rx="27" ry="4.400" fill="#0b0524" fill-opacity=".72"/><path d="M13 12.500a27 4.400 0 0154 0" fill="none" stroke="#fff" stroke-opacity=".5"/>`);
+  const front=svg80(`<defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff" stop-opacity="0"/><stop offset=".5" stop-color="#cfe6ff" stop-opacity=".6"/><stop offset="1" stop-color="#cfe6ff" stop-opacity=".12"/></linearGradient>
+<linearGradient id="e" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+<linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".3" stop-color="#b9c4f5" stop-opacity=".5"/><stop offset=".62" stop-color="#8f9be0" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient></defs>
+<path d="${JAR}" fill="none" stroke="url(#e)" stroke-width="1.700"/>
+<path d="M10.500 48C10.500 42 12 40 14.500 38V150C14.500 160 16 166 18.500 171C12.500 168 10.500 160 10.500 150Z" fill="url(#s)"/>
+<path d="M17.500 52V120" stroke="#fff" stroke-opacity=".34" stroke-width="1.400" stroke-linecap="round"/>
+<path d="M69.500 48V160C69.500 172 64 180 55 184" fill="none" stroke="url(#r)" stroke-width="2.600" stroke-linecap="round"/>
+<path d="M24 187.500Q40 192.500 56 187.500" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.600" stroke-linecap="round"/>
+<path d="M6 12C6 20.500 20 23.500 40 23.500S74 20.500 74 12C74 16.500 58 18.600 40 18.600S6 16.500 6 12Z" fill="url(#l)"/>
+<path d="M13 25.500C22 29 58 29 67 25.500" fill="none" stroke="#05021a" stroke-opacity=".5" stroke-width="2.400"/>
+<path d="M6 12C6 16.500 20 18.600 40 18.600S74 16.500 74 12" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.100"/>
+<path d="M12.500 17.300C18 19 25 19.900 32 20.200" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round"/><circle cx="37" cy="20.500" r="1.200" fill="#fff"/>`);
+  const halo=(a,b,w)=>svg80(`<g fill="none" stroke-linecap="round"><path d="${JAR}" stroke="${a}" stroke-opacity=".22" stroke-width="${w+5}"/><path d="${JAR}" stroke="${a}" stroke-opacity=".5" stroke-width="${w+1.500}"/><path d="${JAR}" stroke="${b}" stroke-width="1.500"/><ellipse cx="40" cy="12" rx="34" ry="6.500" stroke="${a}" stroke-opacity=".5" stroke-width="${w+2}"/><ellipse cx="40" cy="12" rx="34" ry="6.500" stroke="${b}" stroke-width="1.600"/></g>`);
+  const cork=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 26" preserveAspectRatio="none"><defs><linearGradient id="k" x1="0" x2="1"><stop offset="0" stop-color="#f0c48c"/><stop offset=".45" stop-color="#d59a5c"/><stop offset="1" stop-color="#8a5226"/></linearGradient></defs><path d="M2 6L5 22C12 26 36 26 43 22L46 6Z" fill="url(#k)"/><ellipse cx="24" cy="6" rx="22" ry="4.800" fill="#f8d9a8"/><ellipse cx="24" cy="6" rx="22" ry="4.800" fill="none" stroke="#fff" stroke-opacity=".6"/><g fill="#7a4520" opacity=".5"><circle cx="13" cy="15" r="1.300"/><circle cx="24" cy="19" r="1"/><circle cx="32" cy="13.500" r="1.500"/><circle cx="19" cy="6.500" r="1"/><circle cx="31" cy="5.500" r="1.100"/></g></svg>`;
+  const mask=uri(svg80(`<path d="${JAR}" fill="#fff"/>`));
+  let css=`.back{background-image:${uri(back)}}.front{background-image:${uri(front)}}.rimSel{background-image:${uri(halo('#bfe3ff','#ffffff',2))}}.rimDone{background-image:${uri(halo('#ffc93c','#fff0b0',2.500))}}.cork{background-image:${uri(cork)}}.glow,.sweep{-webkit-mask-image:${mask};mask-image:${mask}}.jh{background-image:${uri(HID_SVG)}}`;
+  COLORS.forEach((_,i)=>{css+=`.j${i}{background-image:${uri(gemSVG(i))}}`;});
+  const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+}
+
+// ---- Scenery: one layered backdrop per chapter ----
+function seeded(s){return ()=>{s=(s*16807)%2147483647; return (s-1)/2147483646;};}
+const scene=s=>`<svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">${s}</svg>`;
+const grad=(id,...st)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${st.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+const glowG=(id,c,a=1)=>`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${a}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+const corners=s=>['l','r'].map(k=>`<div class="corner ${k}"><svg viewBox="0 0 220 300">${s}</svg></div>`).join('');
+const shafts=(c)=>`<div class="shafts" style="background:conic-gradient(from 128deg at 15% 0,transparent 0,${c} 5deg,transparent 11deg,transparent 15deg,${c} 21deg,transparent 26deg,${c} 33deg,transparent 43deg,transparent 47deg,${c} 51deg,transparent 57deg);-webkit-mask-image:radial-gradient(circle at 15% 0,#000,transparent 78%);mask-image:radial-gradient(circle at 15% 0,#000,transparent 78%)"></div>`;
+const mist=(x,y,c)=>`<div class="mist" style="left:${x}%;top:${y}%;background:radial-gradient(closest-side,${c},transparent)"></div>`;
+function crystal(x,y,w,h,t,c){
+  const a=mix(c,'#ffffff',.5), d=mix(c,'#0a0428',.55);
+  return `<g transform="translate(${x} ${y}) rotate(${t})"><path d="M${-w/2} 0L${-w/2} ${-h*.74}L${-w*.08} ${-h}L${-w*.12} 0Z" fill="${a}"/><path d="M${-w*.12} 0L${-w*.08} ${-h}L${w*.2} ${-h*.72}L${w*.2} 0Z" fill="${c}"/><path d="M${w*.2} 0V${-h*.72}L${-w*.08} ${-h}L${w/2} ${-h*.66}V0Z" fill="${d}"/><path d="M${-w/2} ${-h*.74}L${-w*.08} ${-h}L${w*.2} ${-h*.72}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.500"/></g>`;
+}
+function flower(x,y,r,c,m='#ffd166'){
+  let s=''; for(let i=0;i<6;i++) s+=`<ellipse cx="${x}" cy="${y-r*.62}" rx="${r*.36}" ry="${r*.6}" transform="rotate(${i*60} ${x} ${y})" fill="${i%2?c:mix(c,'#ffffff',.22)}"/>`;
+  return s+`<circle cx="${x}" cy="${y}" r="${r*.32}" fill="${m}"/>`;
+}
+const leaf=(x,y,l,t,c)=>`<g transform="translate(${x} ${y}) rotate(${t})"><path d="M0 0C${l*.28} ${-l*.3} ${l*.24} ${-l*.75} 0 ${-l}C${-l*.24} ${-l*.75} ${-l*.28} ${-l*.3} 0 0Z" fill="${c}"/><path d="M0 0V${-l*.86}" stroke="#fff" stroke-opacity=".22" stroke-width="2"/></g>`;
+const pine=(x,y,h,c)=>[2,1,0].map(i=>{const w=h*(.17+i*.085), t=y-h+i*h*.23; return `<path d="M${x} ${t}L${x+w} ${t+h*.42}Q${x} ${t+h*.36} ${x-w} ${t+h*.42}Z" fill="${mix(c,'#ffffff',.14-i*.06)}"/><path d="M${x} ${t}L${x+w*.36} ${t+h*.151}Q${x+w*.18} ${t+h*.2} ${x} ${t+h*.15}Q${x-w*.18} ${t+h*.2} ${x-w*.36} ${t+h*.151}Z" fill="#e6f4ff" opacity=".5"/>`;}).join('');
+const pop=(x,y,r,a,b)=>`<path d="M${x} ${y}V310" stroke="#fff4f8" stroke-width="8"/><circle cx="${x}" cy="${y}" r="${r}" fill="${a}"/>${[.78,.54,.3].map((k,i)=>`<circle cx="${x}" cy="${y}" r="${r*k}" fill="${i%2?a:b}"/>`).join('')}<path d="M${x-r*.62} ${y-r*.36}A${r*.74} ${r*.74} 0 01${x-r*.1} ${y-r*.72}" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/>`;
+
+const SCENES=[
+  { // Sugar Meadow
+    bg:'linear-gradient(180deg,#2f8a78 0,#9ccf83 22%,#4fa564 52%,#14402f 100%)',
+    build:()=>scene(`<defs>${grad('m1',[0,'#7fc27a'],[1,'#3d8a57'])}${grad('m2',[0,'#4fa564'],[1,'#1f6143'])}${grad('m3',[0,'#2f7d50'],[1,'#0f3a2b'])}${glowG('ms','#fff3c0',.95)}</defs>
+      <ellipse cx="430" cy="60" rx="420" ry="330" fill="url(#ms)"/>
+      <path d="M0 430Q220 330 470 410T900 380T1200 420V800H0Z" fill="url(#m1)" opacity=".75"/>
+      <path d="M0 540Q260 440 560 530T1200 500V800H0Z" fill="url(#m2)" opacity=".9"/>
+      <path d="M0 680Q320 590 640 660T1200 640V800H0Z" fill="url(#m3)"/>`)
+      +shafts('rgba(255,240,175,.62)')
+      +corners(leaf(60,300,210,-14,'#1f6b45')+leaf(100,305,170,16,'#2f8f58')+leaf(30,300,150,-38,'#175238')+leaf(140,310,130,40,'#24774c')
+        +'<path d="M82 300Q70 200 96 128M120 300Q138 240 150 200" stroke="#8fd08a" stroke-width="4" fill="none"/>'+flower(96,118,40,'#ff9ccb')+flower(152,192,28,'#fff2f7')+flower(44,206,24,'#ffd9ea')),
+    bokeh:['255,225,140','190,255,170','255,190,220'], mote:['rise','#fff0a8',22,2,5]
+  },
+  { // Crystal Caves
+    bg:'radial-gradient(ellipse at 50% 58%,#4d5ad8 0,#33279a 36%,#150b45 74%,#0a0528 100%)',
+    build(){
+      const r=seeded(77); let far='',near='',top='';
+      for(let i=0;i<16;i++) far+=crystal(40+i*75,700,34+r()*40,130+r()*190,(r()-.5)*36,['#5a62d8','#6f4fd0','#3f7fd8'][i%3]);
+      for(let i=0;i<15;i++) near+=crystal(30+i*82,812,44+r()*46,90+r()*130,(r()-.5)*50,['#7c5cf0','#38b6e8','#b46bff'][i%3]);
+      for(let i=0;i<24;i++){const x=i*52, h=50+r()*150; top+=`<path d="M${x-40} -5L${x+48} -5L${x+r()*14} ${h}Z" fill="${i%2?'#1a0f52':'#120a3e'}"/>`;}
+      return scene(`<defs>${glowG('cg','#8fe6ff',.55)}</defs><ellipse cx="600" cy="560" rx="560" ry="300" fill="url(#cg)"/><g opacity=".45">${far}</g><g opacity=".95">${near}</g>${top}`)
+        +mist(-30,52,'rgba(122,215,255,.3)')+mist(20,66,'rgba(180,107,255,.32)')
+        +corners(crystal(60,310,64,250,-9,'#7a5cff')+crystal(118,312,54,180,13,'#35c3f0')+crystal(22,312,50,160,-24,'#c07bff')+crystal(160,314,40,110,30,'#5f7cff'));
+    },
+    bokeh:['122,215,255','180,107,255','143,230,255'], mote:['rise','#b8f1ff',20,2,4.5]
+  },
+  { // Sunset Sea
+    bg:'linear-gradient(180deg,#3c2a78 0,#b2487f 26%,#ff8a5c 47%,#ffc27a 56%)',
+    build(){
+      const r=seeded(31); let gl='',cl='';
+      for(let i=0;i<46;i++){const y=470+r()*320, k=(y-460)/340, w=20+k*90*r()+10; gl+=`<rect x="${600+(r()-.5)*(170+k*420)-w/2}" y="${y}" width="${w}" height="${2+k*4}" rx="3" fill="#ffd9a0" opacity="${(.7-k*.4).toFixed(2)}"/>`;}
+      for(let i=0;i<9;i++){const x=r()*1200,y=90+r()*230; cl+=`<ellipse cx="${x}" cy="${y}" rx="${90+r()*110}" ry="${8+r()*10}" fill="#ffd0b0" opacity="${(.18+r()*.2).toFixed(2)}"/>`;}
+      return scene(`<defs>${grad('w',[0,'#d5607c'],[.3,'#6a3f92'],[1,'#10204f'])}${glowG('sg','#ffe9b0',.9)}${grad('sn',[0,'#fff3c4'],[1,'#ffab5e'])}</defs>${cl}<circle cx="600" cy="440" r="330" fill="url(#sg)"/><circle cx="600" cy="430" r="86" fill="url(#sn)"/><rect y="450" width="1200" height="350" fill="url(#w)"/>${gl}
+        <path d="M0 640Q150 615 300 640T600 640T900 640T1200 640V800H0Z" fill="#1c2f6b" opacity=".55"/><path d="M0 710Q120 685 240 710T480 710T720 710T960 710T1200 710V800H0Z" fill="#0c1a45" opacity=".75"/>`)
+        +corners([-34,-14,6,28].map((t,i)=>`<g transform="translate(${60+i*18} 300) rotate(${t})"><path d="M0 0C-14 -70 12 -120 -4 ${-230+i*26}" stroke="${i%2?'#d8527a':'#a43a72'}" stroke-width="${15-i}" stroke-linecap="round" fill="none"/><path d="M-3 -110L34 -160M2 -70L-34 -124M0 -160L-26 -196" stroke="${i%2?'#d8527a':'#a43a72'}" stroke-width="10" stroke-linecap="round"/></g>`).join(''));
+    },
+    bokeh:['255,200,130','255,140,150','255,225,170'], mote:['rise','#ffe2a8',18,2,5]
+  },
+  { // Candy Peaks
+    bg:'linear-gradient(180deg,#6b3fa8 0,#c85aa8 34%,#ff9fc0 58%,#8d2f70 100%)',
+    build(){
+      const peak=(x,w,h,b,ic,y=800)=>`<path d="M${x-w} ${y}Q${x-w*.3} ${y-h*.72} ${x} ${y-h}Q${x+w*.3} ${y-h*.72} ${x+w} ${y}Z" fill="${b}"/><path d="M${x} ${y-h}Q${x+w*.2} ${y-h*.8} ${x+w*.38} ${y-h*.6}q${-w*.05} ${h*.12} ${-w*.13} 0q${-w*.06} ${h*.17} ${-w*.14} ${h*.02}q${-w*.07} ${h*.16} ${-w*.16} 0q${-w*.07} ${h*.13} ${-w*.15} ${-h*.01}q${-w*.07} ${h*.09} ${-w*.18} ${-h*.01}Q${x-w*.2} ${y-h*.8} ${x} ${y-h}Z" fill="${ic}"/>`;
+      return scene(`<defs>${grad('p1',[0,'#e58ac4'],[1,'#a34a98'])}${grad('p2',[0,'#c0569f'],[1,'#6d2a78'])}${glowG('pg','#fff0d0',.7)}</defs><circle cx="700" cy="220" r="300" fill="url(#pg)"/>
+        <g opacity=".7">${peak(180,260,480,'url(#p1)','#ffe6f1')}${peak(520,280,540,'url(#p1)','#fff')}${peak(900,300,500,'url(#p1)','#ffe6f1')}</g>
+        ${peak(20,240,330,'url(#p2)','#ffd1e6')}${peak(380,230,300,'url(#p2)','#ffc2de')}${peak(740,260,340,'url(#p2)','#ffd1e6')}${peak(1110,250,380,'url(#p2)','#ffc2de')}
+        <path d="M0 740q50 -34 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0V800H0Z" fill="#4c1a5a"/>`)
+        +corners(pop(66,120,54,'#ff5d93','#fff')+pop(140,206,38,'#ffb020','#fff6dc')+pop(24,232,30,'#7ad7ff','#fff'));
+    },
+    bokeh:['255,209,102','255,170,210','190,220,255'], mote:['fall',['#ffd166','#7ad7ff','#ff5d93','#c7f23c','#ffffff'],20,4,4]
+  },
+  { // Neon Night
+    bg:'linear-gradient(180deg,#07031c 0,#25095c 40%,#8a1f9a 60%,#12062e 62%)',
+    build(){
+      const r=seeded(9); let st='',sky='',gr='';
+      for(let i=0;i<110;i++) st+=`<circle cx="${r()*1200}" cy="${r()*430}" r="${.6+r()*1.700}" fill="#fff" opacity="${(.25+r()*.7).toFixed(2)}"/>`;
+      for(let x=0;x<1200;){const w=36+r()*46,h=70+r()*190,c=r()<.5?'#00e5ff':'#ff4fd8'; sky+=`<rect x="${x}" y="${500-h}" width="${w}" height="${h}" fill="#10072f" stroke="${c}" stroke-opacity=".5" stroke-width="1.500"/>`; for(let y=512-h;y<485;y+=16) for(let q=x+8;q<x+w-9;q+=12) if(r()<.38) sky+=`<rect x="${q}" y="${y}" width="5" height="7" fill="${c}" opacity=".7"/>`; x+=w+3;}
+      for(let i=-22;i<=22;i++) gr+=`<path d="M${600+i*26} 500L${600+i*150} 800"/>`;
+      for(let i=0;i<9;i++) gr+=`<path d="M0 ${500+i*i*4.700}H1200"/>`;
+      return scene(`<defs>${glowG('nm','#ff7ae0',.6)}${grad('nn',[0,'#ffe08a'],[1,'#ff4fb0'])}</defs>${st}<circle cx="600" cy="330" r="300" fill="url(#nm)"/><circle cx="600" cy="320" r="120" fill="url(#nn)"/>${[340,362,384,406].map((y,i)=>`<rect x="470" y="${y}" width="260" height="${4+i*2.500}" fill="#57128a"/>`).join('')}${sky}<rect y="500" width="1200" height="300" fill="#0d0526"/><g stroke="#00e5ff" stroke-opacity=".5" stroke-width="1.600" fill="none">${gr}</g>`)
+        +corners(`<g fill="none" stroke-linecap="round"><path d="M70 310Q84 210 104 130" stroke="#ff4fd8" stroke-width="9"/>${[[-92,34],[-80,-22],[-34,-66],[36,-66],[82,-20],[94,36]].map(([x,y])=>['#00e5ff" stroke-width="7','#d6fbff" stroke-width="2'].map(c=>`<path d="M104 130Q${104+x*.5} ${84+Math.min(y,0)} ${104+x} ${130+y}" stroke="${c}"/>`).join('')).join('')}</g>`);
+    },
+    bokeh:['255,79,216','0,229,255','180,107,255'], mote:['twk','#ffffff',22,2,4.5]
+  },
+  { // Frost Garden
+    bg:'linear-gradient(180deg,#0f2a5e 0,#2b6aa3 44%,#8cc9e8 66%,#2a5688 100%)',
+    build(){
+      const r=seeded(52); let a='',b='';
+      for(let i=0;i<22;i++) a+=pine(i*56+r()*20,640,130+r()*90,'#3d7fae');
+      for(let i=0;i<13;i++) b+=pine(i*98+r()*40,740,180+r()*110,'#1c4f80');
+      return scene(`<defs>${grad('f1',[0,'#7dffd6',0],[.5,'#7dffd6',.55],[1,'#8aa8ff',0])}${grad('f2',[0,'#eaf7ff'],[1,'#9cc6e6'])}${grad('f3',[0,'#d3ecfb'],[1,'#4d86b8'])}</defs>
+        <path d="M0 200Q250 60 520 190T1200 120V330Q900 250 600 340T0 360Z" fill="url(#f1)"/><path d="M0 90Q340 190 700 80T1200 230V370Q820 230 460 260T0 220Z" fill="url(#f1)" opacity=".6"/>
+        <g opacity=".7">${a}</g><path d="M0 630Q300 570 640 625T1200 600V800H0Z" fill="url(#f2)" opacity=".75"/>${b}<path d="M0 730Q340 670 700 725T1200 705V800H0Z" fill="url(#f3)"/>`)
+        +corners(crystal(56,310,46,190,-10,'#9fe0ff')+crystal(100,312,38,130,12,'#d2f1ff')+crystal(22,312,36,110,-26,'#79bdf0')+flower(128,214,34,'#dff4ff','#8fd3ff')+'<path d="M128 220V310" stroke="#a9dcf5" stroke-width="5"/>'+flower(54,96,26,'#f4fbff','#8fd3ff'));
+    },
+    bokeh:['200,240,255','160,220,255','255,255,255'], mote:['fall','#ffffff',30,3,6]
+  }
 ];
 
 function applyPlayTheme(L){
-  const idx=Math.floor((L-1)/10)%CH_THEMES.length;
-  const ps=$('play-screen');
-  ps.style.position='relative';
-  ps.style.overflow='hidden';
-  ps.style.background=CH_SCREENS[idx];
-  ps.querySelectorAll('.pmotif').forEach(e=>e.remove());
-  const th=CH_THEMES[idx];
-  for(let k=0;k<14;k++){
-    const d=document.createElement('div');
-    d.className='pmotif';
-    d.textContent=th.emoji[k%th.emoji.length];
-    d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${16+Math.random()*22}px;opacity:.18;transform:rotate(${Math.round(Math.random()*60-30)}deg)`;
-    ps.appendChild(d);
+  const idx=Math.floor((L-1)/10)%SCENES.length, S=SCENES[idx], box=$('pbg');
+  if(box.dataset.ch===String(idx)) return;
+  box.dataset.ch=idx;
+  const r=seeded(idx*991+17);
+  let h=S.build();
+  // Soft light discs, kept toward the side edges
+  for(let k=0;k<12;k++){
+    const z=30+r()*90, x=k%2?-6+r()*22:84+r()*22, c=S.bokeh[k%S.bokeh.length];
+    h+=`<div class="bokeh" style="left:${x}%;top:${8+r()*84}%;width:${z}px;height:${z}px;margin-left:${-z/2}px;background:radial-gradient(circle,rgba(${c},.13) 0 58%,rgba(${c},.3) 66%,rgba(${c},0) 72%);animation-delay:${(-r()*7).toFixed(1)}s"></div>`;
   }
+  h+='<div class="veil"></div>';
+  const [kind,color,n,lo,hi]=S.mote;
+  for(let k=0;k<n;k++){
+    const z=lo+r()*(hi-lo), c=Array.isArray(color)?color[k%color.length]:color, sprinkle=Array.isArray(color);
+    const y=kind==='rise'?`top:${40+r()*70}%`:kind==='fall'?'top:0':`top:${r()*70}%`;
+    const dur=kind==='twk'?2+r()*3:12+r()*14;
+    h+=`<div class="mote ${kind}" style="left:${r()*100}%;${y};width:${z}px;height:${sprinkle?z*3:z}px;background:${c};box-shadow:0 0 ${z*2}px ${c};--dx:${((r()-.5)*140).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${(-r()*dur).toFixed(1)}s"></div>`;
+  }
+  box.style.background=S.bg;
+  box.innerHTML=h;
 }
 
 function show(s){
@@ -370,13 +645,17 @@ function show(s){
   $('map-screen').hidden=s!=='map';
   $('play-screen').hidden=s!=='play';
   $('back').hidden=s==='home';
-  $('moves').hidden=s!=='play';
-  const t=$('title');
+  $('sub').hidden=$('help').hidden=s!=='play';
   if(s==='play'){
-    const type=levelType(level);
-    t.innerHTML='Level '+level+(type==='normal'?'':` <span class="tag ${type}">${type}</span>`);
-  } else t.textContent='Gem Pots';
-  if(s==='play') applyPlayTheme(level);
+    const type=levelType(level), tag=$('typeTag');
+    $('title').textContent='Level '+level;
+    tag.hidden=type==='normal'; tag.className='tag '+type; tag.textContent=type;
+    $('tip').hidden=level!==1;
+    applyPlayTheme(level);
+  } else {
+    flush();
+    $('title').textContent='Gem Pots';
+  }
   updateTop();
 }
 
@@ -405,12 +684,13 @@ function showHome(){
   buildHomeBg();
   show('home');
   $('homeLevel').textContent='Next up: Level '+P.unlocked;
+  $('reset').hidden=P.unlocked===1&&!Object.keys(P.stars).length&&P.coins===START_COINS;
   snap();
 }
 
 function yOf(lvl){return H-TOP-(lvl-1)*ROW;}
 
-// Each chapter gets its own backdrop colors and floating motifs
+// Each chapter's band on the level map
 const CH_THEMES=[
   {bg:'linear-gradient(180deg,rgba(60,140,90,0),rgba(90,190,120,.35) 25%,rgba(60,150,100,.4) 75%,rgba(60,140,90,0))', emoji:['🌸','🌼','🍭','🌷']},
   {bg:'linear-gradient(180deg,rgba(40,20,90,0),rgba(80,60,200,.45) 25%,rgba(30,120,180,.4) 75%,rgba(40,20,90,0))', emoji:['💎','🔷','✨']},
@@ -510,14 +790,15 @@ function showMap(){
 
 function play(L){
   level=L; start=makeLevel(L);
-  resetPlay();
   show('play');
+  resetPlay();
 }
 
 function resetPlay(){
-  markActive();
+  markActive(); flush();
   pots=clone(start); history=[]; moves=0; sel=-1; won=false;
   $('win').hidden=true;
+  $('board').innerHTML='';
   renderPlay();
 }
 
@@ -526,47 +807,115 @@ let lastAct=Date.now(), hintPair=null;
 const IDLE_MS=15000;
 function markActive(){ lastAct=Date.now(); hintPair=null; }
 
-// First move of some full solution, or null if none is found in time
+// Next move of a full solution, or null if none is found in time. The solution is
+// remembered, so following one hint after another always reaches the end.
+let plan=new Map();
 function findHint(T,limit=120000){
-  const seen=new Set(); let nodes=0;
-  const key=S=>S.map(t=>t.join(',')).join('|');
-  const dfs=S=>{
-    if(isSolved(S)) return [];
-    if(++nodes>limit) return null;
-    const k=key(S); if(seen.has(k)) return null; seen.add(k);
+  if(plan.has(boardKey(T))) return plan.get(boardKey(T));
+  const p=solve(T,limit);
+  if(!p||!p.length) return null;
+  // Keep the route, skipping detours: from each board jump as far along it as one move allows
+  const at=new Map(); let S=clone(T);
+  p.forEach((m,i)=>{ S=after(S,...m); at.set(boardKey(S),i); });
+  plan=new Map(); S=clone(T);
+  for(let i=-1;i<p.length-1;){
+    let far=i, best=null;
     for(let a=0;a<S.length;a++) for(let b=0;b<S.length;b++){
       if(!canMove(S,a,b)) continue;
-      const N=clone(S); N[b].push(N[a].pop()); reveal(N,a);
-      const r=dfs(N);
-      if(r) return [[a,b],...r];
+      const k=at.get(boardKey(after(S,a,b)));
+      if(k>far){ far=k; best=[a,b]; }
     }
-    return null;
-  };
-  const p=dfs(clone(T));
-  return p&&p.length?p[0]:null;
+    plan.set(boardKey(S),best); S=after(S,...best); i=far;
+  }
+  return plan.get(boardKey(T));
 }
 
 function idleTick(){
-  if(screen!=='play'||won||hintPair) return;
+  if(screen!=='play'||won||hintPair||!$('helpBox').hidden) return;
   if(Date.now()-lastAct<IDLE_MS) return;
   const h=findHint(pots);
   if(h){ hintPair=h; toast('Hint: try this move'); renderPlay(); }
   else lastAct=Date.now(); // nothing found, wait another 15 seconds
 }
 
+// ---- Gem flight. The board state changes at once; the flight is only the picture catching up ----
+let flight=null; // {to, end(land)}
+function flush(){ if(flight) flight.end(false); }
+
+function burst(x,y,colors,n,spread){
+  if(CALM) return;
+  for(let k=0;k<n;k++){
+    const d=document.createElement('div'); d.className='bit';
+    d.style.background=colors[k%colors.length];
+    $('fx').appendChild(d);
+    const a=k/n*Math.PI*2+Math.random()*.5, r=spread*(.55+Math.random()*.6), s=.5+Math.random()*.7;
+    const at=(px,py,sc,ro)=>`translate(${px-7}px,${py-7}px) scale(${sc}) rotate(${ro}deg)`;
+    d.animate([{transform:at(x,y,s*.4,0),opacity:1},{transform:at(x+Math.cos(a)*r,y+Math.sin(a)*r,s,60),opacity:1,offset:.55},{transform:at(x+Math.cos(a)*r*1.15,y+Math.sin(a)*r*1.15+10,0,120),opacity:0}],{duration:420+Math.random()*240,easing:'cubic-bezier(.15,.7,.4,1)'}).onfinish=()=>d.remove();
+  }
+}
+
+function fly(to,g,from){
+  const pot=$('board').children[to], gem=pot.querySelector('.gems').lastChild;
+  const b=gem.getBoundingClientRect(), size=b.width;
+  const el=document.createElement('div');
+  el.className='jewel j'+g;
+  el.style.cssText=`width:${size}px;height:${size}px;transform-origin:50% 50%`;
+  $('fx').appendChild(el);
+  gem.style.opacity=0;
+  // Rise straight out of the neck, arc over, fall into the other neck
+  const top=Math.min(from.rim,pot.getBoundingClientRect().top)-size*1.1;
+  const peak=y=>y+(top-y)/.75, c1=peak(from.y), c2=peak(b.top), side=Math.sign(b.left-from.x)||1;
+  const fr=[];
+  for(let i=0;i<=16;i++){
+    const t=i/16, u=1-t, s=t*t*(3-2*t), y=u*u*u*from.y+3*u*u*t*c1+3*u*t*t*c2+t*t*t*b.top;
+    const st=1+Math.sin(t*Math.PI)*.12;
+    fr.push({transform:`translate(${from.x+(b.left-from.x)*s*s*(3-2*s)}px,${y}px) rotate(${Math.sin(t*Math.PI*2)*13*side}deg) scale(${st})`});
+  }
+  const an=el.animate(fr,{duration:400,easing:'cubic-bezier(.35,.1,.65,.95)',fill:'forwards'});
+  const f=flight={to,end(land){
+    if(flight!==f) return;
+    flight=null; an.cancel(); el.remove(); gem.style.opacity='';
+    if(!land) return;
+    sfx('drop');
+    gem.animate([{transform:'scale(1.22,.72)'},{transform:'scale(.9,1.14) translateY(-5%)',offset:.4},{transform:'scale(1.06,.94)',offset:.7},{transform:'none'}],{duration:300,easing:'ease-out'});
+    burst(b.left+size/2,b.top+size*.75,['#fff',COLORS[g],'#fff6cf'],8,size*.85);
+    renderPlay();
+    if(potDone(pots[to])) celebrate(to);
+  }};
+  an.onfinish=()=>f.end(true);
+}
+
+function celebrate(i){
+  const pot=$('board').children[i]; if(!pot) return;
+  pot.classList.add('justdone');
+  setTimeout(()=>pot.classList.remove('justdone'),1000);
+  sfx('pot');
+  setTimeout(()=>{ if(!pot.isConnected) return; const r=pot.getBoundingClientRect(); burst(r.left+r.width/2,r.top,['#ffd166','#fff6cf',COLORS[pots[i][0]]||'#fff'],14,r.width*.8); },CALM?0:470);
+}
+
 function tap(i){
   markActive();
   if(won) return;
-  if(sel<0){ if(pots[i].length){ sel=i; renderPlay(); } return; }
+  flush();
+  if(sel<0){ if(pots[i].length){ sel=i; sfx('pick'); } renderPlay(); return; }
   if(sel===i){ sel=-1; renderPlay(); return; }
   if(canMove(pots,sel,i)){
+    const src=$('board').children[sel], top=src.querySelector('.gems').lastChild.getBoundingClientRect();
+    const from={x:top.left,y:top.top,rim:src.getBoundingClientRect().top};
     history.push({p:clone(pots),m:moves});
+    const under=pots[sel][pots[sel].length-2];
     const g=pots[sel].pop(); pots[i].push(g); reveal(pots,sel);
+    if(isHid(under)) sfx('reveal');
     moves++; sel=-1;
     if(isSolved(pots)) onWin();
-  } else {
-    sel=pots[i].length?i:-1;
+    if(CALM){ renderPlay(); sfx('drop'); if(potDone(pots[i])) celebrate(i); }
+    else { flight={to:i,end(){flight=null;}}; renderPlay(); fly(i,g,from); }
+    return;
   }
+  const el=$('board').children[i];
+  el.classList.remove('no'); void el.offsetWidth; el.classList.add('no');
+  sfx('no');
+  sel=pots[i].length?i:-1;
   renderPlay();
 }
 
@@ -586,24 +935,28 @@ function onWin(){
   $('winStars').textContent='★'.repeat(s)+'☆'.repeat(3-s);
   $('winMsg').textContent=`${moves} moves${reward?` · +${reward} 🪙`:''}`;
   $('next').textContent=level<LEVELS?'Next level →':'Back to map';
-  setTimeout(()=>{ $('win').hidden=false; },350);
+  // Wait for the last gem to land and its pot to be corked
+  clearTimeout(onWin._t);
+  onWin._t=setTimeout(()=>{ if(won&&screen==='play'){ $('win').hidden=false; sfx('win'); } },CALM?350:1450);
   updateTop();
 }
 
 function undo(){
-  markActive();
-  if(!history.length) return;
-  const h=history.pop();
-  pots=h.p; moves=h.m; won=false; sel=-1;
-  $('win').hidden=true;
+  markActive(); flush();
+  if(history.length){
+    const h=history.pop();
+    pots=h.p; moves=h.m; won=false; sel=-1;
+    $('win').hidden=true;
+    sfx('pick');
+  }
   renderPlay();
 }
 
 // Reshuffle the visible gems among their slots; hidden gems keep their places
 function shuffleBoard(){
-  markActive();
+  markActive(); flush();
   if(won) return;
-  if(P.coins<SHUFFLE_COST){ toast(`Shuffle costs ${SHUFFLE_COST} 🪙. Clear levels to earn more.`); return; }
+  if(P.coins<SHUFFLE_COST){ renderPlay(); toast(`Shuffle costs ${SHUFFLE_COST} 🪙. Clear levels to earn more.`); return; }
   for(let attempt=0;attempt<40;attempt++){
     const T=clone(pots);
     const slots=[], pool=[];
@@ -614,43 +967,77 @@ function shuffleBoard(){
     if(isSolved(T)||!solvable(T)) continue;
     pots=T; sel=-1;
     P.coins-=SHUFFLE_COST; saveProgress();
-    renderPlay();
+    renderPlay(); sfx('shuffle');
+    if(!CALM) document.querySelectorAll('#board .jewel').forEach((g,k)=>g.animate([{transform:'scale(0) rotate(-120deg)'},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:320,delay:k*8,easing:'ease-out',fill:'backwards'}));
     toast('Shuffled! −'+SHUFFLE_COST+' 🪙');
     return;
   }
+  renderPlay();
   toast("Couldn't find a good shuffle. Try again.");
 }
 
-function renderPlay(){
-  const board=$('board'); board.innerHTML='';
-  pots.forEach((p,i)=>{
-    const el=document.createElement('div');
-    el.className='pot'+(i===sel?' sel':'')+(p.length===CAP&&isSolved([p])?' done':'');
-    el.onclick=()=>tap(i);
-    p.forEach(g=>{
-      const d=document.createElement('div');
-      if(isHid(g)){
-        d.className='gem hid';
-        d.textContent='?';
-      } else {
-        d.className='gem s'+g;
-        d.style.background=`radial-gradient(circle at 32% 28%, rgba(255,255,255,.9) 0 10%, ${COLORS[g]} 48%, rgba(0,0,0,.25) 100%)`;
-      }
-      el.appendChild(d);
-    });
-    board.appendChild(el);
-  });
-  $('moves').textContent='Moves '+moves;
-  updateTop();
-  if(hintPair&&!won){
-    const sEl=board.children[hintPair[0]], dEl=board.children[hintPair[1]];
-    if(sEl&&dEl){
-      const a=sEl.getBoundingClientRect(), b=dEl.getBoundingClientRect();
-      sEl.classList.add('hint-src');
-      sEl.style.setProperty('--dx',(b.left-a.left)+'px');
-      dEl.classList.add('hint-dst');
-    }
+// Pick the column count that gives the largest pots that still fit the screen
+function fitBoard(){
+  if(screen!=='play'||!pots.length) return;
+  const st=$('stage'), w=Math.min(st.clientWidth-20,900), h=st.clientHeight-26, n=pots.length;
+  let best=0, cols=n;
+  for(let c=1;c<=n;c++){
+    const r=Math.ceil(n/c), u=Math.min(w/(c*80+(c-1)*14),h/(r*200+(r-1)*26+16),1.3);
+    if(u>best+.001){ best=u; cols=c; }
   }
+  const b=$('board');
+  b.style.setProperty('--u',best.toFixed(3)+'px');
+  b.style.width=Math.ceil(best*(cols*80+(cols-1)*14)+1)+'px';
+}
+
+function makePot(i){
+  const el=document.createElement('button');
+  el.className='pot';
+  el.innerHTML='<span class="shade"></span><span class="caustic"></span><span class="lift"><span class="back"></span><span class="glow"></span><span class="gems"></span><span class="sweep"></span><span class="cork"></span><span class="front"></span><span class="rimSel"></span><span class="rimDone"></span></span>';
+  el.onclick=()=>tap(i);
+  return el;
+}
+
+function renderPlay(){
+  const board=$('board');
+  if(board.children.length!==pots.length){
+    board.innerHTML='';
+    pots.forEach((_,i)=>board.appendChild(makePot(i)));
+    fitBoard();
+  }
+  pots.forEach((p,i)=>{
+    const el=board.children[i], box=el.querySelector('.gems'), landing=flight&&flight.to===i;
+    // Touch only the gems that changed, so idle twinkles keep running
+    while(box.children.length>p.length) box.lastChild.remove();
+    p.forEach((g,j)=>{
+      let d=box.children[j];
+      const key=isHid(g)?'h':String(g);
+      if(d&&d.dataset.k===key) return;
+      const was=d&&d.dataset.k;
+      if(!d){ d=document.createElement('span'); box.appendChild(d); }
+      d.dataset.k=key;
+      d.className='jewel j'+key+(was==='h'?' reveal':'');
+      d.style.setProperty('--gt',(5+Math.random()*5).toFixed(1)+'s');
+      d.style.setProperty('--gd',(-Math.random()*8).toFixed(1)+'s');
+    });
+    el.style.setProperty('--tint',!p.length?'transparent':isHid(p[0])?'#8d80c4':COLORS[p[0]]);
+    el.classList.toggle('sel',i===sel);
+    el.classList.toggle('done',potDone(p)&&!landing);
+    const t=p[p.length-1];
+    el.setAttribute('aria-label',`Pot ${i+1}, `+(p.length?`${p.length} of 4 gems, ${GEM_NAMES[col(t)]} on top`:'empty')+(potDone(p)?', complete':''));
+    el.setAttribute('aria-pressed',String(i===sel));
+    const src=!!hintPair&&!won&&hintPair[0]===i;
+    if(src&&!el.classList.contains('hint-src')){
+      const d=board.children[hintPair[1]];
+      el.style.setProperty('--dx',(d.offsetLeft-el.offsetLeft)+'px');
+      el.style.setProperty('--dy',(d.offsetTop-el.offsetTop)+'px');
+    }
+    el.classList.toggle('hint-src',src);
+    el.classList.toggle('hint-dst',!!hintPair&&!won&&hintPair[1]===i);
+  });
+  $('moves').textContent=moves+(moves===1?' move':' moves');
+  $('undo').disabled=!history.length;
+  updateTop();
   snap();
 }
 
@@ -658,10 +1045,12 @@ function snap(){
   window.claude?.hot?.snapshot?.(()=>({P,screen,level,start,pots,history,moves,won}));
 }
 
+function openHelp(){ $('helpBox').hidden=false; $('helpClose').focus(); }
+function closeHelp(){ if($('helpBox').hidden) return; $('helpBox').hidden=true; markActive(); if(screen==='play') renderPlay(); $('help').focus(); }
+
 $('back').onclick=()=>{ if(screen==='play') showMap(); else showHome(); };
 $('homePlay').onclick=()=>play(P.unlocked);
 $('homeMap').onclick=()=>showMap();
-$('unlockAll').onclick=()=>{ P.unlocked=LEVELS; saveProgress(); showMap(); };
 // Jump instantly (no smooth scrolling) to Level 1 at the bottom, or to the current level
 $('toStart').onclick=()=>{ const m=$('map'); m.scrollTop=m.scrollHeight; };
 $('toCurrent').onclick=()=>{ const m=$('map'); m.scrollTop=Math.max(0,yOf(P.unlocked)-m.clientHeight/2); };
@@ -672,18 +1061,37 @@ $('winMap').onclick=()=>{ $('win').hidden=true; showMap(); };
 $('next').onclick=()=>{
   if(level<LEVELS){ play(level+1); } else { $('win').hidden=true; showMap(); }
 };
+function closeReset(){ if($('resetBox').hidden) return; $('resetBox').hidden=true; $('reset').focus(); }
+$('reset').onclick=()=>{
+  $('resetMsg').textContent=`You'll go back to Level 1 with ${START_COINS} coins. Your stars and unlocked levels will be erased. This can't be undone.`;
+  $('resetBox').hidden=false; $('resetNo').focus();
+};
+$('resetNo').onclick=closeReset;
+$('resetBox').onclick=e=>{ if(e.target===$('resetBox')) closeReset(); };
+$('resetYes').onclick=()=>{
+  P={unlocked:1,stars:{},coins:START_COINS}; saveProgress();
+  $('resetBox').hidden=true; showHome(); toast('Progress reset'); $('homePlay').focus();
+};
+$('help').onclick=openHelp;
+$('helpClose').onclick=closeHelp;
+$('helpBox').onclick=e=>{ if(e.target===$('helpBox')) closeHelp(); };
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeHelp(); closeReset(); } });
+$('sound').onclick=()=>{ muted=!muted; try{ localStorage.setItem('gemPotsMuted',muted?'1':'0'); }catch(e){} drawSound(); sfx('pick'); };
+addEventListener('resize',()=>{ flush(); fitBoard(); });
 
 function boot(d){
   loadProgress();
-  if(d && d.screen==='play' && Array.isArray(d.pots) && Array.isArray(d.start)){
+  if(d && d.screen==='play' && !d.won && Array.isArray(d.pots) && Array.isArray(d.start)){
     level=d.level; start=d.start; pots=d.pots; history=d.history||[]; moves=d.moves||0;
-    sel=-1; won=isSolved(pots);
+    sel=-1; won=false;
     show('play'); renderPlay();
   } else {
     showHome();
   }
 }
 
+potArt();
+drawSound();
 setInterval(idleTick,1000);
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>
