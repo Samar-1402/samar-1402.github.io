@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Nocturne Grid — Musical Automation Puzzle</title>
+  <title>Nocturne Grid</title>
   <meta name="claude:search" content="Nocturne Grid is a dark-mode musical puzzle game. Place mirrors, splitters and chimes so a light beam reaches every receiver at once, while a soft pentatonic synth plays. Stone walls block the beam and force detours. Some levels need the lights to arrive in a set order, and some cap how many tiles you may place. Sandbox boards can be saved as shareable level links. Achievement badges and a colour-blind shapes mode are included. Also known as a light-beam puzzle, laser-routing puzzle or obstacle puzzle game." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -129,8 +129,6 @@
       height: min(100dvh, calc(100vw * 16 / 9));
       margin: 0 auto;
     }
-    #shop-modal { display: flex; }
-    #shop-modal.hidden { display: none; }
     #shorts-exit { display: none; }
     body.shorts-mode #shorts-exit {
       display: flex;
@@ -211,14 +209,175 @@
       #level-select { padding-top: 10px; padding-bottom: 10px; }
     }
     #shapes-btn[aria-pressed="true"] { border-color: rgba(253, 230, 138, 0.7); color: #fde68a; }
+
+    /* Home: opaque title screen and Levels view. applyTheme sets the --home-* colours. */
+    body.home-open > header, body.home-open > main, body.home-open > footer { visibility: hidden; }
+    body.home-open #show-ui-btn { display: none; }
+    #home-view { z-index: 45; background: var(--home-bg, #0b1120); overflow-x: hidden; }
+    #home-view [hidden] { display: none !important; }
+    .home-bg {
+      position: fixed; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 40%, var(--home-glow-a, rgba(56, 189, 248, 0.15)), transparent 72%),
+        radial-gradient(ellipse 60% 45% at 80% 100%, var(--home-glow-b, rgba(232, 121, 249, 0.1)), transparent 72%);
+    }
+    .home-bg::before {
+      content: ''; position: absolute; inset: 0;
+      background:
+        linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px) center / 56px 56px,
+        linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px) center / 56px 56px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 42%, #000 10%, transparent 78%);
+      mask-image: radial-gradient(ellipse at 50% 42%, #000 10%, transparent 78%);
+    }
+    #home-main { position: relative; min-height: 100%; display: flex; flex-direction: column; padding: 14px 16px 12px; }
+    .home-corners { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+    .home-corners > div { display: flex; gap: 8px; }
+    .home-chip {
+      min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); background: rgba(15, 23, 42, 0.6);
+      color: #cbd5e1; font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s;
+    }
+    .home-chip:hover { background: rgba(51, 65, 85, 0.7); color: #fff; }
+    .home-chip svg { width: 19px; height: 19px; }
+    #home-notes-btn { padding: 0 16px; color: #fde68a; }
+    #home-view button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+    .home-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(28px, 8vh, 76px); padding: 24px 0 5vh; }
+    .hero { position: relative; padding-bottom: 44px; }
+    .hero h2 {
+      position: relative; z-index: 1; margin: 0; white-space: nowrap; color: #f1f5f9;
+      font-size: clamp(36px, min(11vw, 17vh), 88px); line-height: 1.1; font-weight: 300; letter-spacing: -0.035em;
+      text-shadow: 0 0 42px rgba(125, 211, 252, 0.35);
+    }
+    /* The beam runs right under the title, meets the mirror, and turns up: the same bounce as Mirror / in the game */
+    .beam { position: absolute; overflow: hidden; pointer-events: none; }
+    .beam i { position: absolute; inset: 0; }
+    .beam-h {
+      right: -14px; bottom: 0; width: 100vw; height: 30px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55)) center / 100% 1.5px no-repeat;
+    }
+    .beam-h i {
+      background:
+        linear-gradient(90deg, transparent calc(100% - 240px), #38bdf8 calc(100% - 50px), #fff) center / 100% 2px no-repeat,
+        radial-gradient(ellipse 44px 14px at calc(100% - 44px) 50%, rgba(56, 189, 248, 0.45), transparent);
+      animation: beamAcross 7s linear infinite;
+    }
+    .beam-v {
+      right: -29px; bottom: 15px; width: 30px; height: 26vh;
+      background: linear-gradient(0deg, rgba(56, 189, 248, 0.55), transparent) center / 1.5px 100% no-repeat;
+      -webkit-mask-image: linear-gradient(0deg, #000 35%, transparent);
+      mask-image: linear-gradient(0deg, #000 35%, transparent);
+    }
+    .beam-v i {
+      background:
+        linear-gradient(0deg, transparent calc(100% - 140px), #38bdf8 calc(100% - 30px), #fff) center / 2px 100% no-repeat,
+        radial-gradient(ellipse 14px 44px at 50% 44px, rgba(56, 189, 248, 0.45), transparent);
+      animation: beamUp 7s linear infinite;
+    }
+    .hero-mirror { position: absolute; right: -16px; bottom: -7px; width: 4px; height: 44px; border-radius: 4px; background: #e0f2fe; transform: rotate(45deg); box-shadow: 0 0 14px 2px rgba(56, 189, 248, 0.75); }
+    .hero-flare { position: absolute; right: -74px; bottom: -45px; width: 120px; height: 120px; pointer-events: none; background: radial-gradient(circle, rgba(125, 211, 252, 0.6), transparent 65%); opacity: 0.35; animation: mirrorFlare 7s ease-out infinite; }
+    @keyframes beamAcross { 0% { transform: translateX(-100%); } 55% { transform: translateX(0); } 62%, 100% { transform: translateX(260px); } }
+    @keyframes beamUp { 0%, 55% { transform: translateY(100%); } 82%, 100% { transform: translateY(-100%); } }
+    @keyframes mirrorFlare { 0%, 52% { opacity: 0.35; } 57% { opacity: 1; } 80%, 100% { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { .beam i, .hero-flare { animation: none; } }
+    .home-actions { position: relative; z-index: 1; width: min(300px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    #home-play {
+      grid-column: 1 / -1; min-height: 68px; padding: 10px 20px; border-radius: 20px; background: #bae6fd; color: #0b1120;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.28); transition: background 0.15s, transform 0.15s;
+    }
+    #home-play:hover { background: #e0f2fe; }
+    #home-play:active { transform: scale(0.98); }
+    #home-play b { display: block; font-size: 20px; font-weight: 600; line-height: 1.25; }
+    #home-play span { display: block; font-size: 13px; color: #1e3a52; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .home-actions .home-chip { height: 48px; padding: 0 20px; font-size: 15px; }
+    #daily-btn { color: #fde68a; }
+    #home-levels { position: relative; max-width: 56rem; margin: 0 auto; padding: 0 16px 40px; }
+    .levels-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px -8px; padding: 14px 16px 12px; background: var(--home-bg, #0b1120); }
+    /* Modals (Shop, Daily, More Games): opaque panel, blurred near-solid backdrop, fast fade and slight scale */
+    .modal {
+      position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(4, 7, 15, 0.93); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      opacity: 0; visibility: hidden; transition: opacity 0.16s ease-out, visibility 0s 0.16s;
+    }
+    .modal.open { opacity: 1; visibility: visible; transition: opacity 0.16s ease-out; }
+    .modal.open.peek { opacity: 0; }
+    .modal.peek .modal-panel { pointer-events: none; } /* any tap ends the preview, even over a disabled button */
+    .modal-panel {
+      width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
+      background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 24px; color: #e2e8f0;
+      transform: scale(0.97); transition: transform 0.16s ease-out;
+    }
+    .modal.open .modal-panel { transform: none; }
+    @media (prefers-reduced-motion: reduce) { .modal, .modal.open, .modal-panel { transition: none; } .modal-panel { transform: none; } }
+    .modal-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 20px; }
+    .modal-bar h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 600; color: #f1f5f9; }
+    .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 18px; }
+    .modal button:focus-visible, .modal a:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+    .modal-x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; color: #94a3b8; }
+    .modal-x:hover { background: rgba(51, 65, 85, 0.6); color: #fff; }
+    .modal-x svg { width: 20px; height: 20px; }
+    .notes-pill { padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(253, 230, 138, 0.25); color: #fde68a; font-size: 14px; font-weight: 500; white-space: nowrap; }
+    .modal-note { margin: 14px 4px 0; font-size: 13px; color: #8493a8; }
+    #toast { z-index: 90; width: max-content; text-align: center; background: #1e293b; max-width: calc(100vw - 32px); }
+
+    .tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 16px 12px; padding: 4px; border-radius: 16px; background: #0a1020; }
+    .tabs button { min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 500; color: #94a3b8; transition: background 0.15s, color 0.15s; }
+    .tabs button:hover { color: #e2e8f0; }
+    .tabs button[aria-selected="true"] { background: #1e293b; color: #f1f5f9; }
+
+    .card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px; border-radius: 18px; border: 1px solid rgba(148, 163, 184, 0.14); background: #141d33; }
+    .card + .card { margin-top: 10px; }
+    .card.on { border-color: rgba(125, 211, 252, 0.45); }
+    .card-text { flex: 1 1 130px; min-width: 0; }
+    .card-text b { display: block; font-size: 16px; font-weight: 600; color: #f1f5f9; }
+    .card-text span { display: block; font-size: 13px; line-height: 1.4; color: #9aa8bc; }
+    .card-acts { display: flex; gap: 8px; margin-left: auto; }
+    .btn { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, 0.25); color: #e2e8f0; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background 0.15s; }
+    .btn:hover { background: rgba(71, 85, 105, 0.4); }
+    .btn.equip { background: #bae6fd; border-color: transparent; color: #0b1120; }
+    .btn.equip:hover { background: #e0f2fe; }
+    .btn.unlock { border-color: rgba(253, 230, 138, 0.4); color: #fde68a; }
+    .btn.unlock:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.active { border-color: transparent; color: #7dd3fc; padding: 0 8px; }
+    .btn.active:hover { background: none; }
+    .swatches { display: flex; flex: none; }
+    .swatches i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #56657d; }
+    .swatches i + i { margin-left: -9px; }
+
+    .daily-date { margin: 0; font-size: 14px; color: #9aa8bc; }
+    .daily-title { margin: 4px 0 18px; font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -0.015em; color: #f1f5f9; }
+    #daily-play { width: 100%; min-height: 56px; border-radius: 18px; background: #bae6fd; color: #0b1120; font-size: 17px; font-weight: 600; box-shadow: 0 0 32px rgba(56, 189, 248, 0.22); transition: background 0.15s; }
+    #daily-play:hover { background: #e0f2fe; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0; padding: 14px 0; border-block: 1px solid rgba(148, 163, 184, 0.14); text-align: center; }
+    .stats div + div { border-left: 1px solid rgba(148, 163, 184, 0.14); }
+    .stats dt { font-size: 13px; color: #9aa8bc; }
+    .stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; color: #f1f5f9; }
+    .stats dd.lit { color: #fde68a; }
+    .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+    .week li { display: grid; justify-items: center; gap: 8px; font-size: 13px; color: #8493a8; }
+    .week li.today { color: #f1f5f9; }
+    .week i { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #34425a; }
+    .week .done i { border-color: transparent; background: #fcd34d; color: #0f172a; box-shadow: 0 0 14px rgba(252, 211, 77, 0.45); }
+    .week .today i { border-color: #fcd34d; }
+    .week .today i::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid #fcd34d; opacity: 0.5; animation: dayPulse 2.2s ease-in-out infinite; }
+    .week svg { width: 16px; height: 16px; }
+    @keyframes dayPulse { 0%, 100% { transform: scale(0.92); opacity: 0.65; } 50% { transform: scale(1.12); opacity: 0.15; } }
+    @media (prefers-reduced-motion: reduce) { .week .today i::after { animation: none; } }
+
+    #more-btn { position: relative; z-index: 1; align-self: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; color: #7f8ea5; transition: color 0.15s; }
+    #more-btn:hover { color: #cbd5e1; }
+    .all-games { display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin: 10px auto -8px; padding: 0 16px; border-radius: 999px; font-size: 14px; color: #8493a8; transition: color 0.15s; }
+    .all-games:hover { color: #e2e8f0; }
+    .game-art { flex: none; width: 48px; height: 48px; border-radius: 14px; background: #0a1020; display: grid; place-items: center; }
+    .game-art svg { width: 30px; height: 30px; }
+    .levels-bar h2 { margin: 0; font-size: 20px; font-weight: 600; color: #f1f5f9; }
   </style>
 </head>
-<body>
+<body class="home-open">
 
   <!-- Top Header: play controls only. Levels, settings and recording tools live elsewhere. -->
   <header class="glass-panel z-20 mx-3 mt-3 px-3 sm:px-5 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-3 min-w-0">
-      <button id="menu-btn" type="button" title="Levels" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 text-slate-200 text-xs font-medium transition active:scale-95">Levels</button>
+      <button id="menu-btn" type="button" title="Main menu" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 text-slate-200 text-xs font-medium transition active:scale-95">Menu</button>
       <div class="leading-tight min-w-0">
         <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100">Nocturne Grid</h1>
         <p id="level-subtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[140px] sm:max-w-[260px]">Level 1 · First Echo</p>
@@ -271,27 +430,40 @@
     </div>
   </header>
 
-  <!-- Home: level map, continue, today's puzzle, badges. Opens first and from Levels. -->
-  <div id="home-view" class="hidden fixed inset-0 z-40 overflow-y-auto bg-[#0b0d14]/95">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
-      <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 via-sky-400 to-fuchsia-500 p-[1.5px] shadow-[0_0_12px_rgba(56,189,248,0.4)]">
-            <div class="w-full h-full bg-[#0b0d14] rounded-[6.5px] flex items-center justify-center">
-              <div class="w-2.5 h-2.5 rounded-full bg-sky-300 shadow-[0_0_8px_#38bdf8]"></div>
-            </div>
-          </div>
-          <h2 class="text-base font-semibold tracking-tight text-slate-100">Nocturne Grid</h2>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="home-notes-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/40 text-amber-100 text-xs font-medium transition active:scale-95"><span id="home-notes">100 notes</span></button>
-          <button id="shop-btn" title="Studio Synth Shop (B)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/50 text-violet-200 text-xs font-medium transition active:scale-95">Shop</button>
-          <button id="daily-btn" title="Today's puzzle (D)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-medium transition active:scale-95">Daily</button>
-          <button id="home-settings-btn" type="button" aria-label="Settings" class="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 text-slate-200 transition active:scale-95">⚙</button>
-          <button id="home-close-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-medium transition active:scale-95">Back to board</button>
+  <!-- Home: title screen, with levels and badges in their own sub-view. Opens first and from Menu. -->
+  <div id="home-view" class="fixed inset-0 overflow-y-auto">
+    <div class="home-bg" aria-hidden="true"></div>
+
+    <div id="home-main">
+      <div class="home-corners">
+        <button id="home-notes-btn" type="button" class="home-chip" title="Your notes. Open the shop">✦ <span id="home-notes">100</span> notes</button>
+        <div>
+          <button id="shop-btn" type="button" class="home-chip" title="Studio Synth Shop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 12H4L5 8z"></path><path d="M9 10V7a3 3 0 0 1 6 0v3"></path></svg></button>
+          <button id="home-settings-btn" type="button" class="home-chip" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.6"></circle><circle cx="8" cy="17" r="2.6"></circle></svg></button>
         </div>
       </div>
-      <div id="home-top" class="grid gap-4 sm:grid-cols-2"></div>
+      <div class="home-stage">
+        <div class="hero">
+          <div class="beam beam-h" aria-hidden="true"><i></i></div>
+          <div class="beam beam-v" aria-hidden="true"><i></i></div>
+          <div class="hero-flare" aria-hidden="true"></div>
+          <div class="hero-mirror" aria-hidden="true"></div>
+          <h2>Nocturne Grid</h2>
+        </div>
+        <div class="home-actions">
+          <button id="home-play" type="button"><b id="home-play-label">Play</b><span id="home-play-level"></span></button>
+          <button id="home-levels-btn" type="button" class="home-chip">Levels</button>
+          <button id="daily-btn" type="button" class="home-chip" title="Today's puzzle (D)">Daily</button>
+        </div>
+      </div>
+      <button id="more-btn" type="button">More Games</button>
+    </div>
+
+    <div id="home-levels" class="flex flex-col gap-6" hidden>
+      <div class="levels-bar">
+        <button id="levels-back-btn" type="button" class="home-chip" title="Back" aria-label="Back to title screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button>
+        <h2>Levels</h2>
+      </div>
       <section>
         <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Badges</p>
         <div id="badge-row" class="flex items-center gap-2 flex-wrap" aria-label="Badges"></div>
@@ -420,16 +592,54 @@
   </footer>
 
   <!-- Toast Notification -->
-  <!-- Studio Synth Shop -->
-  <div id="shop-modal" class="hidden fixed inset-0 flex items-center justify-center bg-black/60 px-4" style="z-index:70" role="dialog" aria-modal="true" aria-labelledby="shop-title">
-    <div class="glass-panel rounded-2xl p-5 w-full max-w-md text-slate-100">
-      <div class="flex items-center justify-between mb-1">
-        <h2 id="shop-title" class="text-base font-semibold">Studio Synth Shop</h2>
-        <button id="shop-close" aria-label="Close shop" class="text-slate-400 hover:text-slate-100 text-xl leading-none px-2">×</button>
+  <!-- Studio Shop -->
+  <div id="shop-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="modal-panel">
+      <div class="modal-bar">
+        <h2 id="shop-title">Shop</h2>
+        <span class="notes-pill">✦ <span id="shop-balance">100</span> notes</span>
+        <button id="shop-close" type="button" class="modal-x" aria-label="Close shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
       </div>
-      <p class="text-xs text-slate-400 mb-4">Balance: <span id="shop-balance" class="text-amber-200 font-semibold">100</span> notes</p>
-      <div id="shop-list" class="flex flex-col gap-2"></div>
-      <p class="mt-5 text-[11px] text-slate-500">Saved on this device.</p>
+      <div class="tabs" role="tablist" aria-label="Shop sections">
+        <button id="tab-themes" type="button" role="tab" aria-controls="shop-list" aria-selected="true" data-tab="themes">Themes</button>
+        <button id="tab-audio" type="button" role="tab" aria-controls="shop-list" aria-selected="false" data-tab="audio">Audio</button>
+      </div>
+      <div class="modal-body">
+        <div id="shop-list" role="tabpanel" aria-labelledby="tab-themes"></div>
+        <p class="modal-note">Saved on this device.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Puzzle -->
+  <div id="daily-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="daily-heading">
+    <div class="modal-panel" style="max-width:420px">
+      <div class="modal-bar">
+        <h2 id="daily-heading">Daily puzzle</h2>
+        <button type="button" class="modal-x" data-close aria-label="Close daily puzzle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div class="modal-body" style="padding-inline:20px">
+        <p id="daily-date" class="daily-date"></p>
+        <p id="daily-name" class="daily-title"></p>
+        <button id="daily-play" type="button">Play Today's Puzzle</button>
+        <dl class="stats">
+          <div><dt>Streak</dt><dd id="daily-streak"></dd></div>
+          <div><dt>Today</dt><dd id="daily-solved"></dd></div>
+          <div><dt>Bonus</dt><dd id="daily-bonus"></dd></div>
+        </dl>
+        <ol id="daily-week" class="week" aria-label="Last 7 days"></ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- More Games: edit MORE_GAMES in the script to add titles and Store links -->
+  <div id="more-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="more-heading">
+    <div class="modal-panel">
+      <div class="modal-bar">
+        <h2 id="more-heading">More games</h2>
+        <button type="button" class="modal-x" data-close aria-label="Close more games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div id="more-list" class="modal-body"></div>
     </div>
   </div>
 
@@ -544,7 +754,7 @@
       }
 
       level() {
-        return 0.42 * this.volume;
+        return 0.2 * this.volume;
       }
 
       setVolume(v) {
@@ -668,10 +878,10 @@
         osc2.stop(now + length + 0.05);
       }
 
-      // Short phrase in a given voice, without equipping it (shop preview)
+      // Soft rolled chord in a given voice, without equipping it (shop preview)
       previewVoice(voice) {
         if (!this.ctx || this.muted) return;
-        [0, 2, 4].forEach((n, i) => setTimeout(() => this.playNote(n, 'chime', voice), i * 220));
+        [0, 1, 3, 5].forEach((n, i) => setTimeout(() => this.playNote(n, 'chime', voice), i * 70));
       }
 
       playSolveChord() {
@@ -1177,6 +1387,11 @@
       return dir;
     }
 
+    // The looping beam stays silent until the player has placed a tile, so an untouched level is quiet
+    function beamNote(noteIndex, timbre) {
+      if (LEVELS[currentLevelIdx].isSandbox || placedCount() > 0) synth.playNote(noteIndex, timbre);
+    }
+
     function handleTileCollision(pulse) {
       const { x, y, dir } = pulse;
       if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) {
@@ -1193,7 +1408,7 @@
         pulse.dir = reflectDirection(dir, tile.type);
         tile.litTime = 0.25;
         addRipple(x, y, '#38bdf8', cellSize * 0.72);
-        synth.playNote((x + y) % synth.scale.length, 'bounce');
+        beamNote((x + y) % synth.scale.length, 'bounce');
         return true;
       }
 
@@ -1201,7 +1416,7 @@
         tile.litTime = 0.35;
         addRipple(x, y, '#e879f9', cellSize * 0.85);
         addBurst(x, y, '#e879f9', 6);
-        synth.playNote((x * 2 + y) % synth.scale.length, 'bounce');
+        beamNote((x * 2 + y) % synth.scale.length, 'bounce');
 
         // Spawn two perpendicular pulses
         const perp1 = (dir + 1) % 4;
@@ -1214,7 +1429,7 @@
       if (tile.type === 'chime') {
         tile.litTime = 0.45;
         addRipple(x, y, '#fbbf24', cellSize * 0.95);
-        synth.playNote((x + GRID_SIZE - y) % synth.scale.length, 'chime');
+        beamNote((x + GRID_SIZE - y) % synth.scale.length, 'chime');
         return true; // passes straight through
       }
 
@@ -1225,7 +1440,7 @@
         addRipple(x, y, '#fbbf24', cellSize * 1.15);
         addBurst(x, y, '#fbbf24', 10);
         const noteIdx = typeof tile.note === 'number' ? tile.note : (x + y) % synth.scale.length;
-        synth.playNote(noteIdx, 'receiver');
+        beamNote(noteIdx, 'receiver');
         checkLevelSolved();
         return true; // allow pulse to continue or pass through
       }
@@ -1275,6 +1490,10 @@
             earned += REWARDS.noHint;
             parts.push(`No-hint +${REWARDS.noHint}`);
             saved.noHintPaid = true;
+          }
+          if (dailyLevelName === lvl.name && recordDaily(dailyDate)) {
+            earned += REWARDS.daily;
+            parts.push(`Daily +${REWARDS.daily}`);
           }
         }
         if (!attemptAssisted) {
@@ -1702,9 +1921,12 @@
     function gameLoop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
-      update(dt);
-      draw();
-      updateHint();
+      // The board waits, silent, while Home or a modal covers it
+      if (!homeOpen() && (!openModal() || peeking)) {
+        if (!peeking) update(dt);
+        draw();
+        updateHint();
+      }
       requestAnimationFrame(gameLoop);
     }
 
@@ -1762,7 +1984,6 @@
           grid[cy][cx] = createTileFromTool(selectedTool);
         }
         addRipple(cx, cy, '#38bdf8', cellSize * 0.5);
-        synth.playNote((cx + cy) % synth.scale.length, 'bounce');
         return;
       }
 
@@ -1776,7 +1997,6 @@
       // Place new tile
       grid[cy][cx] = createTileFromTool(selectedTool);
       addRipple(cx, cy, selectedTool === 'chime' ? '#fbbf24' : '#38bdf8', cellSize * 0.55);
-      synth.playNote((cx + cy) % synth.scale.length, 'bounce');
     }
 
     function createTileFromTool(tool) {
@@ -2280,6 +2500,136 @@
       if (el.textContent !== text) el.textContent = text;
     }
 
+    // =========================================================================
+    // 7a-2. MODALS, DAILY HISTORY, MORE GAMES
+    // =========================================================================
+    let modalOpener = null;
+    let peeking = false; // a theme preview is showing through the hidden shop
+
+    function openModal() {
+      return document.querySelector('.modal.open');
+    }
+
+    function showModal(id) {
+      hideModal();
+      modalOpener = document.activeElement;
+      const m = document.getElementById(id);
+      m.classList.add('open');
+      m.querySelector('.modal-body').scrollTop = 0;
+      setBehindInert(true);
+      m.querySelector('.modal-x').focus({ preventScroll: true });
+    }
+
+    function hideModal() {
+      const m = openModal();
+      if (!m) return;
+      endThemePreview();
+      m.classList.remove('open');
+      setBehindInert(false);
+      if (modalOpener && modalOpener.isConnected) modalOpener.focus({ preventScroll: true });
+      modalOpener = null;
+    }
+
+    // Keeps keyboard focus inside the open modal
+    function setBehindInert(on) {
+      document.querySelectorAll('body > header, body > main, body > footer, #home-view').forEach(el => { el.inert = on; });
+    }
+
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => {
+      if (peeking) { endThemePreview(); return; }
+      if (e.target === m || e.target.closest('[data-close]')) hideModal();
+    }));
+
+    // Days on which the daily puzzle was solved from the Daily button, as local dates (YYYY-MM-DD)
+    const DAILY_KEY = 'nocturne-grid-daily';
+    let dailyDays = [];
+    try { dailyDays = JSON.parse(localStorage.getItem(DAILY_KEY)) || []; } catch { dailyDays = []; }
+    dailyDays = Array.isArray(dailyDays) ? dailyDays.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+    let dailyDate = null; // the day the loaded daily puzzle belongs to
+
+    function dateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function daysAgo(n) {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n);
+    }
+
+    // True the first time a given day is recorded, so its bonus is paid once
+    function recordDaily(key) {
+      if (!key || dailyDays.includes(key)) return false;
+      dailyDays.push(key);
+      dailyDays = dailyDays.slice(-400);
+      try { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyDays)); } catch { /* storage blocked: streak lasts this visit */ }
+      return true;
+    }
+
+    // Days in a row up to today; a streak stays alive until today ends
+    function dailyStreak() {
+      let n = dailyDays.includes(dateKey(daysAgo(0))) ? 0 : 1;
+      let streak = 0;
+      while (dailyDays.includes(dateKey(daysAgo(n)))) { streak++; n++; }
+      return streak;
+    }
+
+    function openDaily() {
+      synth.init();
+      const done = dailyDays.includes(dateKey(new Date()));
+      const streak = dailyStreak();
+      const set = (id, text, lit) => {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.classList.toggle('lit', !!lit);
+      };
+      document.getElementById('daily-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('daily-name').textContent = LEVELS[dailyIndex()].name;
+      document.getElementById('daily-play').textContent = done ? 'Play Again' : "Play Today's Puzzle";
+      set('daily-streak', `${streak} day${streak === 1 ? '' : 's'}`, streak > 0);
+      set('daily-solved', done ? 'Solved' : 'Not yet', done);
+      set('daily-bonus', done ? 'Claimed' : `+${REWARDS.daily} notes`, !done);
+      document.getElementById('daily-week').innerHTML = [6, 5, 4, 3, 2, 1, 0].map(n => {
+        const d = daysAgo(n);
+        const solved = dailyDays.includes(dateKey(d));
+        const label = `${d.toLocaleDateString(undefined, { weekday: 'long' })}: ${solved ? 'solved' : n === 0 ? 'not solved yet' : 'missed'}`;
+        return `<li class="${solved ? 'done' : ''}${n === 0 ? ' today' : ''}" aria-label="${escapeHtml(label)}">` +
+          `<i>${solved ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>' : ''}</i>` +
+          `<span>${escapeHtml(d.toLocaleDateString(undefined, { weekday: 'short' }))}</span></li>`;
+      }).join('');
+      showModal('daily-modal');
+    }
+
+    document.getElementById('daily-play').addEventListener('click', () => {
+      hideModal();
+      loadDailyPuzzle();
+      hideHome();
+    });
+
+    // Your other titles. Replace url '#' with the Store address; add a game by copying a row.
+    const MORE_GAMES = [
+      { name: 'Split & Slice', desc: 'Slice shapes to hit the target ratio or piece count.', url: '#',
+        art: '<path d="M12 3l8 5.5-3 10.5H7L4 8.5z" fill="#f0abfc"></path><path d="M3 18L21 6" stroke="#0a1020" stroke-width="2.6"></path>' },
+      { name: 'Geo Blitz', desc: 'Jump and dodge through fast geometric obstacle runs.', url: '#',
+        art: '<path d="M3 20h18" stroke="#6ee7b7" stroke-width="1.6"></path><path d="M13 19l4-8 4 8z" fill="#6ee7b7"></path><path d="M4 8l5-2 2 5-5 2z" fill="#a7f3d0"></path>' },
+      { name: 'Neon Rush 3D', desc: 'Weave through highway traffic at full speed.', url: '#',
+        art: '<path d="M9 4L3 20M15 4l6 16" stroke="#fcd34d" stroke-width="1.8"></path><path d="M12 5v3M12 11v3M12 17v3" stroke="#fde68a" stroke-width="1.8"></path>' }
+    ];
+
+    function openMoreGames() {
+      document.getElementById('more-list').innerHTML = MORE_GAMES.map(g =>
+        `<div class="card"><div class="game-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round">${g.art}</svg></div>` +
+        `<div class="card-text"><b>${escapeHtml(g.name)}</b><span>${escapeHtml(g.desc)}</span></div>` +
+        `<div class="card-acts"><a class="btn" href="${escapeHtml(g.url)}"${g.url === '#' ? '' : ' target="_blank" rel="noopener"'} aria-label="View ${escapeHtml(g.name)} on Store">View on Store</a></div></div>`).join('') +
+        '<a class="all-games" href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a>';
+      showModal('more-modal');
+    }
+
+    document.getElementById('more-btn').addEventListener('click', openMoreGames);
+    document.getElementById('more-list').addEventListener('click', (e) => {
+      const link = e.target.closest('a');
+      if (link && link.getAttribute('href') === '#') { e.preventDefault(); showToast('Store link coming soon'); }
+    });
+
     // Daily puzzle: same level for everyone on a given day (skips Tutorial and Sandbox)
     function loadDailyPuzzle() {
       const playable = LEVELS.map((_, i) => i).filter(i => i !== 0 && !LEVELS[i].isSandbox && !LEVELS[i].shared && !LEVELS[i].tutorial && isUnlocked(i));
@@ -2288,12 +2638,13 @@
       const idx = playable[dayOfYear % playable.length];
       synth.init();
       loadLevel(idx);
+      dailyDate = dateKey(now);
       dailyLevelName = LEVELS[idx].name; // set after loadLevel, which clears it
       emitFromAllEmitters();
       showToast(`Today's puzzle: ${LEVELS[idx].name}`);
     }
 
-    document.getElementById('daily-btn').addEventListener('click', loadDailyPuzzle);
+    document.getElementById('daily-btn').addEventListener('click', openDaily);
 
     document.getElementById('chill-btn').addEventListener('click', (e) => {
       synth.init();
@@ -2313,11 +2664,11 @@
     // =========================================================================
     const WALLET_KEY = 'nocturne-grid-wallet';
     const START_NOTES = 100;
-    const REWARDS = { firstClear: 50, noHint: 25, encore: 15 };
+    const REWARDS = { firstClear: 50, noHint: 25, encore: 15, daily: 25 };
     const HINT_COST = 25;
     const HINT_MS = 6000;
     const SYNTHS = [
-      { id: 'chime', name: 'Ambient Chime', price: 0, desc: 'Soft triangle chimes. The original sound.' },
+      { id: 'chime', name: 'Ambient Chime', price: 0, desc: 'The default. Soft, rounded chimes.' },
       { id: 'lofi', name: 'Lo-fi Piano', price: 120, desc: 'Warm, slightly detuned keys with a long tail.' },
       { id: 'musicbox', name: 'Music Box', price: 180, desc: 'Bright, bell-like plucks with a shimmering top.' }
     ];
@@ -2338,6 +2689,12 @@
       document.body.style.backgroundImage =
         `radial-gradient(circle at 20% 15%, ${t.glowA}, transparent 40%), radial-gradient(circle at 80% 85%, ${t.glowB}, transparent 40%)`;
       boardFill = t.board;
+      // Home screen: same theme, solid ground, slightly stronger glow
+      const root = document.documentElement.style;
+      const glow = (c, a) => c.replace(/[\d.]+\)$/, `${a})`);
+      root.setProperty('--home-bg', t.id === 'nocturne' ? '#0b1120' : t.bg);
+      root.setProperty('--home-glow-a', glow(t.glowA, 0.15));
+      root.setProperty('--home-glow-b', glow(t.glowB, 0.1));
     }
 
     let wallet = { notes: START_NOTES, owned: ['chime'], active: 'chime', themesOwned: ['nocturne'], theme: 'nocturne' };
@@ -2372,6 +2729,7 @@
     function renderWallet() {
       document.getElementById('notes-count').textContent = String(wallet.notes);
       document.getElementById('shop-balance').textContent = String(wallet.notes);
+      document.getElementById('home-notes').textContent = String(wallet.notes);
     }
 
     function addNotes(amount) {
@@ -2444,66 +2802,91 @@
       ctx.restore();
     }
 
-    // Studio Synth Shop: synths and backgrounds share one list
+    // Studio Shop: Themes and Audio tabs share one list element
+    let shopTab = 'themes';
+
+    function solid(rgba) { return rgba.replace(/[\d.]+\)$/, '1)'); }
+
     function renderShop() {
-      const synthCards = SYNTHS.map(x => shopCard('synth', x.id, x.name, x.desc, x.price,
-        wallet.owned.includes(x.id), wallet.active === x.id)).join('');
-      const themeCards = THEMES.map(x => shopCard('theme', x.id, x.name, x.desc, x.price,
-        wallet.themesOwned.includes(x.id), wallet.theme === x.id)).join('');
-      document.getElementById('shop-list').innerHTML =
-        `<div class="text-[11px] uppercase tracking-widest text-slate-500">Synths</div>${synthCards}` +
-        `<div class="text-[11px] uppercase tracking-widest text-slate-500 mt-3">Backgrounds</div>${themeCards}`;
+      const themes = shopTab === 'themes';
+      document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === shopTab)));
+      const list = document.getElementById('shop-list');
+      list.setAttribute('aria-labelledby', `tab-${shopTab}`);
+      list.innerHTML = themes
+        ? THEMES.map(x => shopCard('theme', x, wallet.themesOwned.includes(x.id), wallet.theme === x.id)).join('')
+        : SYNTHS.map(x => shopCard('synth', x, wallet.owned.includes(x.id), wallet.active === x.id)).join('');
       renderWallet();
     }
 
-    function shopCard(kind, id, name, desc, price, owned, equipped) {
+    function shopCard(kind, item, owned, equipped) {
+      const attrs = act => `type="button" data-kind="${kind}" data-act="${act}" data-id="${item.id}"`;
       let action;
-      if (equipped) {
-        action = '<span class="px-2.5 py-1.5 text-xs text-emerald-300">Equipped</span>';
-      } else if (owned) {
-        action = `<button data-kind="${kind}" data-act="equip" data-id="${id}" class="px-2.5 py-1.5 rounded-lg border border-slate-600/70 bg-slate-800/70 hover:bg-slate-700/70 text-xs text-slate-100 transition active:scale-95">Equip</button>`;
-      } else {
-        action = `<button data-kind="${kind}" data-act="buy" data-id="${id}" ${wallet.notes < price ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-xs text-amber-100 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">Buy · ${price}</button>`;
-      }
-      return `<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-700/60 bg-slate-900/60 px-3 py-2.5">
-          <div class="min-w-0">
-            <div class="text-sm font-medium text-slate-100">${name}</div>
-            <div class="text-[11px] text-slate-400 leading-snug">${desc}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button data-kind="${kind}" data-act="preview" data-id="${id}" class="px-2.5 py-1.5 rounded-lg border border-slate-600/70 bg-slate-800/70 hover:bg-slate-700/70 text-xs text-slate-100 transition active:scale-95">Preview</button>
-            ${action}
-          </div>
-        </div>`;
+      if (equipped) action = '<span class="btn active">Active</span>';
+      else if (owned) action = `<button ${attrs('equip')} class="btn equip">Equip</button>`;
+      else action = `<button ${attrs('buy')} ${wallet.notes < item.price ? 'disabled' : ''} class="btn unlock">Unlock · ${item.price} notes</button>`;
+      const swatches = kind === 'theme'
+        ? `<div class="swatches" aria-hidden="true">${[item.bg, solid(item.glowA), solid(item.glowB)].map(c => `<i style="background:${c}"></i>`).join('')}</div>`
+        : '';
+      return `<div class="card${equipped ? ' on' : ''}">${swatches}` +
+        `<div class="card-text"><b>${item.name}</b><span>${item.desc}</span></div>` +
+        `<div class="card-acts"><button ${attrs('preview')} class="btn" aria-label="Preview ${item.name}">Preview${kind === 'synth' ? ' ♪' : ''}</button>${action}</div></div>`;
     }
 
-    // Shows a background for 2.5 seconds, then returns to the equipped one
+    // Hides the shop for 2 seconds so the background can be seen; a tap brings the shop straight back
     function previewTheme(id) {
       clearTimeout(themePreviewTimer);
+      peeking = true;
+      document.getElementById('shop-modal').classList.add('peek');
       applyTheme(id);
-      themePreviewTimer = setTimeout(() => applyTheme(wallet.theme), 2500);
+      themePreviewTimer = setTimeout(endThemePreview, 2000);
+    }
+
+    function endThemePreview() {
+      if (!peeking) return;
+      clearTimeout(themePreviewTimer);
+      peeking = false;
+      document.getElementById('shop-modal').classList.remove('peek');
+      applyTheme(wallet.theme);
     }
 
     function openShop() {
       synth.init();
       renderShop();
-      document.getElementById('shop-modal').classList.remove('hidden');
+      showModal('shop-modal');
     }
 
     function closeShop() {
-      document.getElementById('shop-modal').classList.add('hidden');
+      if (openModal()?.id === 'shop-modal') hideModal();
     }
+
+    document.querySelector('.tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-tab]');
+      if (!tab || peeking) return;
+      shopTab = tab.dataset.tab;
+      renderShop();
+      document.querySelector('#shop-modal .modal-body').scrollTop = 0;
+    });
+    document.querySelector('.tabs').addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const other = document.querySelector('.tabs [aria-selected="false"]');
+      other.click();
+      other.focus();
+    });
 
     document.getElementById('shop-list').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-act]');
-      if (!btn) return;
+      if (!btn || peeking) return; // during a preview, a tap only ends the preview
       synth.init();
       const kind = btn.dataset.kind;
       const id = btn.dataset.id;
       const act = btn.dataset.act;
       if (kind === 'synth') {
         const s = SYNTHS.find(x => x.id === id);
-        if (act === 'preview') { synth.previewVoice(id); return; }
+        if (act === 'preview') {
+          if (synth.muted) showToast('Sound is muted in Settings');
+          else synth.previewVoice(id);
+          return;
+        }
         if (act === 'buy') {
           if (wallet.owned.includes(id)) return;
           if (wallet.notes < s.price) { showToast(`${s.name} costs ${s.price} notes`); return; }
@@ -2520,7 +2903,7 @@
         }
       } else if (kind === 'theme') {
         const t = THEMES.find(x => x.id === id);
-        if (act === 'preview') { previewTheme(id); return; }
+        if (act === 'preview') { e.stopPropagation(); previewTheme(id); return; }
         if (act === 'buy') {
           if (wallet.themesOwned.includes(id)) return;
           if (wallet.notes < t.price) { showToast(`${t.name} costs ${t.price} notes`); return; }
@@ -2537,18 +2920,19 @@
         }
       }
       renderShop();
+      document.querySelector(`#shop-list [data-id="${id}"]`)?.focus({ preventScroll: true });
     });
 
     document.getElementById('shop-btn').addEventListener('click', openShop);
     document.getElementById('notes-pill').addEventListener('click', openShop);
     document.getElementById('shop-close').addEventListener('click', closeShop);
-    document.getElementById('shop-modal').addEventListener('click', (e) => { if (e.target.id === 'shop-modal') closeShop(); });
     document.getElementById('hint-btn').addEventListener('click', () => { synth.init(); useHint(); });
 
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       if (!confirm('Reset everything? Completed levels, notes and synths will be cleared. This cannot be undone.')) return;
       progress = {};
-      try { localStorage.removeItem(PROGRESS_KEY); localStorage.removeItem(WALLET_KEY); } catch { /* storage blocked */ }
+      dailyDays = [];
+      try { localStorage.removeItem(PROGRESS_KEY); localStorage.removeItem(WALLET_KEY); localStorage.removeItem(DAILY_KEY); } catch { /* storage blocked */ }
       wallet = { notes: START_NOTES, owned: ['chime'], active: 'chime', themesOwned: ['nocturne'], theme: 'nocturne' };
       synth.voice = 'chime';
       applyTheme('nocturne');
@@ -2558,6 +2942,8 @@
       emitFromAllEmitters();
       buildLevelSelect();
       renderWallet();
+      enteredBoard = false;
+      if (homeOpen()) renderHome();
       showToast('Progress reset');
     });
 
@@ -3020,7 +3406,7 @@
     // Keyboard: 1-4 tools · E erase · Space play/pause · Z undo · R clear · N next level · M mute · Ctrl/Cmd+Z undo
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-      if (!document.getElementById('home-view').classList.contains('hidden')) return;
+      if (homeOpen() || openModal()) return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (k === 'z') { e.preventDefault(); undo(); }
@@ -3034,7 +3420,7 @@
       else if (k === 'r') document.getElementById('clear-btn').click();
       else if (k === 'n') document.getElementById('next-level-btn').click();
       else if (k === 'm') muteBtn.click();
-      else if (k === 'd') loadDailyPuzzle();
+      else if (k === 'd') openDaily();
       else if (k === 'v') toggleShorts(!document.body.classList.contains('shorts-mode'));
       else if (k === 'h') toggleHideUi(!document.body.classList.contains('ui-hidden'));
       else if (k === 'a') runSolver();
@@ -3090,24 +3476,20 @@
         `<span class="text-[11px] text-amber-200">${starText}</span></button>`;
     }
 
-    function renderHome() {
-      document.getElementById('home-notes').textContent = `${wallet.notes} notes`;
+    let enteredBoard = false; // true once the player has left the title screen this visit
 
-      const li = lastLevelIndex();
-      const dIdx = dailyIndex();
-      const dLvl = LEVELS[dIdx];
-      const dDone = !!progress[dLvl.name];
-      document.getElementById('home-top').innerHTML =
-        `<div class="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-4 flex flex-col gap-3">` +
-          `<p class="text-[10px] uppercase tracking-wider text-slate-400">Continue</p>` +
-          `<p class="text-sm font-medium text-slate-100">${escapeHtml(LEVELS[li].name)}</p>` +
-          `<button type="button" data-play="${li}" class="self-start px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-sm font-medium transition active:scale-95">Play</button>` +
-        `</div>` +
-        `<div class="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-4 flex flex-col gap-3">` +
-          `<p class="text-[10px] uppercase tracking-wider text-amber-200/80">Today's puzzle</p>` +
-          `<p class="text-sm font-medium text-slate-100">${escapeHtml(dLvl.name)}${dDone ? ' · solved' : ''}</p>` +
-          `<button type="button" id="home-daily-play" class="self-start px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-sm font-medium transition active:scale-95">Play today's puzzle</button>` +
-        `</div>`;
+    function homeOpen() {
+      return document.body.classList.contains('home-open');
+    }
+
+    function renderHome() {
+      renderWallet();
+
+      // The board behind Home already holds the last level (or whatever was being played), so Play resumes it as it was
+      const returning = enteredBoard || currentLevelIdx > 0 || Object.keys(progress).length > 0;
+      document.getElementById('home-play-label').textContent = returning ? 'Continue' : 'Play';
+      document.getElementById('home-play-level').textContent = LEVELS[currentLevelIdx].name;
+      document.getElementById('daily-btn').textContent = dailyDays.includes(dateKey(new Date())) ? 'Daily ✓' : 'Daily';
 
       // Chapters: Chapter 1 also lists the tutorials that sit before it
       const maxChapter = Math.max(1, ...LEVELS.map(l => l.chapter || 0));
@@ -3147,14 +3529,25 @@
       renderBadges();
     }
 
+    // Home has two sub-views: the title screen and Levels
+    function showLevels(on) {
+      document.getElementById('home-main').hidden = on;
+      document.getElementById('home-levels').hidden = !on;
+      document.getElementById('home-view').scrollTop = 0;
+    }
+
     function showHome() {
       renderHome();
+      showLevels(false);
       document.getElementById('home-view').classList.remove('hidden');
+      document.body.classList.add('home-open');
       closeSettings();
     }
 
     function hideHome() {
+      enteredBoard = true;
       document.getElementById('home-view').classList.add('hidden');
+      document.body.classList.remove('home-open');
     }
 
     function playFromHome(idx) {
@@ -3165,11 +3558,10 @@
     document.getElementById('home-view').addEventListener('click', (e) => {
       const tile = e.target.closest('[data-idx]');
       if (tile) return playFromHome(Number(tile.dataset.idx));
-      const play = e.target.closest('[data-play]');
-      if (play) return playFromHome(Number(play.dataset.play));
-      if (e.target.closest('#home-daily-play')) { synth.init(); loadDailyPuzzle(); hideHome(); return; }
-      if (e.target.closest('[data-sandbox]')) { playFromHome(LEVELS.findIndex(l => l.isSandbox)); return; }
-      if (e.target.closest('#home-close-btn')) hideHome();
+      if (e.target.closest('#home-play')) { if (grid.length) { synth.init(); hideHome(); } return; }
+      if (e.target.closest('#home-levels-btn')) { showLevels(true); return; }
+      if (e.target.closest('#levels-back-btn')) { showLevels(false); return; }
+      if (e.target.closest('[data-sandbox]')) { playFromHome(LEVELS.findIndex(l => l.isSandbox)); }
     });
 
     document.getElementById('menu-btn').addEventListener('click', showHome);
@@ -3190,7 +3582,12 @@
       const panel = document.getElementById('settings-panel');
       if (!panel.classList.contains('hidden') && !panel.contains(e.target)) closeSettings();
     });
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (openModal()) hideModal();
+      else if (!document.getElementById('settings-panel').classList.contains('hidden')) closeSettings();
+      else if (homeOpen() && !document.getElementById('home-levels').hidden) showLevels(false);
+    });
 
     window.addEventListener('load', () => {
       resizeCanvas();
@@ -3200,7 +3597,7 @@
       renderBadges();
       setShapes(shapesOn);
       const fromLink = loadSharedLevelFromHash() || loadFromHash();
-      if (grid.length === 0) loadLevel(0); // no level loaded from a shared link
+      if (grid.length === 0) loadLevel(lastLevelIndex()); // no shared link: put the last played level behind Continue
       if (fromLink) hideHome(); else showHome();
       emitFromAllEmitters();
       lastTime = performance.now();

@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Beacon Drift</title>
+<meta name="claude:search" content="Beacon Drift is an orbital slingshot arcade puzzle game. Drag to aim, launch a small ship, and use blue attracting and amber repelling gravity beacons to bend its flight, collect shards and dock in the green ring. It has 50 levels, star ratings, hints and moving gates, in a dark neon space look.">
+<style>
+  :root {
+    --bg: #060913;
+    --panel: rgba(11, 17, 32, 0.92);
+    --panel-solid: #0b1120;
+    --border: rgba(56, 189, 248, 0.18);
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.35);
+    --amber: #fbbf24;
+    --amber-glow: rgba(251, 191, 36, 0.35);
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Gameplay HUD */
+  .hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+
+  .hud.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(11, 17, 32, 0.72);
+    border: 1px solid var(--border-subtle);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .hud-left { min-width: 0; margin-right: 8px; }
+  .hud-left > *, .hud-right > * { flex-shrink: 0; }
+  #levelBadge { display: block; line-height: 34px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .hud-pill .shard-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(11, 17, 32, 0.72);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    padding: 0;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  .icon-btn:hover {
+    border-color: var(--border);
+    background: rgba(15, 23, 42, 0.9);
+  }
+
+  .icon-btn.active {
+    border-color: rgba(251, 191, 36, 0.6);
+    color: var(--amber);
+  }
+
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hud-hint-bar {
+    position: absolute;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: rgba(148, 163, 184, 0.72);
+    letter-spacing: 0.03em;
+    pointer-events: none;
+    z-index: 10;
+    text-align: center;
+    white-space: nowrap;
+    transition: opacity 0.4s ease;
+  }
+
+  .hud-hint-bar.hidden {
+    opacity: 0;
+  }
+
+  /* Watch Run Skip Button */
+  #skipWatchBtn {
+    position: absolute;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    right: 18px;
+    z-index: 25;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(11, 17, 32, 0.88);
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+  }
+
+  #skipWatchBtn.visible {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Home Screen Overlay */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    background: transparent;
+    transition: opacity 0.3s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .home-top {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .home-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    margin-top: -12px;
+  }
+
+  .logo {
+    font-size: clamp(34px, 9vw, 48px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0;
+    background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 55%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 40px rgba(56, 189, 248, 0.25);
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .home-actions {
+    width: 100%;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%);
+    color: #06101f;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(14, 165, 233, 0.35);
+    transition: transform 0.12s ease, filter 0.2s ease;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(11, 17, 32, 0.78);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.12s ease, border-color 0.2s ease;
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border);
+  }
+
+  .more-games-link {
+    margin-top: 6px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    padding: 6px 12px;
+    transition: color 0.2s ease;
+  }
+
+  .more-games-link:hover {
+    color: var(--cyan);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: rgba(6, 9, 19, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 380px;
+    max-height: 86vh;
+    background: var(--panel-solid);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .modal-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Chapter Pills & Level Grid */
+  .chapter-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .chapter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chapter-tab {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.7);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .chapter-tab.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: var(--cyan);
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    overflow-y: auto;
+    padding: 2px 0;
+  }
+
+  .lvl-tile {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 4px;
+    transition: transform 0.12s ease, border-color 0.2s ease;
+  }
+
+  .lvl-tile:active {
+    transform: scale(0.93);
+  }
+
+  .lvl-tile.locked {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .lvl-tile.current {
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+  }
+
+  .lvl-num {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .lvl-stars {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(148, 163, 184, 0.35);
+  }
+
+  .lvl-stars .on {
+    color: var(--amber);
+  }
+
+  /* Complete Card */
+  .stars-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    font-size: 32px;
+    margin: 4px 0;
+  }
+
+  .star-icon {
+    color: rgba(148, 163, 184, 0.22);
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .star-icon.earned {
+    color: var(--amber);
+    text-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* More Games Modal */
+  .games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .game-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.8);
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .game-item strong {
+    font-size: 14px;
+    color: var(--cyan);
+  }
+
+  .game-item span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .games-footer {
+    display: block;
+    text-align: center;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- Minimal Gameplay HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-left">
+      <button id="homeBtn" class="icon-btn" title="Home" aria-label="Home">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+      </button>
+      <div class="hud-pill" id="levelBadge">1 · First Orbit</div>
+      <div class="hud-pill"><span class="shard-dot"></span><span id="shardBadge">0/1</span></div>
+    </div>
+    <div class="hud-right">
+      <button id="hintBtn" class="icon-btn" title="Hint (H)" aria-label="Hint">
+        <svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+      </button>
+      <button id="restartBtn" class="icon-btn" title="Restart (R)" aria-label="Restart">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button id="muteBtnHud" class="icon-btn" title="Mute (M)" aria-label="Mute"></button>
+    </div>
+  </div>
+
+  <div id="hudHintBar" class="hud-hint-bar hidden">Drag anywhere to aim &amp; slingshot</div>
+  <button id="skipWatchBtn">Skip →</button>
+
+  <!-- Home Screen Overlay -->
+  <div id="homeOverlay" class="overlay">
+    <div class="home-top">
+      <button id="muteBtnHome" class="icon-btn" title="Mute (M)" aria-label="Mute"></button>
+    </div>
+    <div class="home-center">
+      <h1 class="logo">Beacon Drift</h1>
+      <p class="subtitle">Orbital Slingshot</p>
+    </div>
+    <div class="home-actions">
+      <button id="playBtn" class="btn-primary">Play Level 1</button>
+      <button id="levelsBtn" class="btn-secondary">Levels · 0 / 150 ★</button>
+      <button id="moreGamesBtn" class="more-games-link">More Games</button>
+    </div>
+  </div>
+
+  <!-- Levels Modal -->
+  <div id="levelsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Select Level</h2>
+          <div class="modal-sub" id="totalStarsSub">0 / 150 Stars</div>
+        </div>
+        <button id="closeLevelsBtn" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="chapterTabs" class="chapter-tabs"></div>
+      <div id="levelGrid" class="level-grid"></div>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="completeModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="text-align:center;">
+        <h2 class="modal-title" id="completeTitle">Level Complete</h2>
+        <div class="modal-sub" id="completeSub">Docked cleanly</div>
+      </div>
+      <div class="stars-row" id="completeStars">
+        <span class="star-icon">★</span>
+        <span class="star-icon">★</span>
+        <span class="star-icon">★</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statShards">0/0</div>
+          <div class="stat-lbl">Shards</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statTime">0.0s</div>
+          <div class="stat-lbl">Drift Time</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statPar">1</div>
+          <div class="stat-lbl">Launches</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="nextLevelBtn" class="btn-primary">Next Level</button>
+        <button id="watchRunBtn" class="btn-secondary">Watch Run</button>
+        <div class="btn-row">
+          <button id="replayLevelBtn" class="btn-secondary">Replay</button>
+          <button id="openLevelsFromWinBtn" class="btn-secondary">Levels</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- More Games Modal -->
+  <div id="moreGamesModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">More Games</h2>
+        <button id="closeMoreGamesBtn" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="games-list">
+        <div class="game-item">
+          <strong>Split &amp; Slice</strong>
+          <span>Precision geometric polygon-slicing puzzles</span>
+        </div>
+        <div class="game-item">
+          <strong>Nocturne Grid</strong>
+          <span>Lo-fi musical automation &amp; signal weaving</span>
+        </div>
+        <div class="game-item">
+          <strong>Echo Maze</strong>
+          <span>Sonar navigation through pitch-black labyrinths</span>
+        </div>
+      </div>
+      <a class="games-footer" href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+
+  /* =========================================================
+     1. STORAGE (Safe localStorage Wrapper)
+  ========================================================= */
+  const Storage = (() => {
+    const KEY = 'beacon_drift_v1';
+    const defaults = { unlocked: 1, stars: {}, muted: false };
+    let cache = { ...defaults };
+
+    function load() {
+      try {
+        const raw = window.localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cache = {
+            unlocked: Math.max(1, Math.min(50, Number(parsed.unlocked) || 1)),
+            stars: (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : {},
+            muted: Boolean(parsed.muted)
+          };
+        }
+      } catch (e) {
+        cache = { ...defaults };
+      }
+      return cache;
+    }
+
+    function save() {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(cache));
+      } catch (e) {
+        // Silently ignore quota/privacy errors
+      }
+    }
+
+    load();
+
+    return {
+      getUnlocked: () => cache.unlocked,
+      getStars: (lvl) => cache.stars[lvl] || 0,
+      getTotalStars: () => Object.values(cache.stars).reduce((a, b) => a + b, 0),
+      isMuted: () => cache.muted,
+      setMuted: (m) => { cache.muted = Boolean(m); save(); },
+      recordWin: (lvl, earned) => {
+        if (earned > (cache.stars[lvl] || 0)) cache.stars[lvl] = earned;
+        if (lvl >= cache.unlocked && lvl < 50) cache.unlocked = lvl + 1;
+        save();
+      },
+      getNextLevel: () => {
+        for (let i = 1; i <= 50; i++) {
+          if (!cache.stars[i]) return i;
+        }
+        return 1;
+      }
+    };
+  })();
+
+  /* =========================================================
+     2. SOUND ENGINE (Procedural Web Audio Synth)
+  ========================================================= */
+  const SoundEngine = (() => {
+    let ctx = null;
+    let lastHumTime = 0;
+
+    function ensure() {
+      if (Storage.isMuted()) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function playLaunch(power = 0.7) {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      const base = 180 + power * 140;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 2.2, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09 + power * 0.06, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+
+    function playShard(index = 0) {
+      const c = ensure();
+      if (!c) return;
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const freq = notes[index % notes.length];
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.01, now + 0.35);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }
+
+    function playGravityHum() {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      if (now - lastHumTime < 0.28) return;
+      lastHumTime = now;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(146.83, now + 0.18);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+
+    function playDock() {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      const chord = [261.63, 329.63, 392.0, 523.25];
+      chord.forEach((f, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.045);
+        gain.gain.setValueAtTime(0.001, now + i * 0.045);
+        gain.gain.linearRampToValueAtTime(0.09, now + i * 0.045 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + i * 0.045 + 0.95);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 1.0);
+      });
+    }
+
+    function playFail() {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.25);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    }
+
+    return { ensure, playLaunch, playShard, playGravityHum, playDock, playFail };
+  })();
+
+  /* =========================================================
+     3. LEVELS (10 Handcrafted + 40 Seeded via Mulberry32)
+     Coordinates are normalized inside a virtual 400 x 700 space
+     that fits cleanly on 390px mobile and scales to any desktop.
+  ========================================================= */
+  const WORLD_W = 400;
+  const WORLD_H = 700;
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const HANDCRAFTED = [
+    {
+      name: 'First Orbit',
+      start: { x: 120, y: 560 },
+      goal: { x: 280, y: 150, r: 28 },
+      beacons: [
+        { x: 205, y: 355, r: 22, mass: 11000, type: 'attract' }
+      ],
+      shards: [{ x: 130, y: 325 }],
+      gates: [],
+      hint: { dx: 18, dy: -128 },
+      parTime: 3.4
+    },
+    {
+      name: 'Slingshot Bend',
+      start: { x: 90, y: 560 },
+      goal: { x: 315, y: 165, r: 28 },
+      beacons: [
+        { x: 225, y: 360, r: 24, mass: 14500, type: 'attract' }
+      ],
+      shards: [{ x: 300, y: 390 }, { x: 240, y: 240 }],
+      gates: [],
+      hint: { dx: 82, dy: -110 },
+      parTime: 3.8
+    },
+    {
+      name: 'Amber Repulsor',
+      start: { x: 200, y: 585 },
+      goal: { x: 200, y: 130, r: 28 },
+      beacons: [
+        { x: 200, y: 355, r: 22, mass: 11500, type: 'repel' }
+      ],
+      shards: [{ x: 100, y: 355 }],
+      gates: [],
+      hint: { dx: -52, dy: -120 },
+      parTime: 3.4
+    },
+    {
+      name: 'Twin Pull',
+      start: { x: 95, y: 575 },
+      goal: { x: 310, y: 135, r: 28 },
+      beacons: [
+        { x: 155, y: 400, r: 20, mass: 11000, type: 'attract' },
+        { x: 255, y: 260, r: 20, mass: 11500, type: 'attract' }
+      ],
+      shards: [{ x: 215, y: 350 }, { x: 310, y: 265 }],
+      gates: [],
+      hint: { dx: 45, dy: -125 },
+      parTime: 4.1
+    },
+    {
+      name: 'Figure Curve',
+      start: { x: 300, y: 575 },
+      goal: { x: 95, y: 140, r: 28 },
+      beacons: [
+        { x: 220, y: 410, r: 21, mass: 12000, type: 'attract' },
+        { x: 155, y: 250, r: 20, mass: 10500, type: 'repel' }
+      ],
+      shards: [{ x: 125, y: 410 }, { x: 270, y: 235 }],
+      gates: [],
+      hint: { dx: -75, dy: -115 },
+      parTime: 4.2
+    },
+    {
+      name: 'Orbital Gate',
+      start: { x: 200, y: 585 },
+      goal: { x: 200, y: 130, r: 28 },
+      beacons: [
+        { x: 110, y: 345, r: 19, mass: 9000, type: 'attract' },
+        { x: 290, y: 345, r: 19, mass: 9000, type: 'attract' }
+      ],
+      shards: [{ x: 200, y: 345 }, { x: 200, y: 220 }],
+      gates: [
+        { y: 275, xMin: 50, xMax: 350, w: 68, speed: 1.15, phase: 0 }
+      ],
+      hint: { dx: 0, dy: -122 },
+      parTime: 3.8
+    },
+    {
+      name: 'Counterbalance',
+      start: { x: 100, y: 580 },
+      goal: { x: 305, y: 145, r: 26 },
+      beacons: [
+        { x: 200, y: 430, r: 20, mass: 11000, type: 'repel' },
+        { x: 130, y: 255, r: 20, mass: 12500, type: 'attract' }
+      ],
+      shards: [{ x: 80, y: 360 }, { x: 230, y: 190 }],
+      gates: [],
+      hint: { dx: -25, dy: -128 },
+      parTime: 4.3
+    },
+    {
+      name: 'Corridor Drift',
+      start: { x: 85, y: 575 },
+      goal: { x: 320, y: 135, r: 26 },
+      beacons: [
+        { x: 195, y: 380, r: 22, mass: 13000, type: 'attract' },
+        { x: 310, y: 380, r: 18, mass: 9000, type: 'repel' }
+      ],
+      shards: [{ x: 110, y: 290 }, { x: 245, y: 220 }],
+      gates: [
+        { y: 205, xMin: 60, xMax: 340, w: 72, speed: 1.35, phase: 1.2 }
+      ],
+      hint: { dx: 18, dy: -132 },
+      parTime: 4.4
+    },
+    {
+      name: 'Triad Well',
+      start: { x: 200, y: 590 },
+      goal: { x: 200, y: 125, r: 26 },
+      beacons: [
+        { x: 115, y: 430, r: 18, mass: 10500, type: 'attract' },
+        { x: 285, y: 430, r: 18, mass: 10500, type: 'attract' },
+        { x: 200, y: 270, r: 20, mass: 11000, type: 'repel' }
+      ],
+      shards: [{ x: 200, y: 430 }, { x: 105, y: 270 }, { x: 295, y: 270 }],
+      gates: [],
+      hint: { dx: -42, dy: -135 },
+      parTime: 4.6
+    },
+    {
+      name: 'Event Horizon',
+      start: { x: 95, y: 590 },
+      goal: { x: 305, y: 125, r: 25 },
+      beacons: [
+        { x: 205, y: 455, r: 20, mass: 12500, type: 'attract' },
+        { x: 150, y: 275, r: 20, mass: 11500, type: 'repel' },
+        { x: 295, y: 260, r: 19, mass: 10500, type: 'attract' }
+      ],
+      shards: [{ x: 285, y: 455 }, { x: 220, y: 315 }, { x: 230, y: 175 }],
+      gates: [
+        { y: 350, xMin: 55, xMax: 345, w: 66, speed: 1.45, phase: 2.1 }
+      ],
+      hint: { dx: 64, dy: -120 },
+      parTime: 4.9
+    }
+  ];
+
+  const ADJECTIVES = ['Silent', 'Azure', 'Solar', 'Hollow', 'Drifting', 'Velvet', 'Lucid', 'Deep', 'Crimson', 'Frozen'];
+  const NOUNS = ['Arc', 'Drift', 'Gate', 'Pulse', 'Well', 'Node', 'Ring', 'Tide', 'Spire', 'Fold'];
+
+  function generateLevel(lvl) {
+    if (lvl <= 10) return structuredClone(HANDCRAFTED[lvl - 1]);
+    const rand = mulberry32(lvl * 7919 + 42);
+    const name = `${ADJECTIVES[(lvl * 3) % ADJECTIVES.length]} ${NOUNS[(lvl * 7) % NOUNS.length]}`;
+
+    const startX = 85 + Math.floor(rand() * 230);
+    const startY = 565 + Math.floor(rand() * 35);
+    const goalX = 85 + Math.floor(rand() * 230);
+    const goalY = 115 + Math.floor(rand() * 45);
+    const goalR = Math.max(22, 27 - Math.floor((lvl - 10) / 10));
+
+    const beaconCount = lvl < 21 ? 2 : (lvl < 36 ? 3 : 4);
+    const beacons = [];
+    for (let i = 0; i < beaconCount; i++) {
+      const yBand = 220 + (i / beaconCount) * 260;
+      const bx = 80 + rand() * 240;
+      const by = yBand + (rand() - 0.5) * 40;
+      const tooClose = beacons.some(b => Math.hypot(b.x - bx, b.y - by) < 95);
+      if (!tooClose) {
+        const isRepel = rand() < (0.28 + (lvl / 120));
+        beacons.push({
+          x: bx,
+          y: by,
+          r: 17 + Math.floor(rand() * 6),
+          mass: 9500 + Math.floor(rand() * 4500),
+          type: isRepel ? 'repel' : 'attract'
+        });
+      }
+    }
+
+    const shardCount = lvl < 25 ? 2 : 3;
+    const shards = [];
+    for (let i = 0; i < shardCount; i++) {
+      const t = (i + 1) / (shardCount + 1);
+      const sx = startX + (goalX - startX) * t + (rand() - 0.5) * 140;
+      const sy = startY + (goalY - startY) * t + (rand() - 0.5) * 50;
+      shards.push({
+        x: Math.max(60, Math.min(WORLD_W - 60, sx)),
+        y: Math.max(170, Math.min(WORLD_H - 170, sy))
+      });
+    }
+
+    const gates = [];
+    if (lvl >= 16 && rand() < 0.65) {
+      gates.push({
+        y: 230 + Math.floor(rand() * 190),
+        xMin: 55,
+        xMax: 345,
+        w: Math.max(58, 76 - Math.floor((lvl - 15) * 0.4)),
+        speed: 1.0 + rand() * 0.9,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    const dx = (goalX - startX) * 0.34;
+    const dy = (goalY - startY) * 0.30;
+    return {
+      name,
+      start: { x: startX, y: startY },
+      goal: { x: goalX, y: goalY, r: goalR },
+      beacons,
+      shards,
+      gates,
+      hint: { dx, dy },
+      parTime: 4.0 + Math.min(2.2, (lvl - 10) * 0.04)
+    };
+  }
+
+  // Per-level tuning, each verified winnable with every shard in one launch:
+  // [goalX, hintDx, hintDy, parTime, [shard x,y ...], repulsor strength, beacon index turned attractor (-1 = none)]
+  const TUNED = [
+    [280,79.1,-94.2,1.2,[246,389],1,-1],
+    [315,99.6,-83.6,1.1,[195,469,288,334],1,-1],
+    [152,8.1,-115.7,1.6,[208,359],0.35,-1],
+    [310,-6.3,-59.7,1.8,[98,453,236,317],1,-1],
+    [71,-96.6,-87,1.4,[180,451,120,292],0.35,-1],
+    [200,-49.5,-55,2,[115,470,90,282],1,-1],
+    [257,8.4,-59.4,2.3,[109,459,88,293],0.35,-1],
+    [320,-2.6,-74,2.3,[92,407,192,247],1,-1],
+    [224,71.2,-51.7,2.2,[303,485,299,320,257,226],0.35,-1],
+    [89,-18.1,-128.7,1.4,[85,467,97,346,103,248],0.6,-1],
+    [175,44.6,-83.9,1.4,[181,473,214,327],1,-1],
+    [142,-18.1,-128.7,1.4,[165,412,164,260],1,-1],
+    [305,63.3,-61.1,1.5,[276,480,355,332],1,-1],
+    [245,11.4,-108.4,1.4,[109,459,146,311],1,-1],
+    [223,69.3,-54.2,1.6,[250,476,344,305],1,-1],
+    [231,-27.7,-76.1,1.9,[221,452,213,333],1,-1],
+    [298,40.2,-123.6,1.1,[347,447,350,290],1,1],
+    [140,57.7,-108.6,1.5,[198,453,236,314],1,-1],
+    [168,38.6,-79.1,1.5,[308,452,294,281],1,-1],
+    [265,-30.1,-82.7,1.8,[84,453,120,260],1,-1],
+    [95,19.6,-78.6,1.6,[136,465,172,285],1,-1],
+    [241,61,-114.8,1.1,[303,461,327,303],1,-1],
+    [256,68.9,-110.2,1.7,[229,421,237,302],1,-1],
+    [258,25.1,-62.1,1.7,[309,465,261,306],1,2],
+    [178,-40.5,-70.1,1.6,[184,502,148,405,137,289],1,-1],
+    [135,63.6,-70.6,1.4,[227,503,273,376,238,252],1,-1],
+    [110,-26.2,-91.3,1.6,[199,473,148,387,103,252],0.6,-1],
+    [230,-14.1,-79.8,1.7,[91,484,87,372,118,243],1,-1],
+    [147,-54.5,-94.4,1.5,[176,500,135,390,112,268],1,-1],
+    [293,-9.1,-129.7,1.3,[225,453,225,350,252,258],0.6,-1],
+    [103,14.5,-58.2,2,[195,507,218,413,237,279],0.35,-1],
+    [170,31.4,-126.1,1.3,[176,463,215,327,229,215],1,-1],
+    [290,27,-127.2,1.2,[289,493,303,387,307,275],1,-1],
+    [178,72.3,-99.5,1.2,[231,513,274,401,270,262],1,-1],
+    [169,18.1,-128.7,1.4,[199,483,195,383,162,265],1,1],
+    [90,-68.9,-110.2,1.3,[201,476,148,363,127,252],0.35,-1],
+    [278,13.6,-129.3,1.3,[237,464,261,369,270,268],0.35,-1],
+    [165,-18.1,-128.7,1.5,[247,448,234,335,208,247],0.35,-1],
+    [82,9.1,-129.7,1.3,[119,461,121,354,110,259],0.35,-1],
+    [147,3.6,-101.9,1.8,[142,451,157,330,179,227],1,-1],
+    [307,23,-92.2,1.8,[209,463,205,372,198,264],1,0],
+    [137,31.4,-126.1,1.6,[150,454,144,353,139,267],0.6,-1],
+    [119,27,-127.2,1.3,[225,458,237,343,207,246],1,-1],
+    [300,85.4,-88.5,1.5,[184,469,234,338,255,229],0.6,2],
+    [167,-21.3,-85.4,1.7,[266,497,261,400,260,259],0.6,1],
+    [307,-18.1,-128.7,1.4,[288,461,276,348,283,251],0.6,-1],
+    [83,-9.1,-129.7,1.3,[96,482,104,369,99,274],0.6,-1],
+    [274,87,-96.6,1.8,[209,475,259,411,254,329],1,0],
+    [202,27.3,-61.2,1.9,[262,484,283,388,293,276],1,-1],
+    [258,-9.2,-87.5,1.8,[197,490,200,393,238,292],1,-1]
+  ];
+
+  function getLevel(lvl) {
+    const L = generateLevel(lvl);
+    const [goalX, dx, dy, par, sh, repelScale, flip] = TUNED[lvl - 1];
+    if (lvl === 3) L.beacons[0].x = 250;
+    L.goal.x = goalX;
+    L.hint = { dx, dy };
+    L.parTime = par;
+    L.shards = [];
+    for (let i = 0; i < sh.length; i += 2) L.shards.push({ x: sh[i], y: sh[i + 1] });
+    L.beacons.forEach((b, i) => {
+      if (i === flip) b.type = 'attract';
+      else if (b.type === 'repel') b.mass = Math.round(b.mass * repelScale);
+    });
+    return L;
+  }
+
+  const Levels = {
+    count: 50,
+    get: getLevel,
+    getChapterName: (ch) => ['First Orbits', 'Deep Pull', 'Amber Shift', 'Moving Gates', 'Void Drift'][ch] || 'Orbit'
+  };
+
+  /* =========================================================
+     4. PHYSICS (Gravity Integration & Trajectory Prediction)
+  ========================================================= */
+  const Physics = (() => {
+    const MAX_PULL = 145;
+    const LAUNCH_MULT = 2.65;
+    const SOFTEN = 900;
+    const GRAVITY = 250;
+    const STEP = 1 / 240; // fixed step: same flight on 60Hz and 120Hz screens
+
+    function gateX(gate, time) {
+      const range = (gate.xMax - gate.xMin - gate.w) * 0.5;
+      const center = (gate.xMin + gate.xMax) * 0.5;
+      return center + Math.sin(time * gate.speed + gate.phase) * range;
+    }
+
+    function stepBody(x, y, vx, vy, beacons, dt) {
+      let ax = 0;
+      let ay = 0;
+      let nearBeacon = false;
+
+      for (let i = 0; i < beacons.length; i++) {
+        const b = beacons[i];
+        const dx = b.x - x;
+        const dy = b.y - y;
+        const d2 = dx * dx + dy * dy;
+        const dist = Math.sqrt(d2);
+        if (dist < b.r + 75) nearBeacon = true;
+        const inv = GRAVITY * b.mass / (d2 + SOFTEN);
+        const dir = b.type === 'repel' ? -1 : 1;
+        ax += (dx / (dist || 1)) * inv * dir;
+        ay += (dy / (dist || 1)) * inv * dir;
+      }
+
+      const nvx = vx + ax * dt;
+      const nvy = vy + ay * dt;
+      const nx = x + nvx * dt;
+      const ny = y + nvy * dt;
+      return { x: nx, y: ny, vx: nvx, vy: nvy, nearBeacon };
+    }
+
+    function predict(start, vx, vy, beacons, seconds = 1.25) {
+      const pts = [];
+      let x = start.x, y = start.y;
+      let cvx = vx, cvy = vy;
+      const dt = STEP;
+      const steps = Math.floor(seconds / dt);
+      for (let i = 0; i < steps; i++) {
+        const res = stepBody(x, y, cvx, cvy, beacons, dt);
+        x = res.x; y = res.y; cvx = res.vx; cvy = res.vy;
+        if (i % 10 === 9) pts.push({ x, y });
+        let hit = false;
+        for (let j = 0; j < beacons.length; j++) {
+          if (Math.hypot(x - beacons[j].x, y - beacons[j].y) <= beacons[j].r + 5) {
+            hit = true; break;
+          }
+        }
+        if (hit || x < -20 || x > WORLD_W + 20 || y < -20 || y > WORLD_H + 20) break;
+      }
+      return pts;
+    }
+
+    return { MAX_PULL, LAUNCH_MULT, STEP, gateX, stepBody, predict };
+  })();
+
+  /* =========================================================
+     5. GAME STATE & RENDERER
+  ========================================================= */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // Viewport transform from WORLD_W x WORLD_H to screen pixels
+  const view = { w: 1, h: 1, scale: 1, ox: 0, oy: 0, dpr: 1 };
+
+  function resize() {
+    view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.w = window.innerWidth;
+    view.h = window.innerHeight;
+    canvas.width = Math.floor(view.w * view.dpr);
+    canvas.height = Math.floor(view.h * view.dpr);
+    view.scale = Math.min(view.w / WORLD_W, view.h / WORLD_H);
+    view.ox = (view.w - WORLD_W * view.scale) * 0.5;
+    view.oy = (view.h - WORLD_H * view.scale) * 0.5;
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  }
+
+  function toWorld(clientX, clientY) {
+    return {
+      x: (clientX - view.ox) / view.scale,
+      y: (clientY - view.oy) / view.scale
+    };
+  }
+
+  // Stars for parallax background
+  const bgStars = Array.from({ length: 90 }, () => ({
+    x: Math.random() * 1,
+    y: Math.random() * 1,
+    r: 0.6 + Math.random() * 1.4,
+    a: 0.18 + Math.random() * 0.55,
+    s: 0.4 + Math.random() * 1.2
+  }));
+
+  const state = {
+    screen: 'home', // home | play | slowmo | complete | watch
+    levelNum: 1,
+    level: null,
+    time: 0,
+    driftTime: 0,
+    launches: 0,
+    showHint: false,
+    collected: [],
+    craft: { x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2, active: false },
+    trail: [],
+    recordedRun: [],
+    physAccum: 0,
+    stepCount: 0,
+    watchIdx: 0,
+    watchAccum: 0,
+    drag: { active: false, sx: 0, sy: 0, cx: 0, cy: 0, vx: 0, vy: 0 },
+    particles: [],
+    shockwaves: [],
+    slowmoTimer: 0,
+    completeDelay: 0,
+    earnedStars: 0,
+    homeAngle: 0,
+    shake: 0
+  };
+
+  function spawnBurst(x, y, color, count = 18, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const sp = speed * (0.4 + Math.random() * 0.8);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        life: 0.55 + Math.random() * 0.45,
+        maxLife: 1.0,
+        r: 1.6 + Math.random() * 2.4,
+        color
+      });
+    }
+  }
+
+  function spawnShockwave(x, y, color, maxR = 140) {
+    state.shockwaves.push({ x, y, r: 8, maxR, color, life: 0.75, maxLife: 0.75 });
+  }
+
+  function drawBackground(t) {
+    const grad = ctx.createRadialGradient(
+      view.w * 0.5, view.h * 0.35, 20,
+      view.w * 0.5, view.h * 0.5, Math.max(view.w, view.h) * 0.85
+    );
+    grad.addColorStop(0, '#0b1429');
+    grad.addColorStop(0.55, '#060913');
+    grad.addColorStop(1, '#04060d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    for (let i = 0; i < bgStars.length; i++) {
+      const st = bgStars[i];
+      const twinkle = 0.7 + 0.3 * Math.sin(t * st.s + i);
+      ctx.globalAlpha = st.a * twinkle;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(st.x * view.w, st.y * view.h, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBeacon(b, t) {
+    const isRepel = b.type === 'repel';
+    const col = isRepel ? '251, 191, 36' : '56, 189, 248';
+    const pulse = 1 + 0.08 * Math.sin(t * 2.6 + b.x * 0.05);
+
+    // Outer gravity aura
+    const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.4, b.x, b.y, b.r * 4.2 * pulse);
+    aura.addColorStop(0, `rgba(${col}, 0.32)`);
+    aura.addColorStop(0.4, `rgba(${col}, 0.10)`);
+    aura.addColorStop(1, `rgba(${col}, 0)`);
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * 4.2 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle pulsing orbital ring
+    const ringR = b.r + 18 + ((t * 16 + b.y) % 28);
+    const ringAlpha = Math.max(0, 1 - (ringR - b.r - 18) / 28) * 0.32;
+    ctx.strokeStyle = `rgba(${col}, ${ringAlpha})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Core
+    ctx.fillStyle = isRepel ? '#451a03' : '#082f49';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(${col}, 0.9)`;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Inner bright core
+    ctx.fillStyle = `rgba(${col}, 0.95)`;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawCraft(x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // Glow
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 20);
+    g.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+    g.addColorStop(0.5, 'rgba(56, 189, 248, 0.35)');
+    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek vector chevron
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-8, -6.5);
+    ctx.lineTo(-4.5, 0);
+    ctx.lineTo(-8, 6.5);
+    ctx.closePath();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTrail(pts, color = '56, 189, 248') {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i < pts.length; i++) {
+      const a = i / pts.length;
+      ctx.strokeStyle = `rgba(${color}, ${a * 0.72})`;
+      ctx.lineWidth = 1.2 + a * 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground(state.time);
+
+    ctx.save();
+    const sx = state.shake ? (Math.random() - 0.5) * state.shake : 0;
+    const sy = state.shake ? (Math.random() - 0.5) * state.shake : 0;
+    ctx.translate(view.ox + sx, view.oy + sy);
+    ctx.scale(view.scale, view.scale);
+
+    // Home ambient orbit scene
+    if (state.screen === 'home') {
+      const hb = { x: WORLD_W * 0.5, y: WORLD_H * 0.48, r: 26, type: 'attract' };
+      drawBeacon(hb, state.time);
+      const orbitPts = [];
+      for (let i = 28; i >= 0; i--) {
+        const a = state.homeAngle - i * 0.085;
+        orbitPts.push({
+          x: hb.x + Math.cos(a) * 112,
+          y: hb.y + Math.sin(a) * 76
+        });
+      }
+      drawTrail(orbitPts, '56, 189, 248');
+      const head = orbitPts[orbitPts.length - 1];
+      const prev = orbitPts[orbitPts.length - 2];
+      drawCraft(head.x, head.y, Math.atan2(head.y - prev.y, head.x - prev.x));
+      ctx.restore();
+      return;
+    }
+
+    const lvl = state.level;
+    if (!lvl) { ctx.restore(); return; }
+
+    // Subtle start ring
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.arc(lvl.start.x, lvl.start.y, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Hint trajectory arc
+    if (state.showHint && !state.craft.active && state.screen === 'play') {
+      const hvx = lvl.hint.dx * Physics.LAUNCH_MULT;
+      const hvy = lvl.hint.dy * Physics.LAUNCH_MULT;
+      const pts = Physics.predict(lvl.start, hvx, hvy, lvl.beacons, 1.45);
+      for (let i = 0; i < pts.length; i++) {
+        ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0.08, 0.55 - i * 0.015)})`;
+        ctx.beginPath();
+        ctx.arc(pts[i].x, pts[i].y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Goal landing beacon ring
+    const gp = 1 + 0.06 * Math.sin(state.time * 3);
+    const goalGlow = ctx.createRadialGradient(lvl.goal.x, lvl.goal.y, 2, lvl.goal.x, lvl.goal.y, lvl.goal.r * 2.2 * gp);
+    goalGlow.addColorStop(0, 'rgba(52, 211, 153, 0.38)');
+    goalGlow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+    ctx.fillStyle = goalGlow;
+    ctx.beginPath();
+    ctx.arc(lvl.goal.x, lvl.goal.y, lvl.goal.r * 2.2 * gp, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(lvl.goal.x, lvl.goal.y, lvl.goal.r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(lvl.goal.x, lvl.goal.y, lvl.goal.r * 0.58 * gp, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Moving orbital gates
+    for (let i = 0; i < lvl.gates.length; i++) {
+      const g = lvl.gates[i];
+      const gx = Physics.gateX(g, state.time);
+      ctx.save();
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#fb7185';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(gx, g.y);
+      ctx.lineTo(gx + g.w, g.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Gravity beacons
+    for (let i = 0; i < lvl.beacons.length; i++) {
+      drawBeacon(lvl.beacons[i], state.time);
+    }
+
+    // Starlight shards
+    for (let i = 0; i < lvl.shards.length; i++) {
+      if (state.collected[i]) continue;
+      const sh = lvl.shards[i];
+      const bob = Math.sin(state.time * 3.2 + i) * 3;
+      ctx.save();
+      ctx.translate(sh.x, sh.y + bob);
+      ctx.rotate(state.time * 1.1 + i);
+      ctx.fillStyle = '#fbbf24';
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(6.5, 0);
+      ctx.lineTo(0, 9);
+      ctx.lineTo(-6.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Aiming predictive trajectory
+    if (state.drag.active && state.screen === 'play' && !state.craft.active) {
+      const pts = Physics.predict(lvl.start, state.drag.vx, state.drag.vy, lvl.beacons, 1.25);
+      for (let i = 0; i < pts.length; i++) {
+        const a = Math.max(0.08, 0.85 - i / pts.length);
+        ctx.fillStyle = `rgba(224, 242, 254, ${a})`;
+        ctx.beginPath();
+        ctx.arc(pts[i].x, pts[i].y, 2.2 + a * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle slingshot tether line
+      const pullX = lvl.start.x - state.drag.vx / Physics.LAUNCH_MULT;
+      const pullY = lvl.start.y - state.drag.vy / Physics.LAUNCH_MULT;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lvl.start.x, lvl.start.y);
+      ctx.lineTo(pullX, pullY);
+      ctx.stroke();
+    }
+
+    // Trail & Craft
+    drawTrail(state.trail, state.screen === 'slowmo' || state.screen === 'complete' ? '52, 211, 153' : '56, 189, 248');
+    drawCraft(state.craft.x, state.craft.y, state.craft.angle);
+
+    // Shockwaves
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      const p = 1 - sw.life / sw.maxLife;
+      ctx.strokeStyle = sw.color.replace('ALPHA', (1 - p).toFixed(2));
+      ctx.lineWidth = 3 * (1 - p) + 1;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r + p * sw.maxR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Particles
+    for (let i = 0; i < state.particles.length; i++) {
+      const pt = state.particles[i];
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     6. UI & ENGINE
+  ========================================================= */
+  const els = {
+    hud: document.getElementById('hud'),
+    hudHintBar: document.getElementById('hudHintBar'),
+    homeOverlay: document.getElementById('homeOverlay'),
+    levelBadge: document.getElementById('levelBadge'),
+    shardBadge: document.getElementById('shardBadge'),
+    playBtn: document.getElementById('playBtn'),
+    levelsBtn: document.getElementById('levelsBtn'),
+    hintBtn: document.getElementById('hintBtn'),
+    restartBtn: document.getElementById('restartBtn'),
+    homeBtn: document.getElementById('homeBtn'),
+    muteBtnHome: document.getElementById('muteBtnHome'),
+    muteBtnHud: document.getElementById('muteBtnHud'),
+    moreGamesBtn: document.getElementById('moreGamesBtn'),
+    levelsModal: document.getElementById('levelsModal'),
+    closeLevelsBtn: document.getElementById('closeLevelsBtn'),
+    chapterTabs: document.getElementById('chapterTabs'),
+    levelGrid: document.getElementById('levelGrid'),
+    totalStarsSub: document.getElementById('totalStarsSub'),
+    completeModal: document.getElementById('completeModal'),
+    completeTitle: document.getElementById('completeTitle'),
+    completeSub: document.getElementById('completeSub'),
+    completeStars: document.getElementById('completeStars'),
+    statShards: document.getElementById('statShards'),
+    statTime: document.getElementById('statTime'),
+    statPar: document.getElementById('statPar'),
+    nextLevelBtn: document.getElementById('nextLevelBtn'),
+    watchRunBtn: document.getElementById('watchRunBtn'),
+    replayLevelBtn: document.getElementById('replayLevelBtn'),
+    openLevelsFromWinBtn: document.getElementById('openLevelsFromWinBtn'),
+    skipWatchBtn: document.getElementById('skipWatchBtn'),
+    moreGamesModal: document.getElementById('moreGamesModal'),
+    closeMoreGamesBtn: document.getElementById('closeMoreGamesBtn')
+  };
+
+  let activeChapter = 0;
+
+  function updateMuteIcons() {
+    const muted = Storage.isMuted();
+    const svg = muted
+      ? '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
+    els.muteBtnHome.innerHTML = svg;
+    els.muteBtnHud.innerHTML = svg;
+  }
+
+  function updateHomeButtons() {
+    const next = Storage.getNextLevel();
+    const total = Storage.getTotalStars();
+    els.playBtn.textContent = next === 1 && total === 0 ? 'Play Level 1' : `Continue Level ${next}`;
+    els.levelsBtn.textContent = `Levels · ${total} / 150 ★`;
+  }
+
+  function updateHud() {
+    if (!state.level) return;
+    els.levelBadge.textContent = `${state.levelNum} · ${state.level.name}`;
+    const c = state.collected.filter(Boolean).length;
+    els.shardBadge.textContent = `${c}/${state.level.shards.length}`;
+    els.hintBtn.classList.toggle('active', state.showHint);
+  }
+
+  function resetCraft() {
+    els.skipWatchBtn.classList.remove('visible');
+    els.hudHintBar.classList.remove('hidden');
+    const s = state.level.start;
+    state.craft = { x: s.x, y: s.y, vx: 0, vy: 0, angle: -Math.PI / 2, active: false };
+    state.trail = [];
+    state.recordedRun = [];
+    state.collected = state.level.shards.map(() => false);
+    state.driftTime = 0;
+    state.drag.active = false;
+    state.screen = 'play';
+    updateHud();
+  }
+
+  function loadLevel(num) {
+    state.levelNum = num;
+    state.level = Levels.get(num);
+    state.launches = 0;
+    state.showHint = false;
+    state.particles = [];
+    state.shockwaves = [];
+    els.homeOverlay.classList.add('hidden');
+    els.levelsModal.classList.remove('open');
+    els.completeModal.classList.remove('open');
+    els.skipWatchBtn.classList.remove('visible');
+    els.hud.classList.remove('hidden');
+    els.hudHintBar.classList.remove('hidden');
+    resetCraft();
+  }
+
+  function goHome() {
+    state.screen = 'home';
+    els.hud.classList.add('hidden');
+    els.hudHintBar.classList.add('hidden');
+    els.completeModal.classList.remove('open');
+    els.levelsModal.classList.remove('open');
+    els.skipWatchBtn.classList.remove('visible');
+    els.homeOverlay.classList.remove('hidden');
+    updateHomeButtons();
+  }
+
+  function renderLevelsModal() {
+    els.totalStarsSub.textContent = `${Storage.getTotalStars()} / 150 Stars`;
+    els.chapterTabs.innerHTML = '';
+    for (let ch = 0; ch < 5; ch++) {
+      const btn = document.createElement('button');
+      btn.className = 'chapter-tab' + (ch === activeChapter ? ' active' : '');
+      btn.textContent = `Ch ${ch + 1} · ${Levels.getChapterName(ch)}`;
+      btn.addEventListener('click', () => { activeChapter = ch; renderLevelsModal(); });
+      els.chapterTabs.appendChild(btn);
+    }
+
+    els.levelGrid.innerHTML = '';
+    const unlocked = Storage.getUnlocked();
+    const start = activeChapter * 10 + 1;
+    for (let i = start; i < start + 10; i++) {
+      const tile = document.createElement('button');
+      const isLocked = i > unlocked;
+      const st = Storage.getStars(i);
+      tile.className = 'lvl-tile' + (isLocked ? ' locked' : '') + (i === unlocked ? ' current' : '');
+      tile.innerHTML = `<div class="lvl-num">${i}</div><div class="lvl-stars">${[1, 2, 3].map(n => `<span class="${n <= st ? 'on' : ''}">★</span>`).join('')}</div>`;
+      if (!isLocked) {
+        tile.addEventListener('click', () => loadLevel(i));
+      }
+      els.levelGrid.appendChild(tile);
+    }
+  }
+
+  function showCompleteModal() {
+    state.screen = 'complete';
+    els.completeTitle.textContent = `Level ${state.levelNum} Complete`;
+    els.completeSub.textContent = state.level.name;
+    const starEls = els.completeStars.querySelectorAll('.star-icon');
+    starEls.forEach((el, idx) => el.classList.toggle('earned', idx < state.earnedStars));
+    const got = state.collected.filter(Boolean).length;
+    els.statShards.textContent = `${got}/${state.level.shards.length}`;
+    els.statTime.textContent = `${state.driftTime.toFixed(1)}s`;
+    els.statPar.textContent = `${state.launches}`;
+    els.nextLevelBtn.textContent = state.levelNum < 50 ? 'Next Level' : 'Back to Level 1';
+    els.completeModal.classList.add('open');
+  }
+
+  function triggerWin() {
+    const got = state.collected.filter(Boolean).length;
+    const allShards = got === state.level.shards.length;
+    let stars = 1;
+    if (allShards) stars = 2;
+    if (allShards && state.launches <= 1 && state.driftTime <= state.level.parTime + 1.2) stars = 3;
+    state.earnedStars = stars;
+    Storage.recordWin(state.levelNum, stars);
+
+    SoundEngine.playDock();
+    spawnBurst(state.craft.x, state.craft.y, '#34d399', 26, 175);
+    spawnShockwave(state.craft.x, state.craft.y, 'rgba(56, 189, 248, ALPHA)', 165);
+    spawnShockwave(state.craft.x, state.craft.y, 'rgba(251, 191, 36, ALPHA)', 110);
+    state.craft.active = false;
+    state.screen = 'slowmo';
+    state.slowmoTimer = 0.4;
+    state.completeDelay = 1.45;
+  }
+
+  function triggerFail() {
+    SoundEngine.playFail();
+    state.shake = 7;
+    spawnBurst(state.craft.x, state.craft.y, '#fb7185', 16, 120);
+    resetCraft();
+  }
+
+  function startWatchRun() {
+    if (state.recordedRun.length < 2) return;
+    els.completeModal.classList.remove('open');
+    els.skipWatchBtn.classList.add('visible');
+    state.screen = 'watch';
+    state.watchIdx = 0;
+    state.watchAccum = 0;
+    state.trail = [];
+  }
+
+  // Pointer Controls (Drag anywhere to slingshot)
+  function onDown(e) {
+    if (state.screen !== 'play' || state.craft.active) return;
+    SoundEngine.ensure();
+    const p = toWorld(e.clientX, e.clientY);
+    state.drag.active = true;
+    state.drag.sx = p.x;
+    state.drag.sy = p.y;
+    state.drag.cx = p.x;
+    state.drag.cy = p.y;
+    state.drag.vx = 0;
+    state.drag.vy = 0;
+  }
+
+  function onMove(e) {
+    if (!state.drag.active) return;
+    const p = toWorld(e.clientX, e.clientY);
+    let dx = state.drag.sx - p.x;
+    let dy = state.drag.sy - p.y;
+    const mag = Math.hypot(dx, dy);
+    if (mag > Physics.MAX_PULL) {
+      dx = (dx / mag) * Physics.MAX_PULL;
+      dy = (dy / mag) * Physics.MAX_PULL;
+    }
+    state.drag.vx = dx * Physics.LAUNCH_MULT;
+    state.drag.vy = dy * Physics.LAUNCH_MULT;
+    if (mag > 8) {
+      state.craft.angle = Math.atan2(dy, dx);
+    }
+  }
+
+  function onUp() {
+    if (!state.drag.active) return;
+    state.drag.active = false;
+    const speed = Math.hypot(state.drag.vx, state.drag.vy);
+    if (speed < 45) return;
+    state.craft.vx = state.drag.vx;
+    state.craft.vy = state.drag.vy;
+    state.craft.active = true;
+    state.launches += 1;
+    state.physAccum = 0;
+    state.stepCount = 0;
+    state.trail = [{ x: state.craft.x, y: state.craft.y }];
+    state.recordedRun = [{ x: state.craft.x, y: state.craft.y, a: state.craft.angle }];
+    els.hudHintBar.classList.add('hidden');
+    SoundEngine.playLaunch(Math.min(1, speed / (Physics.MAX_PULL * Physics.LAUNCH_MULT)));
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+
+  // Buttons & Keyboard
+  function toggleMute() {
+    Storage.setMuted(!Storage.isMuted());
+    updateMuteIcons();
+  }
+
+  els.muteBtnHome.addEventListener('click', toggleMute);
+  els.muteBtnHud.addEventListener('click', toggleMute);
+  els.playBtn.addEventListener('click', () => { SoundEngine.ensure(); loadLevel(Storage.getNextLevel()); });
+  els.levelsBtn.addEventListener('click', () => {
+    activeChapter = Math.floor((Storage.getUnlocked() - 1) / 10);
+    renderLevelsModal();
+    els.levelsModal.classList.add('open');
+  });
+  els.closeLevelsBtn.addEventListener('click', () => els.levelsModal.classList.remove('open'));
+  els.moreGamesBtn.addEventListener('click', () => els.moreGamesModal.classList.add('open'));
+  els.closeMoreGamesBtn.addEventListener('click', () => els.moreGamesModal.classList.remove('open'));
+  els.homeBtn.addEventListener('click', goHome);
+  els.restartBtn.addEventListener('click', () => { if (state.level) resetCraft(); });
+  els.hintBtn.addEventListener('click', () => { state.showHint = !state.showHint; updateHud(); });
+  els.nextLevelBtn.addEventListener('click', () => loadLevel(state.levelNum < 50 ? state.levelNum + 1 : 1));
+  els.replayLevelBtn.addEventListener('click', () => loadLevel(state.levelNum));
+  els.watchRunBtn.addEventListener('click', startWatchRun);
+  els.skipWatchBtn.addEventListener('click', () => {
+    els.skipWatchBtn.classList.remove('visible');
+    showCompleteModal();
+  });
+  els.openLevelsFromWinBtn.addEventListener('click', () => {
+    els.completeModal.classList.remove('open');
+    activeChapter = Math.floor((state.levelNum - 1) / 10);
+    renderLevelsModal();
+    els.levelsModal.classList.add('open');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'm') toggleMute();
+    if (k === 'r' && state.screen === 'play' && state.level) resetCraft();
+    if (k === 'h' && state.screen === 'play' && state.level) { state.showHint = !state.showHint; updateHud(); }
+  });
+
+  // Main Animation Loop
+  let lastT = performance.now();
+  function loop(now) {
+    const rawDt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    const timeScale = state.screen === 'slowmo' && state.slowmoTimer > 0 ? 0.35 : 1;
+    const dt = rawDt * timeScale;
+    state.time += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 24);
+
+    if (state.screen === 'home') {
+      state.homeAngle += rawDt * 0.72;
+    }
+
+    // Update particles & shockwaves
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      state.shockwaves[i].life -= dt;
+      if (state.shockwaves[i].life <= 0) state.shockwaves.splice(i, 1);
+    }
+
+    // Active flight physics
+    if (state.screen === 'play' && state.craft.active && state.level) {
+      const subDt = Physics.STEP;
+      state.physAccum += dt;
+      let hitFail = false;
+      let hitWin = false;
+      let nearAny = false;
+
+      while (state.physAccum >= subDt && !hitFail) {
+        state.physAccum -= subDt;
+        state.driftTime += subDt;
+        const res = Physics.stepBody(
+          state.craft.x, state.craft.y,
+          state.craft.vx, state.craft.vy,
+          state.level.beacons, subDt
+        );
+        state.craft.x = res.x;
+        state.craft.y = res.y;
+        state.craft.vx = res.vx;
+        state.craft.vy = res.vy;
+        state.craft.angle = Math.atan2(res.vy, res.vx);
+        if (res.nearBeacon) nearAny = true;
+        if (++state.stepCount % 4 === 0) {
+          state.trail.push({ x: res.x, y: res.y });
+          if (state.trail.length > 75) state.trail.shift();
+          state.recordedRun.push({ x: res.x, y: res.y, a: state.craft.angle });
+        }
+
+        // Beacon collision
+        for (let b = 0; b < state.level.beacons.length; b++) {
+          const bc = state.level.beacons[b];
+          if (Math.hypot(state.craft.x - bc.x, state.craft.y - bc.y) <= bc.r + 5) {
+            hitFail = true;
+          }
+        }
+
+        // Gate collision
+        for (let g = 0; g < state.level.gates.length; g++) {
+          const gt = state.level.gates[g];
+          const gx = Physics.gateX(gt, state.time);
+          if (Math.abs(state.craft.y - gt.y) < 7 && state.craft.x >= gx && state.craft.x <= gx + gt.w) {
+            hitFail = true;
+          }
+        }
+
+        // Shard pickup
+        for (let sh = 0; sh < state.level.shards.length; sh++) {
+          if (!state.collected[sh]) {
+            const shard = state.level.shards[sh];
+            if (Math.hypot(state.craft.x - shard.x, state.craft.y - shard.y) < 21) {
+              state.collected[sh] = true;
+              const idx = state.collected.filter(Boolean).length - 1;
+              SoundEngine.playShard(idx);
+              spawnBurst(shard.x, shard.y, '#fbbf24', 14, 120);
+              updateHud();
+            }
+          }
+        }
+
+        // Goal docking
+        if (Math.hypot(state.craft.x - state.level.goal.x, state.craft.y - state.level.goal.y) < state.level.goal.r) {
+          hitWin = true;
+          break;
+        }
+      }
+
+      if (nearAny) SoundEngine.playGravityHum();
+
+      if (hitWin) {
+        triggerWin();
+      } else if (hitFail || state.craft.x < -55 || state.craft.x > WORLD_W + 55 || state.craft.y < -55 || state.craft.y > WORLD_H + 55) {
+        triggerFail();
+      }
+    } else if (state.screen === 'slowmo') {
+      if (state.slowmoTimer > 0) state.slowmoTimer -= rawDt;
+      state.completeDelay -= rawDt;
+      if (state.completeDelay <= 0) showCompleteModal();
+    } else if (state.screen === 'watch') {
+      state.watchAccum += rawDt * 1.75 * 60;
+      const targetIdx = Math.floor(state.watchAccum);
+      if (targetIdx < state.recordedRun.length) {
+        for (let i = state.watchIdx + (state.watchIdx ? 1 : 0); i <= targetIdx; i++) {
+          const pt = state.recordedRun[i];
+          state.craft.x = pt.x;
+          state.craft.y = pt.y;
+          state.craft.angle = pt.a;
+          state.trail.push({ x: pt.x, y: pt.y });
+        }
+        state.watchIdx = targetIdx;
+      } else {
+        els.skipWatchBtn.classList.remove('visible');
+        showCompleteModal();
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  updateMuteIcons();
+  updateHomeButtons();
+  requestAnimationFrame(loop);
+});
+</script>
+<!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
+<script data-goatcounter="https://funonlinegamez.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true}' async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var sent = false;
+  function play() {
+    if (sent || !window.goatcounter || !window.goatcounter.count) return;
+    sent = true;
+    window.goatcounter.count({ path: "play-beacon-drift", title: "Beacon Drift play", event: true });
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, play, { capture: true, passive: true }); });
+})();
+</script>
+</body>
+</html>
