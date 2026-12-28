@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Split &amp; Slice</title>
+<meta name="claude:search" content="Split &amp; Slice, a geometry puzzle arcade game. Drag a line across glowing shapes to cut them into target percentages or piece counts, dodging red hazards and steel, across 100 levels in 10 chapters with a title screen, stars, three-step hints, combos and a cosmetic shop bought with earned shards. Dark slate canvas with bright polygons. Also: slicing game, cutting puzzle, area splitting game.">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #18233a;
+    --line: #2c3b57;
+    --text: #f1f5f9;
+    --dim: #9fb0c8;
+    --accent: #ffc53d;
+    --accent-ink: #2a1c00;
+    --bad: #ff6b6b;
+    --font: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: var(--font); overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled, button.spent { opacity: .35; }
+  button:disabled { cursor: default; }
+
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; pointer-events: none;
+    padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
+    max-width: 760px; margin: 0 auto;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #hud button { pointer-events: auto; }
+  #btnLevels { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; text-align: left; border-radius: 12px; }
+  #lvNum {
+    flex: none; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 19px;
+  }
+  #lvName { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tools { display: flex; gap: 6px; flex: none; }
+  .icon {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--panel); border: 1px solid var(--line); position: relative; transition: transform .12s, background .15s;
+  }
+  .icon:hover:not(:disabled) { background: #22304d; }
+  .icon:active:not(:disabled) { transform: scale(.93); }
+  .icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .badge {
+    position: absolute; right: -4px; top: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+    background: #cbd5e1; color: #0f172a; font-size: 11px; font-weight: 800; line-height: 18px;
+  }
+  .shard { width: 17px; height: 17px; fill: #38bdf8; stroke: #dff5ff; stroke-width: 1.4; stroke-linejoin: round; }
+  .shard path + path { fill: none; }
+  #btnHint.busy svg { animation: think .7s ease-in-out infinite alternate; }
+  @keyframes think { to { opacity: .3; } }
+  [aria-pressed="false"] .on, [aria-pressed="true"] .off { display: none; }
+  .stats { margin-top: 10px; display: flex; gap: 18px; align-items: flex-start; }
+  .stat { min-width: 0; }
+  .stat:first-child { flex: 1; }
+  .stat span { display: block; font-size: 12px; color: var(--dim); margin-bottom: 2px; white-space: nowrap; }
+  .stat b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat small { font-size: 13px; color: var(--dim); font-weight: 600; white-space: nowrap; }
+  #pips { display: flex; gap: 5px; height: 23px; align-items: center; }
+  #pips i { width: 7px; height: 18px; border-radius: 4px; background: var(--accent); transform: skewX(-14deg); transition: background .2s; }
+  #pips i.used { background: #33435f; }
+
+  #hint {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(92vw, 520px); text-align: center; pointer-events: none; color: var(--dim); font-size: 15px; line-height: 1.4;
+    text-wrap: balance;
+  }
+  #hint.alert { color: #ffd2a8; }
+
+  /* ---------- Home ---------- */
+  .lead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  #btnHome { flex: none; width: 38px; background: none; border-color: transparent; color: var(--dim); }
+  #hud, #hint { transition: opacity .25s, visibility .25s; }
+  body.home #hud, body.home #hint { opacity: 0; visibility: hidden; }
+  #home {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(26px, 8vh, 68px); overflow: auto;
+    padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+    opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s;
+  }
+  body.home #home { opacity: 1; visibility: visible; }
+  .logo { position: relative; font-size: clamp(60px, min(21vw, 21vh), 132px); font-weight: 900; line-height: .95; letter-spacing: -.035em; text-align: center; white-space: nowrap; }
+  .logo .half { display: block; }
+  .logo .half span { display: block; }
+  /* Both halves share one diagonal, from (80%, -12%) down to (20%, 112%). */
+  .logo .top { clip-path: polygon(-20% -30%, 88.7% -30%, 11.3% 130%, -20% 130%); transform: translate(-.055em, -.045em); }
+  .logo .low { position: absolute; inset: 0; color: var(--accent); clip-path: polygon(88.7% -30%, 120% -30%, 120% 130%, 11.3% 130%); transform: translate(.055em, .045em); }
+  .logo svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .logo line { stroke: #ffe9b0; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .logo .halo { stroke: var(--bg); stroke-width: 15; opacity: .5; }
+  .logo .halo.wide { stroke-width: 23; opacity: .3; }
+  .logo .glow { stroke-width: 11; opacity: .2; }
+  .logo .edge { stroke-width: 2.5; }
+  body.home .logo .half { animation: part .45s .42s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+  body.home .logo svg { animation: cut .3s .16s ease-in backwards; }
+  @keyframes part { from { transform: none; } }
+  @keyframes cut { from { clip-path: inset(-30% -10% 130% -10%); } to { clip-path: inset(-30% -10% -30% -10%); } }
+  .menu { position: relative; width: min(100%, 300px); display: grid; gap: 12px; text-align: center; }
+  .menu .btn { min-height: 54px; font-size: 18px; }
+  .menu .btn.main { min-height: 68px; font-size: 23px; font-weight: 800; line-height: 1.15; }
+  .menu .btn small { display: block; font-size: 14px; font-weight: 600; }
+  .menu .btn small:empty { display: none; }
+  #homeStars { color: var(--dim); font-size: 15px; min-height: 1.4em; }
+
+  #homeShop {
+    position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); min-height: 44px; padding: 0 12px;
+    display: flex; align-items: center; gap: 7px; border-radius: 22px; font-size: 15px; color: var(--dim); transition: color .15s;
+  }
+  #homeShop b { color: var(--text); font-variant-numeric: tabular-nums; }
+  #homeShop:hover { color: var(--text); }
+
+  /* ---------- Hint tray ---------- */
+  #tips { place-items: end center; background: none; pointer-events: none; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  body:has(#tips.open) #hint { opacity: 0; }
+  #tips .card { width: min(100%, 440px); padding: 12px 14px 14px; border-radius: 20px; }
+  #tips.open .card { pointer-events: auto; }
+  #tips h2 { font-size: 17px; }
+  #tipShop { min-height: 40px; padding: 0 8px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+  .choices button { padding: 11px 4px 10px; border-radius: 14px; background: #26354f; transition: transform .12s, filter .15s; }
+  .choices button:hover:not(:disabled) { filter: brightness(1.12); }
+  .choices button:active:not(:disabled) { transform: scale(.97); }
+  .choices b, .choices span, .choices em { display: block; }
+  .choices b { font-size: 15px; }
+  .choices span { font-size: 13px; color: var(--dim); margin: 2px 0 7px; }
+  .choices em { font-style: normal; font-size: 14px; font-weight: 800; color: var(--accent); }
+
+  /* ---------- Shop: Nocturne look, fully opaque ---------- */
+  #shop {
+    place-items: start center; overflow: auto; padding: 0 16px;
+    background: radial-gradient(circle at 15% 8%, rgba(56, 189, 248, .1), transparent 42%), radial-gradient(circle at 85% 90%, rgba(232, 121, 249, .09), transparent 42%),
+      linear-gradient(rgba(148, 163, 184, .05) 1px, transparent 1px) center / 56px 56px, linear-gradient(90deg, rgba(148, 163, 184, .05) 1px, transparent 1px) center / 56px 56px, #0b0d14;
+  }
+  #shop .card { width: min(100%, 620px); max-height: none; overflow: visible; padding: 0 0 calc(28px + env(safe-area-inset-bottom)); background: none; border: 0; text-align: left; }
+  #shop .row { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: #0b0d14; box-shadow: 0 0 0 100vmax #0b0d14; clip-path: inset(0 -100vmax); }
+  #shop p { font-size: 14px; margin-top: 4px; }
+  #shop h3 { font-size: 17px; margin: 22px 0 10px; }
+  .purse { display: flex; gap: 14px; margin-left: auto; margin-right: 6px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .purse span { display: flex; align-items: center; gap: 5px; }
+  .purse span + span svg { width: 17px; height: 17px; fill: none; stroke: #fde68a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 600px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .item { padding: 10px; border-radius: 18px; background: #111521; border: 1px solid rgba(148, 163, 184, .16); display: flex; flex-direction: column; gap: 9px; }
+  .item.on { border-color: rgba(56, 189, 248, .65); box-shadow: 0 0 18px rgba(56, 189, 248, .16); }
+  .item > svg { width: 100%; height: 66px; border-radius: 11px; background: #0b0d14; }
+  .item > b { font-size: 15px; }
+  .item button {
+    min-height: 44px; border-radius: 22px; font-size: 15px; font-weight: 700; border: 1px solid rgba(148, 163, 184, .25); background: #1a2132;
+    display: flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, transform .12s;
+  }
+  .item button:hover:not(:disabled) { background: #26304a; }
+  .item button:active:not(:disabled) { transform: scale(.97); }
+  .item button:disabled { opacity: .5; }
+  .item.on button { opacity: 1; color: #bae6fd; background: rgba(56, 189, 248, .14); border-color: transparent; }
+
+  /* Corner and footer extras sit outside the centred column, so the layout never shifts. */
+  #homeMute { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); background: none; border-color: transparent; color: var(--dim); }
+  #homeMore {
+    position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--dim); transition: color .15s;
+  }
+  #homeMore:hover, #homeMute:hover { color: var(--text); }
+  @media (max-height: 340px) { #homeMore { position: static; transform: none; } }
+
+  /* ---------- Overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
+    background: rgba(8, 13, 26, .72); opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s;
+  }
+  .overlay.open { opacity: 1; visibility: visible; }
+  .card {
+    width: min(100%, 400px); max-height: 100%; overflow: auto; padding: 24px; border-radius: 22px;
+    background: var(--panel); border: 1px solid var(--line); text-align: center;
+    transform: translateY(18px) scale(.97); transition: transform .28s cubic-bezier(.2, 1.3, .4, 1);
+  }
+  .overlay.open .card { transform: none; }
+  .card h2 { font-size: 27px; line-height: 1.15; font-weight: 800; text-wrap: balance; }
+  .card p { color: var(--dim); margin-top: 8px; line-height: 1.4; }
+
+  #failed { place-items: end center; background: none; pointer-events: none; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  #failed.open .card { pointer-events: auto; }
+  #failed .card { padding: 16px 18px; border-color: #6b3546; }
+  #failed h2 { font-size: 20px; }
+  #failed p { margin-top: 3px; font-size: 15px; }
+
+  #doneHome { flex: none; width: 52px; padding: 0; display: grid; place-items: center; }
+  #doneHome svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  #failed .actions { margin-top: 12px; }
+  .btn { flex: 1; min-height: 48px; padding: 0 14px; border-radius: 14px; font-weight: 700; background: #26354f; white-space: nowrap; transition: transform .12s, filter .15s; }
+  .btn:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn.main { background: var(--accent); color: var(--accent-ink); }
+
+  .stars { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; }
+  .stars svg { width: 46px; height: 46px; fill: #2b3a56; }
+  .stars svg.on { fill: var(--accent); }
+  .open .stars svg.on { animation: pop .42s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .stars svg:nth-child(2) { animation-delay: .12s !important; }
+  .stars svg:nth-child(3) { animation-delay: .24s !important; }
+  @keyframes pop { from { transform: scale(0) rotate(-40deg); } }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .chips:not(:has(> :not([hidden]))) { display: none; }
+  #doneGain { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 18px; background: #12304a; color: #bfe9ff; font-weight: 800; }
+  #doneGain[hidden] { display: none; }
+  #doneCombo { padding: 6px 16px; border-radius: 18px; background: #3a2d12; color: var(--accent); font-weight: 800; }
+  #doneCombo small { margin-left: 6px; font-size: 13px; font-weight: 600; color: #d9c391; }
+  #doneCombo[hidden] { display: none; }
+  .open #doneCombo { animation: thump .45s .4s cubic-bezier(.2, 1.9, .4, 1) backwards; }
+  @keyframes thump { from { transform: scale(.3); opacity: 0; } }
+  .totals { display: flex; margin-top: 16px; }
+  .totals div { flex: 1; }
+  .totals div + div { border-left: 1px solid var(--line); }
+  .totals span { display: block; font-size: 13px; color: var(--dim); }
+  .totals b { font-size: 21px; font-variant-numeric: tabular-nums; }
+
+  #more .card { text-align: left; padding: 18px; }
+  #more .row { margin-bottom: 8px; }
+  #more .row h2 { font-size: 23px; }
+  #gameList { list-style: none; padding: 0; }
+  #gameList li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+  #gameList li + li { border-top: 1px solid var(--line); }
+  #gameList svg { flex: none; width: 56px; height: 56px; border-radius: 14px; }
+  #gameList div { flex: 1; min-width: 0; }
+  #gameList b { font-size: 17px; }
+  #gameList p { margin-top: 1px; font-size: 14px; }
+  #gameList em, #gameList a { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: var(--dim); }
+  #gameList a { padding: 13px 16px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 14px; text-decoration: none; }
+  #more .all { margin: 4px 0 -8px; text-align: center; }
+  #more .all a { display: inline-block; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--dim); text-decoration: none; transition: color .15s; }
+  #more .all a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  #more .all a:focus-visible { outline: 3px solid var(--accent); }
+  #levels .card { width: min(100%, 560px); text-align: left; padding: 18px; }
+  #levels .row { margin-bottom: 14px; }
+  #levels .row h2 { font-size: 23px; }
+  #levels .row p { margin-top: 2px; font-size: 14px; }
+  #pills { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 3px 18px 10px; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
+  #pills::-webkit-scrollbar { display: none; }
+  .pill { flex: none; min-width: 70px; min-height: 48px; padding: 5px 12px; border-radius: 24px; background: #111b30; border: 2px solid var(--line); scroll-snap-align: center; transition: border-color .15s, background .15s; }
+  .pill b { display: block; font-size: 15px; line-height: 1.2; }
+  .pill small { display: block; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pill.shut { opacity: .55; }
+  .pill.full small { color: var(--accent); }
+  .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); opacity: 1; }
+  .pill[aria-pressed="true"] small { color: inherit; }
+  #levels #chapterHead { margin: 6px 0 12px; align-items: baseline; }
+  #chapterName { font-size: 18px; line-height: 1.2; }
+  #chapterStars { flex: none; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  #levels #chapterLock { font-size: 14px; margin-top: 10px; min-height: 1.4em; text-align: center; }
+  #grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .lv {
+    padding: 6px 2px 7px; border-radius: 14px; background: #111b30; border: 2px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform .12s, border-color .15s;
+  }
+  .lv:hover:not(:disabled) { border-color: #5a6f94; }
+  .lv:active:not(:disabled) { transform: scale(.96); }
+  .lv.current { border-color: var(--accent); }
+  .lv > b { font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .lv .shape { width: min(46px, 80%); aspect-ratio: 1; }
+  .lv .mini { display: flex; gap: 1px; height: 12px; }
+  .lv .mini svg { width: 12px; height: 12px; fill: #33435f; }
+  .lv .mini svg.on { fill: var(--accent); }
+
+  @media (max-width: 440px) {
+    #lvName { white-space: normal; font-size: 15px; line-height: 1.15; }
+    #btnHome { width: 36px; }
+    .lead { gap: 2px; }
+    #btnLevels { gap: 8px; }
+    #lvNum { min-width: 36px; height: 36px; font-size: 18px; }
+    .tools { gap: 4px; }
+    .tools .icon { width: 40px; }
+  }
+  @media (max-width: 389px) { #lvName { font-size: 13px; } }
+  @media (max-width: 374px) {
+    #lvName { display: none; }
+    .stats { gap: 12px; }
+  }
+  @media (max-height: 480px) {
+    #home { gap: 20px; }
+    .menu { width: min(100%, 460px); grid-template-columns: 1.4fr 1fr; }
+    .menu .btn.main { min-height: 56px; font-size: 20px; }
+    #homeStars { grid-column: 1 / -1; }
+    #hud { max-width: none; }
+    .stats { margin-top: 4px; }
+    #hint { bottom: 6px; font-size: 13px; }
+    .stars svg { width: 34px; height: 34px; }
+    .card { padding: 14px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body class="home">
+<canvas id="game" aria-label="Game board. Drag a line across the shape to slice it."></canvas>
+
+<header id="hud">
+  <div class="row">
+    <div class="lead">
+      <button id="btnHome" class="icon" aria-label="Home" title="Home"><svg viewBox="0 0 24 24"><path d="m3.5 11 8.5-7.5 8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></button>
+      <button id="btnLevels" aria-label="Choose level"><span id="lvNum">1</span><span id="lvName"></span></button>
+    </div>
+    <div class="tools">
+      <button id="btnHint" class="icon" aria-label="Hints" aria-expanded="false" title="Hints (H)">
+        <svg viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M8.7 14.4a6.4 6.4 0 1 1 6.6 0c-.5.4-.8.9-.8 1.6v1.5h-5V16c0-.7-.3-1.2-.8-1.6z"/></svg><span id="hintCount" class="badge">1</span>
+      </button>
+      <button id="btnUndo" class="icon" aria-label="Undo last slice" title="Undo (Z)">
+        <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg><span id="undoCount" class="badge">0</span>
+      </button>
+      <button id="btnRestart" class="icon" aria-label="Restart level" title="Restart (R)">
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>
+      </button>
+      <button id="btnMute" class="icon" aria-label="Sound" title="Sound (M)">
+        <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span id="goalLabel">Target</span><b id="goal"></b> <small id="tol"></small></div>
+    <div class="stat"><span>Slices left</span><div id="pips" role="img"></div></div>
+    <div class="stat"><span id="accLabel">Accuracy</span><b id="acc">–</b></div>
+  </div>
+</header>
+
+<div id="hint" role="status" aria-live="polite"></div>
+
+<section id="tips" class="overlay" role="dialog" aria-labelledby="tipsTitle">
+  <div class="card">
+    <div class="row"><h2 id="tipsTitle"></h2><button id="tipShop">Get more</button></div>
+    <div class="choices">
+      <button id="tipNudge"><b>Nudge</b><span>Where to cut</span><em></em></button>
+      <button id="tipGhost"><b>Ghost Line</b><span>The exact line</span><em></em></button>
+      <button id="tipSolve"><b>Solution</b><span>Watch it solved</span><em></em></button>
+    </div>
+  </div>
+</section>
+
+<main id="home">
+  <h1 class="logo" aria-label="Split &amp; Slice">
+    <span class="half top" aria-hidden="true"><span>Split</span><span>&amp; Slice</span></span>
+    <span class="half low" aria-hidden="true"><span>Split</span><span>&amp; Slice</span></span>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line class="halo wide" x1="80" y1="-12" x2="20" y2="112"/><line class="halo" x1="80" y1="-12" x2="20" y2="112"/><line class="glow" x1="80" y1="-12" x2="20" y2="112"/><line class="edge" x1="80" y1="-12" x2="20" y2="112"/>
+    </svg>
+  </h1>
+  <div class="menu">
+    <button class="btn main" id="homePlay"><span id="homePlayText">Play</span><small id="homePlayLevel"></small></button>
+    <button class="btn" id="homeLevels">Levels</button>
+    <p id="homeStars"></p>
+  </div>
+  <button id="homeShop" aria-label="Shop"><svg class="shard" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 20 9l-4.5 13.5L6 17 4 8z"/><path d="m13.5 1.5-2 9L4 8m7.5 2.5L20 9m-8.5 1.5 4 12"/></svg><b id="homeShards">0</b><span>Shop</span></button>
+  <button id="homeMute" class="icon" aria-label="Sound" title="Sound (M)">
+    <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="homeMore">More Games</button>
+</main>
+
+<section id="failed" class="overlay" role="dialog" aria-labelledby="failTitle">
+  <div class="card">
+    <h2 id="failTitle"></h2>
+    <p id="failText"></p>
+    <div class="actions">
+      <button class="btn" id="failUndo">Undo slice</button>
+      <button class="btn main" id="failRetry">Try again</button>
+    </div>
+  </div>
+</section>
+
+<section id="complete" class="overlay" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="card">
+    <h2 id="doneTitle"></h2>
+    <div class="stars" id="doneStars" role="img"></div>
+    <p id="doneText"></p>
+    <div class="chips"><div id="doneCombo" hidden></div><div id="doneGain" hidden></div></div>
+    <div class="totals">
+      <div><span>Score</span><b id="doneScore"></b></div>
+      <div><span>Best</span><b id="doneBest"></b></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="doneHome" aria-label="Home" title="Home"><svg viewBox="0 0 24 24"><path d="m3.5 11 8.5-7.5 8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></button>
+      <button class="btn" id="doneReplay">Replay</button>
+      <button class="btn main" id="doneNext">Next level</button>
+    </div>
+  </div>
+</section>
+
+<section id="levels" class="overlay" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+  <div class="card">
+    <div class="row">
+      <div><h2 id="levelsTitle">Levels</h2><p id="levelsSum"></p></div>
+      <button class="icon" id="levelsClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="pills" role="group" aria-label="Chapters"></div>
+    <div class="row" id="chapterHead"><h3 id="chapterName"></h3><b id="chapterStars"></b></div>
+    <div id="grid"></div>
+    <p id="chapterLock"></p>
+  </div>
+</section>
+
+<section id="shop" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+  <div class="card">
+    <div class="row">
+      <h2 id="shopTitle">Shop</h2>
+      <div class="purse"><span><svg class="shard" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 20 9l-4.5 13.5L6 17 4 8z"/><path d="m13.5 1.5-2 9L4 8m7.5 2.5L20 9m-8.5 1.5 4 12"/></svg><b id="shopShards">0</b></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M8.7 14.4a6.4 6.4 0 1 1 6.6 0c-.5.4-.8.9-.8 1.6v1.5h-5V16c0-.7-.3-1.2-.8-1.6z"/></svg><b id="shopHints">0</b></span></div>
+      <button class="icon" id="shopClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p>Clear a level for 10 shards, plus 10 more for three stars. Every 5 levels you clear also gives a hint.</p>
+    <div id="shelves"></div>
+  </div>
+</section>
+
+<section id="more" class="overlay" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+  <div class="card">
+    <div class="row">
+      <h2 id="moreTitle">More games</h2>
+      <button class="icon" id="moreClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <ul id="gameList"></ul>
+    <p class="all"><a href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a></p>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * Storage: localStorage that can never throw (falls back to memory)
+   * ===================================================================== */
+  const Storage = (() => {
+    const PREFIX = 'splitAndSlice.';
+    const memory = {};
+    return {
+      get(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(PREFIX + key);
+          if (raw !== null) return JSON.parse(raw);
+        } catch (e) { /* blocked or corrupt: use memory */ }
+        return key in memory ? memory[key] : fallback;
+      },
+      set(key, value) {
+        memory[key] = value;
+        try { window.localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * Geometry: pure functions. Points are {x, y}, y points down.
+   * Winding is counter-clockwise as seen on screen (signedArea > 0).
+   * ===================================================================== */
+  const Geometry = (() => {
+    const cross = (p, q) => q.x * p.y - p.x * q.y;
+
+    function signedArea(poly) {
+      let sum = 0;
+      for (let i = 0; i < poly.length; i++) sum += cross(poly[i], poly[(i + 1) % poly.length]);
+      return sum / 2;
+    }
+    const area = poly => Math.abs(signedArea(poly));
+    const toCCW = poly => signedArea(poly) < 0 ? poly.slice().reverse() : poly.slice();
+
+    function centroid(poly) {
+      // Work relative to the first vertex for numeric stability.
+      const o = poly[0];
+      let a = 0, x = 0, y = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const p = { x: poly[i].x - o.x, y: poly[i].y - o.y };
+        const n = poly[(i + 1) % poly.length];
+        const q = { x: n.x - o.x, y: n.y - o.y };
+        const c = cross(p, q);
+        a += c; x += (p.x + q.x) * c; y += (p.y + q.y) * c;
+      }
+      if (Math.abs(a) < 1e-9) return { x: o.x, y: o.y };
+      return { x: o.x + x / (3 * a), y: o.y + y / (3 * a) };
+    }
+
+    function contains(poly, p) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[i], b = poly[j];
+        if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+      }
+      return inside;
+    }
+
+    function distToSegment(p, a, b) {
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+      return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    }
+
+    function isConvex(poly) {
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], c = poly[(i + 2) % poly.length];
+        if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) > 1e-6) return false;
+      }
+      return true;
+    }
+
+    /** Drop repeated points and points lying on a straight edge. */
+    function clean(poly) {
+      const pts = poly.filter((p, i) => {
+        const q = poly[(i + 1) % poly.length];
+        return Math.hypot(p.x - q.x, p.y - q.y) > 0.01;
+      });
+      return pts.filter((p, i) => {
+        const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length];
+        const c = (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x);
+        return Math.abs(c) > 1e-4 * Math.hypot(b.x - a.x, b.y - a.y);
+      }).map(p => ({ x: p.x, y: p.y }));
+    }
+
+    /**
+     * Split a simple polygon (convex or concave) by the segment a→b.
+     * 1. Signed distance of every vertex to the line gives the crossed edges.
+     * 2. Crossings sorted along the line pair up into interior chords.
+     * 3. Only chords fully covered by the drag are cut, each splitting one ring in two.
+     */
+    function splitPolygon(poly, a, b, minArea) {
+      const result = { ok: false, reason: 'miss', pieces: [], chords: [], points: [] };
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 1e-6) return result;
+      const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+
+      // A vertex exactly on the line is ambiguous, so nudge the line by a hair until none is.
+      let d, shift = 0;
+      for (let tries = 0; tries < 12; tries++) {
+        d = poly.map(p => (p.x - a.x) * -uy + (p.y - a.y) * ux - shift);
+        if (d.every(v => Math.abs(v) > 1e-5)) break;
+        shift += 7.3e-4;
+      }
+
+      const ring = [], xs = [];
+      for (let i = 0; i < poly.length; i++) {
+        const j = (i + 1) % poly.length, p = poly[i], q = poly[j];
+        ring.push(p);
+        if ((d[i] > 0) !== (d[j] > 0)) {
+          const t = d[i] / (d[i] - d[j]);
+          const node = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+          node.s = (node.x - a.x) * ux + (node.y - a.y) * uy;
+          ring.push(node);
+          xs.push(node);
+        }
+      }
+      if (xs.length < 2) return result;
+      xs.sort((m, n) => m.s - n.s);
+      result.points = xs.filter(n => n.s >= 0 && n.s <= len);
+
+      let rings = [ring];
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const A = xs[k], B = xs[k + 1];
+        if (A.s < 0 || B.s > len) {
+          if (B.s > 0 && A.s < len && result.reason === 'miss') result.reason = 'partial';
+          continue;
+        }
+        const at = rings.findIndex(r => r.includes(A) && r.includes(B));
+        if (at < 0) continue;
+        const r = rings[at];
+        const i = Math.min(r.indexOf(A), r.indexOf(B)), j = Math.max(r.indexOf(A), r.indexOf(B));
+        const r1 = r.slice(i, j + 1), r2 = r.slice(j).concat(r.slice(0, i + 1));
+        if (area(r1) < minArea || area(r2) < minArea) { result.reason = 'sliver'; continue; }
+        rings.splice(at, 1, r1, r2);
+        result.chords.push({ a: { x: A.x, y: A.y }, b: { x: B.x, y: B.y } });
+      }
+      if (rings.length > 1) {
+        result.ok = true;
+        result.reason = '';
+        result.pieces = rings.map(r => toCCW(clean(r)));
+      }
+      return result;
+    }
+
+    /** Does the cut chord c touch this zone? Steel edges only care where the blade enters and exits. */
+    function touches(z, c, clearance = 0) {
+      if (z.type !== 'edge') return distToSegment(z, c.a, c.b) < z.r + clearance;
+      const p = { x: z.x - z.hx, y: z.y - z.hy }, q = { x: z.x + z.hx, y: z.y + z.hy };
+      return Math.min(distToSegment(c.a, p, q), distToSegment(c.b, p, q)) < z.r + clearance;
+    }
+    /** The zones that belong to a piece: discs inside it, steel edges lying on its outline. */
+    function zonesOf(poly, zones) {
+      return zones.filter(z => z.type === 'edge'
+        ? poly.some((p, i) => distToSegment(z, p, poly[(i + 1) % poly.length]) < 0.6)
+        : contains(poly, z));
+    }
+
+    /** Roomiest interior point, used to place labels inside concave pieces. */
+    function labelPoint(poly, zones) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of poly) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      const c = centroid(poly), N = 14;
+      let best = c, bestD = -Infinity, bestR = 0;
+      const test = p => {
+        if (!contains(poly, p)) return;
+        let r = Infinity;
+        for (let i = 0; i < poly.length; i++) r = Math.min(r, distToSegment(p, poly[i], poly[(i + 1) % poly.length]));
+        for (const z of zones) if (z.type !== 'edge') r = Math.min(r, Math.hypot(p.x - z.x, p.y - z.y) - z.r);
+        const score = r - 0.12 * Math.hypot(p.x - c.x, p.y - c.y);
+        if (score > bestD) { bestD = score; bestR = r; best = p; }
+      };
+      test(c);
+      for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) test({ x: x0 + (x1 - x0) * i / N, y: y0 + (y1 - y0) * j / N });
+      return { x: best.x, y: best.y, r: Math.max(0, bestR) };
+    }
+
+    /** Smallest push that leaves two convex polygons `gap` apart, or null if they already are. */
+    function separation(p, q, gap) {
+      let best = Infinity, nx = 0, ny = 0;
+      for (const poly of [p, q]) {
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length], l = Math.hypot(b.x - a.x, b.y - a.y);
+          const x = (b.y - a.y) / l, y = (a.x - b.x) / l;
+          let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+          for (const v of p) { const k = v.x * x + v.y * y; p0 = Math.min(p0, k); p1 = Math.max(p1, k); }
+          for (const v of q) { const k = v.x * x + v.y * y; q0 = Math.min(q0, k); q1 = Math.max(q1, k); }
+          const ahead = p1 - q0 + gap, behind = q1 - p0 + gap;
+          if (ahead <= 0 || behind <= 0) return null;
+          if (ahead < best) { best = ahead; nx = x; ny = y; }
+          if (behind < best) { best = behind; nx = -x; ny = -y; }
+        }
+      }
+      return { x: nx * best, y: ny * best };
+    }
+
+    return { signedArea, area, toCCW, centroid, contains, distToSegment, isConvex, splitPolygon, labelPoint, separation, touches, zonesOf };
+  })();
+
+  /* =====================================================================
+   * SoundEngine: synthesised effects, created lazily on first input
+   * ===================================================================== */
+  const SoundEngine = (() => {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const FLOOR = 0.0001;
+    let ctx = null, master = null, noise = null, muted = false;
+
+    /** Call only from inside a user gesture. */
+    function unlock() {
+      if (!Ctx) return;
+      try {
+        if (!ctx) {
+          ctx = new Ctx();
+          master = ctx.createGain();
+          master.gain.value = muted ? 0 : 0.8;
+          const limiter = ctx.createDynamicsCompressor();
+          master.connect(limiter);
+          limiter.connect(ctx.destination);
+          noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+          const data = noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+      } catch (e) { ctx = null; }
+    }
+
+    function envelope(t, attack, peak, length) {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(FLOOR, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + attack);
+      g.gain.exponentialRampToValueAtTime(FLOOR, t + length);
+      g.connect(master);
+      return g;
+    }
+    function tone(type, f0, f1, delay, attack, peak, length, cutoff) {
+      const t = ctx.currentTime + delay, osc = ctx.createOscillator(), g = envelope(t, attack, peak, length);
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t + length);
+      if (cutoff) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = cutoff;
+        osc.connect(lp); lp.connect(g);
+      } else osc.connect(g);
+      osc.start(t); osc.stop(t + length + 0.03);
+    }
+    function hiss(type, f0, f1, q, delay, attack, peak, length) {
+      const t = ctx.currentTime + delay, src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+      src.buffer = noise;
+      f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t);
+      f.frequency.exponentialRampToValueAtTime(f1, t + length);
+      src.connect(f); f.connect(envelope(t, attack, peak, length));
+      src.start(t, Math.random() * 0.5); src.stop(t + length + 0.03);
+    }
+    const play = recipe => (...args) => {
+      if (muted) return;
+      unlock();
+      if (!ctx) return;
+      try { recipe(...args); } catch (e) { /* audio must never break the game */ }
+    };
+
+    return {
+      unlock,
+      playSlice: play(() => {
+        hiss('bandpass', 900, 5200, 1.1, 0, 0.018, 0.5, 0.17);
+        hiss('highpass', 6000, 3500, 0.7, 0.01, 0.006, 0.12, 0.08);
+        tone('triangle', 820, 390, 0.045, 0.003, 0.26, 0.11);
+        tone('sine', 2480, 2380, 0.05, 0.002, 0.07, 0.24);
+      }),
+      playPerfect: play((stars = 3) => {
+        [261.63, 329.63, 392, 523.25, 659.25].slice(0, stars + 2).forEach((f, i) => {
+          tone('triangle', f, f, i * 0.075, 0.018, 0.2, 1.05 - i * 0.06, 2600);
+          tone('sine', f * 2, f * 2, i * 0.075, 0.018, 0.06, 0.7);
+        });
+      }),
+      playFail: play(() => {
+        tone('sine', 135, 52, 0, 0.006, 0.55, 0.3);
+        hiss('lowpass', 420, 110, 0.6, 0, 0.005, 0.32, 0.16);
+      }),
+      /** Blade on steel: a hard tick, then ringing partials that don't line up, like struck metal. */
+      playClink: play(() => {
+        hiss('highpass', 7000, 4500, 0.8, 0, 0.002, 0.22, 0.035);
+        [[1870, 0.2, 0.42], [2793, 0.13, 0.34], [4217, 0.09, 0.24], [5630, 0.05, 0.16]].forEach(([f, peak, length]) => tone('sine', f, f * 0.994, 0, 0.002, peak, length));
+        tone('sine', 1915, 1903, 0.075, 0.002, 0.06, 0.28);
+      }),
+      /** Quick sparkle after the win chord; climbs a step with every combo. */
+      playCombo: play(combo => {
+        const root = 523.25 * 2 ** (Math.min(combo - 2, 7) * 2 / 12);
+        [1, 1.25, 1.5, 2].forEach((k, i) => tone('triangle', root * k, root * k, 0.42 + i * 0.06, 0.008, 0.12, 0.38, 5200));
+      }),
+      playHint: play(() => {
+        [[587.33, 0], [880, 0.13], [1174.66, 0.26]].forEach(([f, delay]) => {
+          tone('sine', f, f, delay, 0.03, 0.13, 0.95);
+          tone('sine', f * 2.01, f * 2.01, delay, 0.02, 0.025, 0.5);
+        });
+      }),
+      playButton: play(() => tone('sine', 660, 880, 0, 0.004, 0.13, 0.065)),
+      setMuted(value) {
+        muted = value;
+        if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.012);
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * Handcrafted: levels 1-10, pure data. Board space is centred on (0,0), roughly ±230.
+   *   targets: percentages of the total area   |  pieces: piece count goal
+   *   hints: free hints per attempt (default 1)
+   *   zones: hazard (burns a slice), steel disc or steel edge (blade bounces off, free)
+   * ===================================================================== */
+  const Handcrafted = (() => {
+    const P = (...n) => { const out = []; for (let i = 0; i < n.length; i += 2) out.push({ x: n[i], y: n[i + 1] }); return out; };
+    const radial = (n, radius, turn = 0) => Array.from({ length: n }, (_, i) => {
+      const a = turn + i / n * Math.PI * 2, r = typeof radius === 'function' ? radius(i) : radius;
+      return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+    });
+    const hazard = (x, y, r) => ({ type: 'hazard', x, y, r });
+    const steel = (x, y, r) => ({ type: 'steel', x, y, r });
+    const UP = -Math.PI / 2, THIRD = 100 / 3;
+
+    return [
+      { name: 'First Cut', hue: 199, slices: 1, undos: 3, targets: [50, 50], tolerance: 5,
+        shapes: [P(-150, -150, 150, -150, 150, 150, -150, 150)],
+        hint: 'Start outside the shape and drag right through it. Cut it in half!' },
+      { name: 'Tipping Point', hue: 158, slices: 1, undos: 3, targets: [50, 50], tolerance: 5,
+        shapes: [P(0, -185, 195, 150, -195, 150)],
+        hint: 'Two equal halves again. Any angle works if the areas match.' },
+      { name: 'Pizza Night', hue: 28, slices: 2, undos: 3, targets: [25, 25, 25, 25], tolerance: 5,
+        shapes: [radial(16, 180, Math.PI / 16)],
+        hint: 'Four equal pieces. One slice can cut several pieces at once.' },
+      { name: 'One Third', hue: 262, slices: 1, undos: 3, targets: [THIRD, 200 / 3], tolerance: 4,
+        shapes: [P(-205, -100, 205, -100, 205, 100, -205, 100)],
+        hint: 'Not halves this time: one piece should be twice the other.' },
+      { name: 'Crown', hue: 45, slices: 1, undos: 2, pieces: 4,
+        shapes: [P(-190, 150, 190, 150, 190, -130, 95, 10, 0, -150, -95, 10, -190, -130)],
+        hint: 'Just one slice, but you need four pieces. Look at the points.' },
+      { name: 'Hot Spots', hue: 214, slices: 1, undos: 2, targets: [50, 50], tolerance: 4,
+        shapes: [radial(8, 190, Math.PI / 8)],
+        zones: [hazard(0, -105, 32), hazard(105, 10, 32), hazard(-80, 80, 32)],
+        hint: 'Red zones burn a slice if you touch them. Find the safe angle.' },
+      { name: 'Starfall', hue: 50, slices: 2, undos: 3, pieces: 5,
+        shapes: [radial(10, i => i % 2 ? 88 : 205, UP)],
+        hint: 'Five pieces from two slices. One slice can clip two tips.' },
+      { name: 'Twin Strike', hue: 172, slices: 1, undos: 2, targets: [25, 25, 25, 25], tolerance: 4,
+        shapes: [P(-215, -10, -55, -10, -55, 150, -215, 150), P(115, -185, 220, 59, 10, 59)],
+        hint: 'Halve both shapes with a single slice.' },
+      { name: 'Steel Heart', hue: 330, slices: 2, undos: 2, targets: [THIRD, THIRD, THIRD], tolerance: 4,
+        shapes: [radial(6, 200)], zones: [steel(0, 0, 40)],
+        hint: 'Blades bounce off steel. Make three equal pieces around it.' },
+      { name: 'Corner Piece', hue: 96, slices: 1, undos: 2, targets: [50, 50], tolerance: 3,
+        shapes: [P(-170, -180, -20, -180, -20, 30, 180, 30, 180, 180, -170, 180)],
+        zones: [hazard(-95, 105, 36)],
+        hint: 'The easy diagonal is blocked. Where else is the halfway line?' }
+    ].map(l => Object.assign({ zones: [], hint: '', hints: 1 }, l));
+  })();
+
+  /* =====================================================================
+   * Chapters: 10 x 10 levels. Rows describe what the generator should build:
+   *   [name, shape, goal, tolerance or slices, extras]
+   *   goal: [targets] | 'Q' four equal quarters in two slices | number of pieces
+   *   extras: e steel edges, p steel pins, h hazards
+   * ===================================================================== */
+  const T3 = [100 / 3, 100 / 3, 100 / 3];
+  const Chapters = [
+    { name: 'First Cuts', hue: 199, intro: '' },
+    { name: 'Asymmetric Splits', hue: 24, intro: 'New chapter! From here, the two pieces are not equal.', rows: [
+      ['Big Half', 'box', [60, 40], 4], ['Lion Share', 'c5', [70, 30], 4], ['Quarter Off', 'c6', [75, 25], 4], ['Lopsided', 'trap', [65, 35], 4], ['Small Slice', 'c7', [80, 20], 4],
+      ['Near Even', 'c3', [55, 45], 3.5], ['Heavy Side', 'para', [72, 28], 3.5], ['Lean In', 'c4', [62, 38], 3.5], ['Thin Edge', 'c8', [85, 15], 3], ['One Tenth', 'c5', [90, 10], 3]] },
+    { name: 'Multi-Slice', hue: 150, intro: 'New chapter! Several slices per level. Lines can cross each other.', rows: [
+      ['Cross Cut', 'c5', 4, 2], ['Four Square', 'box', 'Q', 5], ['Triple', 'para', T3, 5], ['Lucky Seven', 'c8', 7, 3], ['Quarters', 'c6', 'Q', 5],
+      ['Zigzag', 'crown4', 6, 2], ['Three Way', 'c7', T3, 4], ['Shooting Star', 'star6', 8, 3], ['Even Steven', 'c4', 'Q', 4], ['Big Saw', 'star9', 10, 3]] },
+    { name: 'L-Shapes & Notches', hue: 262, intro: 'New chapter! Shapes with corners cut out. Judge the area, not the width.', rows: [
+      ['Elbow', 'L', [50, 50], 4], ['Notched', 'notch', [50, 50], 4], ['Tee Time', 'T', [60, 40], 4], ['Staircase', 'stair', [50, 50], 3.5], ['Supernova', 'starfall', 6, 2],
+      ['Horseshoe', 'U', [70, 30], 3.5], ['Hourglass', 'hour', [60, 40], 3], ['Zed', 'Z', T3, 4], ['Chevron', 'chev', [75, 25], 3], ['Long Elbow', 'L', T3, 3.5]] },
+    { name: 'Steel Edges', hue: 32, intro: 'New chapter! Steel edges stop the blade. Enter and exit somewhere else.', rows: [
+      ['Iron Side', 'box', [50, 50], 4, { e: 1 }], ['Bolted', 'c5', [60, 40], 4, { e: 2 }], ['Pinned', 'c6', [50, 50], 4, { e: 1, p: 1 }], ['Armoured', 'c7', [70, 30], 4, { e: 3 }], ['Steel Toe', 'L', [50, 50], 3.5, { e: 2 }],
+      ['Plated', 'c8', [65, 35], 3.5, { e: 3, p: 1 }], ['Two Bolts', 'para', T3, 4, { e: 2 }], ['Vault', 'c6', [75, 25], 3.5, { e: 3, p: 1 }], ['Side Gates', 'T', [60, 40], 3.5, { e: 3 }], ['Fortress', 'c8', 'Q', 4, { e: 3 }]] },
+    { name: 'Hazard Zones', hue: 186, intro: 'New chapter! Red zones everywhere. Touch one and you lose a slice.', rows: [
+      ['Hot Dot', 'c6', [60, 40], 4, { h: 1 }], ['Two Fires', 'box', [50, 50], 4, { h: 2 }], ['Minefield', 'c8', [55, 45], 4, { h: 3 }], ['Threading', 'c7', [70, 30], 4, { h: 3 }], ['Hot Corner', 'L', [50, 50], 3.5, { h: 2 }],
+      ['Embers', 'c5', [65, 35], 3.5, { h: 3 }], ['Split Fire', 'para', T3, 4, { h: 2 }], ['Firewalk', 'c8', [50, 50], 3.5, { h: 4 }], ['Flashpoint', 'stair', [60, 40], 3.5, { h: 3 }], ['Inferno', 'c8', 'Q', 4, { h: 4 }]] },
+    { name: 'Precision Lab', hue: 222, intro: 'New chapter! Small margins. Slow down and use the edges as a guide.', rows: [
+      ['Calibrate', 'box', [50, 50], 3], ['Fine Line', 'c6', [60, 40], 3], ['Two Thirds', 'trap', [200 / 3, 100 / 3], 3], ['Steady Hand', 'c5', [50, 50], 2.5], ['Micro Cut', 'c7', [80, 20], 2.5],
+      ['Lab Rat', 'notch', [50, 50], 2.5], ['Hairline', 'gem7', [62, 38], 2.5], ['Trisect', 'para', T3, 3], ['Laser', 'gem8', [50, 50], 2], ['Zero Error', 'arrow', [70, 30], 2]] },
+    { name: 'Twin Targets', hue: 316, intro: 'New chapter! Three or four chunks per shape. Plan the order of your cuts.', rows: [
+      ['Three Kings', 'c6', T3, 4], ['Half and Two', 'box', [50, 25, 25], 4], ['Podium', 'c7', [50, 30, 20], 4], ['Fair Four', 'c8', 'Q', 4], ['Side Dishes', 'c5', [60, 20, 20], 4],
+      ['Trio', 'trap', [40, 30, 30], 3.5], ['Ladder', 'para', [40, 30, 20, 10], 4], ['Outlier', 'gem7', [50, 35, 15], 3.5], ['Pairs', 'c8', [30, 30, 20, 20], 3.5], ['Even Keel', 'c6', 'Q', 3]] },
+    { name: 'Irregular Gems', hue: 280, intro: 'New chapter! Rough gems with steel edges and red zones together.', rows: [
+      ['Rough Cut', 'gem7', [50, 50], 4, { e: 1, h: 1 }], ['Facet', 'gem8', [60, 40], 4, { e: 2, h: 1 }], ['Flawed', 'gem7', [70, 30], 3.5, { e: 2, h: 2 }], ['Amethyst', 'gem9', [50, 50], 3.5, { e: 2, h: 2 }], ['Geode', 'gem8', T3, 4, { e: 1, h: 2 }],
+      ['Cluster', 'gem9', [65, 35], 3.5, { e: 3, h: 2 }], ['Prism', 'gem10', [55, 45], 3, { e: 3, h: 3 }], ['Raw Stone', 'gem8', [50, 30, 20], 3.5, { e: 2, h: 2 }], ['Jagged', 'gem10', [75, 25], 3, { e: 3, h: 3 }], ['Crown Jewel', 'gem9', T3, 3, { e: 2, h: 3 }]] },
+    { name: 'Grandmaster', hue: 50, intro: 'Last chapter! Tight targets, many cuts and every trap so far.', rows: [
+      ['Gauntlet', 'gem8', T3, 3, { e: 2, h: 2 }], ['No Mercy', 'gem9', [50, 30, 20], 3, { e: 2, h: 2 }], ['Clockwork', 'c8', 'Q', 3, { p: 1, h: 2, e: 1 }], ['Tightrope', 'stair', [50, 50], 2, { e: 2, h: 2 }], ['Four Winds', 'c7', [40, 30, 20, 10], 3, { h: 2 }],
+      ['Knife Edge', 'gem10', [60, 40], 2, { e: 3, h: 3 }], ['Big Brain', 'c8', [35, 30, 20, 15], 3, { e: 2, h: 1 }], ['Eye of Steel', 'gem9', T3, 2.5, { p: 1, e: 2, h: 2 }], ['Last Stand', 'gem10', [40, 30, 20, 10], 3, { e: 2, h: 2 }], ['Final Cut', 'gem10', [30, 25, 20, 15, 10], 3, { e: 2, p: 1, h: 2 }]] }
+  ];
+
+  /* =====================================================================
+   * Generator: turns a chapter row into a level, the same for every player.
+   * It draws the winning cuts FIRST, reads the pieces off them, and only then
+   * places steel and hazards clear of those cuts, so every level is solvable.
+   * The cuts are kept in `solution` as { turn, off } for the hint system.
+   * ===================================================================== */
+  const Generator = (() => {
+    const FAR = 900, SAFE = 13, PI = Math.PI;
+
+    function mulberry32(seed) {
+      return () => {
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    /* ---------- shapes ---------- */
+    const OUTLINES = {
+      box: () => [0, 0, 1, 0, 1, 1, 0, 1],
+      para: v => { const k = v(.18, .34); return [k, 0, 1, 0, 1 - k, 1, 0, 1]; },
+      trap: v => [v(.12, .3), 0, v(.68, .9), 0, 1, 1, 0, 1],
+      L: v => { const a = v(.36, .5), b = v(.42, .58); return [0, 0, a, 0, a, b, 1, b, 1, 1, 0, 1]; },
+      T: v => { const h = v(.34, .46), a = v(.26, .36), b = v(.64, .74); return [0, 0, 1, 0, 1, h, b, h, b, 1, a, 1, a, h, 0, h]; },
+      U: v => { const a = v(.28, .36), b = v(.64, .72), d = v(.42, .6); return [0, 0, a, 0, a, d, b, d, b, 0, 1, 0, 1, 1, 0, 1]; },
+      Z: v => { const a = v(.58, .68), b = v(.32, .42), m = v(.34, .42), n = v(.58, .66); return [0, 0, a, 0, a, m, 1, m, 1, 1, b, 1, b, n, 0, n]; },
+      stair: v => { const a = v(.28, .36), b = v(.6, .7); return [0, 0, a, 0, a, .33, b, .33, b, .66, 1, .66, 1, 1, 0, 1]; },
+      notch: v => { const p = v(.3, .45), w = v(.24, .34); return [0, 0, p, 0, p + w / 2, v(.36, .52), p + w, 0, 1, 0, 1, 1, 0, 1]; },
+      arrow: v => { const m = v(.48, .6), k = v(.24, .32); return [0, k, m, k, m, 0, 1, .5, m, 1, m, 1 - k, 0, 1 - k]; },
+      chev: v => { const d = v(.24, .34); return [0, 0, .5, d, 1, 0, 1, 1 - d, .5, 1, 0, 1 - d]; },
+      hour: v => { const a = v(.28, .36), y = v(.44, .56); return [0, 0, 1, 0, 1 - a, y, 1, 1, 0, 1, a, y]; }
+    };
+
+    function outline(kind, v, half) {
+      const n = Number(kind.replace(/\D/g, '')), family = kind.replace(/\d/g, '');
+      const pts = [];
+      if (family === 'starfall') {                // the level 7 star, exactly as drawn there
+        return Geometry.toCCW(Handcrafted[6].shapes[0].map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })));
+      }
+      if (family === 'c') {                       // convex: points around an ellipse
+        const spin = v(0, 2 * PI), squash = v(.76, 1);
+        for (let i = 0; i < n; i++) { const a = spin + (i + v(-.17, .17)) / n * 2 * PI; pts.push([Math.cos(a), Math.sin(a) * squash]); }
+      } else if (family === 'gem') {
+        const spin = v(0, 2 * PI);
+        for (let i = 0; i < n; i++) { const a = spin + (i + v(-.24, .24)) / n * 2 * PI, k = v(.6, 1); pts.push([Math.cos(a) * k, Math.sin(a) * k]); }
+      } else if (family === 'star') {
+        const spin = v(0, 2 * PI), k = v(.5, .6);
+        for (let i = 0; i < n * 2; i++) { const a = spin + i / n * PI, q = i % 2 ? k : 1; pts.push([Math.cos(a) * q, Math.sin(a) * q]); }
+      } else if (family === 'crown') {
+        pts.push([0, 1], [1, 1]);
+        for (let i = 0; i <= n * 2 - 2; i++) pts.push([1 - i / (n * 2 - 2), i % 2 ? v(.5, .62) : v(0, .12)]);
+      } else {
+        const o = OUTLINES[family](v), fx = v(0, 1) < .5, fy = v(0, 1) < .5, wide = v(.72, 1), tilt = v(-.14, .14);
+        for (let i = 0; i < o.length; i += 2) {
+          const x = (fx ? 1 - o[i] : o[i]) - .5, y = ((fy ? 1 - o[i + 1] : o[i + 1]) - .5) * wide;
+          pts.push([x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)]);
+        }
+      }
+      // Fit the board and snap to whole units, so every browser gets identical corners.
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = 2 * half / Math.max(x1 - x0, y1 - y0);
+      return Geometry.toCCW(pts.map(p => ({ x: Math.round((p[0] - (x0 + x1) / 2) * k), y: Math.round((p[1] - (y0 + y1) / 2) * k) })));
+    }
+
+    /* ---------- cutting ---------- */
+    const ends = l => {
+      const ux = Math.cos(l.turn), uy = Math.sin(l.turn), x = -uy * l.off, y = ux * l.off;
+      return [{ x: x - ux * FAR, y: y - uy * FAR }, { x: x + ux * FAR, y: y + uy * FAR }];
+    };
+    const cutBy = (poly, l, min = 0) => Geometry.splitPolygon(poly, ...ends(l), min);
+
+    /** The part of a polygon on the low side of a line. */
+    function lowSide(poly, l) {
+      const nx = -Math.sin(l.turn), ny = Math.cos(l.turn), out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        const a = p.x * nx + p.y * ny - l.off, b = q.x * nx + q.y * ny - l.off;
+        if (a <= 0) out.push(p);
+        if ((a <= 0) !== (b <= 0)) { const t = a / (a - b); out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); }
+      }
+      return out;
+    }
+    const lowArea = (poly, l) => { const low = lowSide(poly, l); return low.length < 3 ? 0 : Geometry.area(low); };
+
+    /** Slide a line at a fixed angle until `want` area lies on its low side. */
+    function lineFor(poly, turn, want) {
+      let lo = -400, hi = 400;
+      for (let i = 0; i < 34; i++) { const off = (lo + hi) / 2; if (lowArea(poly, { turn, off }) < want) lo = off; else hi = off; }
+      return { turn, off: (lo + hi) / 2 };
+    }
+
+    /** Peel targets off one at a time with roughly parallel cuts. */
+    function peel(shape, targets, v) {
+      const total = Geometry.area(shape), order = targets.slice(), lines = [], chords = [], done = [];
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(v(0, i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const base = v(0, PI), low = v(0, 1) < .5;
+      let rest = shape;
+      for (let k = 0; k < order.length - 1; k++) {
+        const want = order[k] / 100 * total;
+        const line = lineFor(rest, base + (k ? v(-.2, .2) : 0), low ? want : Geometry.area(rest) - want);
+        const cut = cutBy(rest, line, total * .02);
+        if (cut.pieces.length !== 2 || done.some(p => cutBy(p, line).points.length)) return null;
+        cut.pieces.sort((p, q) => Math.abs(Geometry.area(p) - want) - Math.abs(Geometry.area(q) - want));
+        // A slightly shaky hand must still get two clean pieces.
+        for (const [t, o] of [[.015, 4], [-.015, 4], [.015, -4], [-.015, -4]]) if (cutBy(rest, { turn: line.turn + t, off: line.off + o }, total * .01).pieces.length !== 2) return null;
+        done.push(cut.pieces[0]); rest = cut.pieces[1];
+        lines.push(line); chords.push(...cut.chords);
+      }
+      return { lines, chords };
+    }
+
+    /** Two crossing cuts that make four equal quarters of a convex shape. */
+    function quarters(shape, v) {
+      const total = Geometry.area(shape), turn = v(0, PI), first = lineFor(shape, turn, total / 2), half = lowSide(shape, first);
+      const corner = t => lowArea(half, lineFor(shape, t, total / 2)) - total / 4;
+      let lo = turn + .15, hi = turn + PI - .15;
+      const rising = corner(lo) < 0;
+      if (rising === corner(hi) < 0) return null;
+      for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (corner(m) < 0 === rising) lo = m; else hi = m; }
+      const second = lineFor(shape, (lo + hi) / 2, total / 2);
+      const a = cutBy(shape, first), parts = a.pieces.map(p => cutBy(p, second));
+      if (a.pieces.length !== 2 || parts.some(p => p.pieces.length !== 2 || p.pieces.some(q => Math.abs(Geometry.area(q) / total - .25) > .004))) return null;
+      return { lines: [first, second], chords: [...a.chords, ...parts[0].chords, ...parts[1].chords] };
+    }
+
+    /** Greedy search for cuts that make at least `goal` pieces, even if drawn a little off. */
+    function shatter(shape, goal, slices, v) {
+      const min = Geometry.area(shape) * .012, lines = [], chords = [];
+      const cutAll = (from, l) => from.flatMap(p => { const c = cutBy(p, l, min); return c.ok ? c.pieces : [p]; });
+      let parts = [shape];
+      for (let k = 0; k < slices; k++) {
+        let best = null, most = parts.length;
+        for (let i = 0; i < 170; i++) {
+          const l = { turn: v(0, PI), off: v(-170, 170) };
+          if (cutAll(parts, l).length <= most) continue;
+          const sure = Math.min(...[[.02, 4], [-.02, 4], [.02, -4], [-.02, -4]].map(([t, o]) => cutAll(parts, { turn: l.turn + t, off: l.off + o }).length), cutAll(parts, l).length);
+          if (sure > most) { most = sure; best = l; }
+        }
+        if (!best) return null;
+        for (const p of parts) chords.push(...cutBy(p, best, min).chords);
+        parts = cutAll(parts, best);
+        lines.push(best);
+      }
+      return parts.length >= goal ? { lines, chords } : null;
+    }
+
+    /* ---------- obstacles ---------- */
+    function obstacles(shape, chords, want, v) {
+      const zones = [], N = shape.length, tips = chords.flatMap(c => [c.a, c.b]);
+      const disc = (type, r) => {
+        for (let i = 0; i < 90; i++) {
+          const p = { x: Math.round(v(-190, 190)), y: Math.round(v(-190, 190)) };
+          if (!Geometry.contains(shape, p)) continue;
+          if (shape.some((q, k) => Geometry.distToSegment(p, q, shape[(k + 1) % N]) < r + 9)) continue;
+          if (chords.some(c => Geometry.distToSegment(p, c.a, c.b) < r + SAFE)) continue;
+          if (zones.some(z => z.type !== 'edge' && Math.hypot(z.x - p.x, z.y - p.y) < z.r + r + 16)) continue;
+          zones.push({ type, x: p.x, y: p.y, r });
+          return true;
+        }
+        return false;
+      };
+      for (let i = 0; i < (want.p || 0); i++) if (!disc('steel', Math.round(v(26, 36)))) return null;
+      for (let i = 0; i < (want.h || 0); i++) if (!disc('hazard', Math.round(v(19, 28)))) return null;
+      const used = new Set();
+      for (let i = 0; i < (want.e || 0); i++) {
+        let placed = false;
+        for (let t = 0; t < 40 && !placed; t++) {
+          const k = Math.floor(v(0, N)), a = shape[k], b = shape[(k + 1) % N], len = Math.hypot(b.x - a.x, b.y - a.y);
+          if (used.has(k) || len < 58) continue;
+          let from = 0, to = 1;                   // whole edge first, then a free stretch of it
+          if (t > 6) { from = v(0, .5); to = from + v(.35, .5); }
+          if ((to - from) * len < 50) continue;
+          const p = { x: a.x + (b.x - a.x) * from, y: a.y + (b.y - a.y) * from }, q = { x: a.x + (b.x - a.x) * to, y: a.y + (b.y - a.y) * to };
+          if (tips.some(c => Geometry.distToSegment(c, p, q) < 24)) continue;
+          zones.push({ type: 'edge', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, hx: (q.x - p.x) / 2, hy: (q.y - p.y) / 2, r: 6 });
+          used.add(k);
+          placed = true;
+        }
+        if (!placed) return null;
+      }
+      return zones;
+    }
+
+    /** Share of all angles that still give a legal one-slice answer. Keeps obstacles meaningful, never brutal. */
+    function freedom(shape, target, zones) {
+      const total = Geometry.area(shape);
+      let good = 0;
+      for (let i = 0; i < 60; i++) {
+        const cut = cutBy(shape, lineFor(shape, i * PI / 30, total * target / 100), total * .01);
+        if (cut.pieces.length === 2 && !zones.some(z => Geometry.touches(z, cut.chords[0], 2))) good++;
+      }
+      return good / 60;
+    }
+
+    function describe(goal, slices, list) {
+      if (list.length === 2) return list[0] === list[1] ? 'Two equal halves.' : `One piece should be ${UIText(list[0])}% and the other ${UIText(list[1])}%.`;
+      if (goal === 'Q') return 'Four equal pieces from two slices. Make them cross.';
+      if (list.every(t => t === list[0])) return `${['', '', '', 'Three', 'Four'][list.length]} equal pieces from ${slices} slices.`;
+      return `Cut ${list.slice(0, -1).map(UIText).join(', ')} and ${UIText(list[list.length - 1])}, in any order.`;
+    }
+    const UIText = n => Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+
+    /** number is 1-based: 11 to 100. */
+    function build(number) {
+      const c = Math.floor((number - 1) / 10), k = (number - 1) % 10, chapter = Chapters[c];
+      const [name, kind, goal, limit, want = {}] = chapter.rows[k];
+      const count = typeof goal === 'number', targets = goal === 'Q' ? [25, 25, 25, 25] : count ? null : goal;
+      const slices = count ? limit : goal === 'Q' ? 2 : targets.length - 1;
+      const extras = Object.keys(want).length > 0;
+      for (let round = 0; ; round++) {
+        const rng = mulberry32(number * 7919 + round * 104729), v = (a, b) => a + (b - a) * rng();
+        const shape = outline(kind, v, slices > 2 ? 182 : 195);
+        if (Geometry.area(shape) < 42000 && kind !== 'starfall') continue;
+        const plan = count ? shatter(shape, goal, slices, v) : goal === 'Q' ? quarters(shape, v) : peel(shape, targets, v);
+        if (!plan) continue;
+        const zones = extras ? obstacles(shape, plan.chords, want, v) : [];
+        if (!zones) continue;
+        if (slices === 1) {
+          const f = freedom(shape, targets[0], zones);
+          if (f < .07 || (extras && round < 400 && f > (k < 3 ? .72 : .5))) continue;
+        }
+        const goalText = kind === 'starfall' ? 'The star is back: six pieces, still two slices. Clip more than one tip at a time.' : count ? `Make ${goal} pieces with ${slices} slices.` : describe(goal, slices, targets);
+        return {
+          name, hue: chapter.hue + (k - 4.5) * 3, slices, undos: slices > 2 ? 3 : 2, hints: 1,
+          ...(count ? { pieces: goal } : { targets, tolerance: limit }),
+          shapes: [shape], zones, hint: k ? goalText : chapter.intro, solution: plan.lines, rounds: round
+        };
+      }
+    }
+    return { build };
+  })();
+
+  /** All 100 levels by index (0-based). Generated ones are built on first use, then kept. */
+  const Levels = (() => {
+    const cache = Handcrafted.slice();
+    return {
+      count: Chapters.length * 10,
+      get: i => cache[i] || (cache[i] = Generator.build(i + 1)),
+      name: i => i < Handcrafted.length ? Handcrafted[i].name : Chapters[Math.floor(i / 10)].rows[i % 10][0]
+    };
+  })();
+
+  /* =====================================================================
+   * MoreGames: the list behind the home screen's More Games button.
+   * Paste a Microsoft Store link into `url` and that row gets a Get button;
+   * while it is empty, the row shows `status` instead.
+   * ===================================================================== */
+  const MoreGames = [
+    { name: 'Geo Blitz', about: 'Fast jump-and-dodge levels', status: 'Microsoft Store', url: '',
+      art: '<rect width="56" height="56" fill="#123c4a"/><path d="M0 44h56v12H0z" fill="#1f7f86"/><path d="m29 44 8-15 8 15z" fill="#ff8a5c"/><rect x="11" y="17" width="14" height="14" rx="2" fill="#7df0d0" transform="rotate(18 18 24)"/>' },
+    { name: 'Neon Rush 3D', about: 'Highway racing', status: 'Coming soon', url: '',
+      art: '<rect width="56" height="56" fill="#2a1546"/><circle cx="28" cy="25" r="10" fill="#ff6fae"/><path d="M0 28h56v28H0z" fill="#1a0d30"/><path d="M24 28h8l16 28H8z" fill="#3d2466"/><path d="M28 31v4M28 40v5M28 50v6" stroke="#ffd76a" stroke-width="2.5"/>' },
+    { name: 'Nocturne Grid', about: 'Light-beam puzzles', status: 'Coming soon', url: '',
+      art: '<rect width="56" height="56" fill="#101a3c"/><path d="M14 0v56M28 0v56M42 0v56M0 14h56M0 28h56M0 42h56" stroke="#2b3b73" stroke-width="1.5"/><path d="M0 42h28V14h28" fill="none" stroke="#ffe48a" stroke-width="3"/><path d="m23 47 10-10M23 9l10 10" stroke="#b9c8ff" stroke-width="3" stroke-linecap="round"/>' }
+  ];
+
+  /* =====================================================================
+   * HintSolver: finds a winning next cut from ANY position.
+   * A generator, so the Engine can spread the search over several frames.
+   * Pieces are { verts, area, zones, ox, oy }; `plan(a, b, pieces, clearance)`
+   * is the same cut planner the player uses, so a hint always obeys the rules.
+   * ===================================================================== */
+  const HintSolver = (() => {
+    const REACH = 420, SPAN = 480, EDGE = 247, OVERSHOOT = 22, CLEARANCE = 7, BAD = 1e6;
+
+    /** Worst error (in %) when the remaining targets are shared out among the pieces. */
+    function shareError(parts, targets, maxGroup) {
+      const sum = parts.map(() => 0), count = parts.map(() => 0);
+      let best = BAD;
+      (function place(i) {
+        if (i === targets.length) {
+          if (count.every(Boolean)) best = Math.min(best, Math.max(...parts.map((v, k) => Math.abs(v - sum[k]))));
+          return;
+        }
+        for (let k = 0; k < parts.length; k++) {
+          if (count[k] === maxGroup) continue;
+          sum[k] += targets[i]; count[k]++;
+          place(i + 1);
+          sum[k] -= targets[i]; count[k]--;
+        }
+      })(0);
+      return best;
+    }
+
+    function* solve({ pieces, slices, level, total, plan, seeds = [] }) {
+      /** Lower is better. After the last slice, 0 or less (or within tolerance) means solved. */
+      function grade(next, left) {
+        if (level.pieces) return level.pieces - next.length;
+        if (next.length > level.targets.length || (!left && next.length !== level.targets.length)) return BAD;
+        return shareError(next.map(p => p.area / total * 100), level.targets, 2 ** left);
+      }
+      const limit = level.pieces ? 0 : level.tolerance * 0.5;
+
+      function attempt(from, turn, off, left) {
+        const ux = Math.cos(turn), uy = Math.sin(turn), ox = -uy * off, oy = ux * off;
+        const p = plan({ x: ox - ux * REACH, y: oy - uy * REACH }, { x: ox + ux * REACH, y: oy + uy * REACH }, from, CLEARANCE);
+        if (p.blocked || !p.cuts.length) return null;
+        const next = [];
+        from.forEach((piece, i) => {
+          const cut = p.cuts.find(c => c.index === i);
+          if (!cut) { next.push(piece); return; }
+          const zones = piece.zones.map(z => ({ ...z, x: z.x + piece.ox, y: z.y + piece.oy }));
+          for (const verts of cut.pieces) next.push({ verts, area: Geometry.area(verts), ox: 0, oy: 0, zones: Geometry.zonesOf(verts, zones) });
+        });
+        const along = p.points.map(q => (q.x - ox) * ux + (q.y - oy) * uy);
+        const at = t => ({ x: ox + ux * t, y: oy + uy * t });
+        // Start and end a little outside the shape, less so near the screen edge.
+        const tip = (t, dir) => [OVERSHOOT, 13, 6].map(o => at(t + dir * o)).find(q => Math.abs(q.x) <= EDGE && Math.abs(q.y) <= EDGE);
+        const a = tip(Math.min(...along), -1), b = tip(Math.max(...along), 1);
+        if (!a || !b) return null;
+        return { a, b, enter: at(Math.min(...along)), exit: at(Math.max(...along)), turn, off, next, score: grade(next, left) };
+      }
+
+      /** Slide and turn the line in shrinking steps until the split is as exact as possible. */
+      function refine(from, c, left) {
+        let turnStep = 0.03, offStep = 5;
+        for (let i = 0; i < 22 && c.score > 0.05; i++) {
+          let better = null;
+          for (const [t, o] of [[turnStep, 0], [-turnStep, 0], [0, offStep], [0, -offStep]]) {
+            const n = attempt(from, c.turn + t, c.off + o, left);
+            if (n && n.score < (better || c).score) better = n;
+          }
+          if (better) c = better; else { turnStep /= 2; offStep /= 2; }
+        }
+        return c;
+      }
+
+      /** How badly a slightly shaky copy of this line would turn out. */
+      function shakiness(from, c, left) {
+        let worst = 0;
+        for (const [t, o] of [[0.02, 0], [-0.02, 0], [0, 4], [0, -4]]) {
+          const n = attempt(from, c.turn + t, c.off + o, left);
+          worst = Math.max(worst, n ? Math.min(20, n.score) : 20);
+        }
+        return worst;
+      }
+
+      function* best(from, left, samples, width) {
+        let found = [];
+        for (let i = 1; i <= samples; i++) {
+          // Evenly spread angles and offsets (R2 low-discrepancy sequence).
+          const c = attempt(from, (i * 0.7548776662) % 1 * Math.PI, ((i * 0.5698402910) % 1 - 0.5) * SPAN, left);
+          if (c && c.score < BAD) found.push(c);
+          if (i % 12 === 0) yield;
+        }
+        found.sort((p, q) => p.score - q.score);
+        found = found.slice(0, width);
+        for (let i = 0; i < found.length; i++) {
+          if (level.targets) found[i] = refine(from, found[i], left);
+          found[i].rank = found[i].score + 0.3 * shakiness(from, found[i], left);
+          yield;
+        }
+        found.sort((p, q) => p.rank - q.rank);
+        if (!left) return found.find(c => c.score <= limit) || null;
+        for (const c of found) if (yield* best(c.next, left - 1, 420, 6)) return c;
+        return null;
+      }
+
+      /** Fast path: follow the level's own stored cuts, nudged to fit pieces that have drifted apart. */
+      function* follow(from, left, lines) {
+        for (const line of lines) {
+          for (const [t, o] of [[0, 0], [0, 5], [0, -5], [.03, 0], [-.03, 0], [0, 10], [0, -10]]) {
+            let c = attempt(from, line.turn + t, line.off + o, left);
+            yield;
+            if (!c || c.score >= BAD) continue;
+            if (level.targets) c = refine(from, c, left);
+            if (c.score > limit && (level.targets || !left)) continue;
+            if (!left || (yield* follow(c.next, left - 1, lines.filter(l => l !== line)))) return c;
+          }
+        }
+        return null;
+      }
+
+      const c = (yield* follow(pieces, slices - 1, seeds)) || (yield* best(pieces, slices - 1, 1400, 20));
+      if (!c) return null;
+      // Suggest the natural drag: left to right, or top to bottom for steep lines.
+      const steep = Math.abs(c.b.y - c.a.y) > 1.5 * Math.abs(c.b.x - c.a.x);
+      const flip = steep ? c.b.y < c.a.y : c.b.x < c.a.x;
+      return flip ? { a: c.b, b: c.a, enter: c.exit, exit: c.enter } : { a: c.a, b: c.b, enter: c.enter, exit: c.exit };
+    }
+    return { solve };
+  })();
+
+  /* =====================================================================
+   * Shop: what shards can buy. Looks and hints only, never extra slices.
+   * Everything is earned by playing; there is no real money anywhere.
+   * ===================================================================== */
+  const Shop = (() => {
+    const packs = [
+      { id: 'pack3', name: '3 hints', hints: 3, price: 40 },
+      { id: 'pack10', name: '10 hints', hints: 10, price: 110 }
+    ];
+    const trails = [
+      { id: 'white', name: 'Default White', price: 0, colors: ['#ffecbe', '#ffffff', '#ffecbe'] },
+      { id: 'cyan', name: 'Laser Cyan', price: 100, colors: ['#1fa8ff', '#7df9ff', '#1fa8ff'] },
+      { id: 'ember', name: 'Ember Gold', price: 200, colors: ['#ff5a1f', '#ffd45e', '#ff7a2a'] },
+      { id: 'prism', name: 'Rainbow Prism', price: 400, colors: ['#ff5f6d', '#ffb347', '#fff36b', '#5cf29a', '#5cc8ff', '#c38bff'] }
+    ];
+    /** paint(hue, tint) gives a piece its colours: core, mid, rim, outline, glow. */
+    const themes = [
+      { id: 'slate', name: 'Classic Slate', price: 0, paint: (hue, tint) => {
+        const h = hue + tint * 13, l = tint % 2 ? -5 : 0;
+        return { core: `hsl(${h} 78% ${66 + l}%)`, mid: `hsl(${h} 70% ${52 + l}%)`, rim: `hsl(${h} 66% ${39 + l}%)`, line: `hsl(${h} 95% 85%)`, glow: `hsl(${h} 85% 60% / .14)` };
+      } },
+      { id: 'neon', name: 'Obsidian Neon', price: 150, paint: (hue, tint) => {
+        const h = hue + tint * 31;
+        return { core: `hsl(${h} 62% 23%)`, mid: `hsl(${h} 58% 16%)`, rim: `hsl(${h} 55% 9%)`, line: `hsl(${h} 100% 66%)`, glow: `hsl(${h} 100% 58% / .3)` };
+      } },
+      { id: 'emerald', name: 'Emerald', price: 250, paint: (hue, tint) => {
+        const h = 146 + hue % 24 + tint * 7, l = [0, -9, 5, -14, -4][tint % 5];
+        return { core: `hsl(${h} 68% ${58 + l}%)`, mid: `hsl(${h} 74% ${40 + l}%)`, rim: `hsl(${h} 80% ${25 + l * .6}%)`, line: `hsl(${h - 12} 80% 82%)`, glow: `hsl(${h} 85% 50% / .16)` };
+      } },
+      { id: 'gold', name: 'Midnight Gold', price: 300, paint: (hue, tint) => {
+        const h = 36 + hue % 12, l = [0, -14, 7, -22, -7][tint % 5];
+        return { core: `hsl(${h + 6} 82% ${66 + l}%)`, mid: `hsl(${h} 72% ${47 + l}%)`, rim: `hsl(${h - 8} 70% ${29 + l * .5}%)`, line: 'hsl(48 100% 84%)', glow: 'hsl(44 95% 55% / .15)' };
+      } }
+    ];
+    const find = (list, id) => list.find(x => x.id === id) || list[0];
+    return {
+      packs, trails, themes,
+      trail: id => find(trails, id), theme: id => find(themes, id),
+      REWARD: { clear: 10, perfect: 10, hintEvery: 5 },
+      START_HINTS: 3
+    };
+  })();
+
+  /* =====================================================================
+   * GameState: single source of truth
+   * ===================================================================== */
+  const GameState = {
+    HINT_TIME: 3,           // seconds the hint dot keeps moving
+    home: true,             // title screen showing; the level underneath is paused
+    currentLevel: 0,
+    mode: 'playing',        // playing | resolving | complete | failed
+    polygons: [],           // live pieces
+    particles: [], seams: [], floaters: [], rings: [],
+    combo: { count: 0, best: 0, last: -1 },   // three-star wins in a row, persisted
+    score: 0, stars: 0,
+    bestScores: {},         // levelIndex -> { score, stars }
+    slicesLeft: 0, undosLeft: 0, penalties: 0,
+    totalArea: 1, history: [],
+    deviation: null,        // worst error in percentage points once a piece is cut
+    hintsLeft: 0,           // free hints, refilled on every (re)start
+    hintsUsed: {},          // levelIndex -> lifetime count, persisted
+    hint: null,             // { tier, a, b, enter, exit, age } showing for the current position
+    answer: null,           // the solver's cut for the current position
+    want: 0,                // hint tier waiting for the solver
+    tray: false,            // hint choices open
+    auto: null,             // { stage, t, cost, paid } while the solution plays itself
+    assisted: false,        // this attempt was finished by the solution
+    wallet: { shards: 0, hints: 0, paid: {}, owned: [], trail: 'white', theme: 'slate' },   // persisted
+    thinking: false,        // hint search in progress
+    muted: false,
+    drag: null,             // { id, a, b, plan }
+    outcome: null, resolveTimer: 0,
+    hitstop: 0, shake: 0, flash: 0, flashColor: '#fff', intro: 0, time: 0
+  };
+
+  /* =====================================================================
+   * Renderer: draws GameState, never changes it
+   * ===================================================================== */
+  const Renderer = (() => {
+    const FONT = 'ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif';
+    const BOARD = 500;
+    const view = { w: 0, h: 0, dpr: 0, scale: 1, cx: 0, cy: 0, top: 0, bottom: 0 };
+    let canvas, ctx, calm = false;
+
+    function init(el) {
+      canvas = el;
+      ctx = canvas.getContext('2d', { alpha: false });
+      const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq) { calm = mq.matches; if (mq.addEventListener) mq.addEventListener('change', e => { calm = e.matches; }); }
+    }
+
+    /** Match the backing store to the screen; called each frame, only acts on change. */
+    function resize(top, bottom) {
+      const w = window.innerWidth, h = window.innerHeight, dpr = window.devicePixelRatio || 1;
+      if (w === view.w && h === view.h && dpr === view.dpr && top === view.top && bottom === view.bottom) return;
+      Object.assign(view, { w, h, dpr, top, bottom });
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const room = Math.max(120, h - top - bottom);
+      view.scale = Math.max(0.2, Math.min(w / BOARD, room / BOARD, 1.5));
+      view.cx = w / 2;
+      view.cy = top + room / 2;
+    }
+
+    const toWorld = (x, y) => ({ x: (x - view.cx) / view.scale, y: (y - view.cy) / view.scale });
+
+    function trace(verts) {
+      ctx.beginPath();
+      verts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      ctx.closePath();
+    }
+    function disc(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+
+    function background(time, strength) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, view.w, view.h);
+      const step = 44, drift = calm ? 0 : (time * 5) % step;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(148,163,184,' + (strength * (calm ? 0.06 : 0.055 + 0.02 * Math.sin(time * 0.6))).toFixed(3) + ')';
+      ctx.beginPath();
+      for (let x = drift - step; x < view.w + step; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, view.h); }
+      for (let y = drift - step; y < view.h + step; y += step) { ctx.moveTo(0, y); ctx.lineTo(view.w, y); }
+      ctx.stroke();
+    }
+
+    /** Home screen only: one faint polygon wandering slowly behind the buttons. */
+    function drifter(time) {
+      const t = calm ? 0 : time, unit = Math.min(view.w, view.h), r = Math.min(unit * 0.36, 210);
+      ctx.save();
+      ctx.translate(view.w / 2 + Math.sin(t * 0.13 + 0.7) * unit * 0.13, view.h * 0.65 + Math.sin(t * 0.17) * unit * 0.1);
+      ctx.rotate(0.3 + t * 0.05);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3, k = r * (i % 2 ? 0.86 : 1);
+        ctx.lineTo(Math.cos(a) * k, Math.sin(a) * k);
+      }
+      ctx.closePath();
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, 'rgba(86,180,233,.17)'); g.addColorStop(1, 'rgba(86,180,233,.07)');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(150,212,245,.26)'; ctx.stroke();
+      ctx.restore();
+    }
+
+    function zone(z, time) {
+      if (z.type === 'hazard') {
+        const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(time * 4 + z.x);
+        const g = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.r);
+        g.addColorStop(0, '#ff8f70'); g.addColorStop(1, '#d61f45');
+        disc(z.x, z.y, z.r); ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,225,215,' + (0.55 + 0.45 * pulse) + ')'; ctx.stroke();
+        const s = z.r * 0.34;
+        ctx.lineWidth = Math.max(3, z.r * 0.16); ctx.lineCap = 'round'; ctx.strokeStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(z.x - s, z.y - s); ctx.lineTo(z.x + s, z.y + s);
+        ctx.moveTo(z.x + s, z.y - s); ctx.lineTo(z.x - s, z.y + s);
+        ctx.stroke();
+      } else if (z.type === 'edge') {
+        const len = Math.hypot(z.hx, z.hy), ux = z.hx / len, uy = z.hy / len;
+        const bar = (width, color) => { ctx.lineWidth = width; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(z.x - z.hx, z.y - z.hy); ctx.lineTo(z.x + z.hx, z.y + z.hy); ctx.stroke(); };
+        ctx.lineCap = 'round';
+        bar(15, '#0f172a'); bar(11, '#8494ab'); bar(5, '#dbe4ef');
+        ctx.fillStyle = '#334155';
+        const rivets = Math.max(2, Math.round(len / 22));
+        for (let i = 0; i < rivets; i++) {
+          const t = (i / (rivets - 1) * 2 - 1) * (len - 5);
+          disc(z.x + ux * t, z.y + uy * t, 2.2); ctx.fill();
+        }
+      } else {
+        const g = ctx.createLinearGradient(z.x - z.r, z.y - z.r, z.x + z.r, z.y + z.r);
+        g.addColorStop(0, '#dfe7f1'); g.addColorStop(0.5, '#7d8da5'); g.addColorStop(1, '#b3c0d2');
+        disc(z.x, z.y, z.r); ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = '#f1f5f9'; ctx.stroke();
+        disc(z.x, z.y, z.r * 0.68); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(30,41,59,.55)'; ctx.stroke();
+        ctx.fillStyle = 'rgba(30,41,59,.75)';
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3 + 0.5;
+          disc(z.x + Math.cos(a) * z.r * 0.84, z.y + Math.sin(a) * z.r * 0.84, Math.max(1.6, z.r * 0.055)); ctx.fill();
+        }
+      }
+    }
+
+    function piece(p, hue, time, label) {
+      const c = Shop.theme(GameState.wallet.theme).paint(hue, p.tint);
+      ctx.save();
+      ctx.translate(p.ox, p.oy);
+      trace(p.verts);
+      const g = ctx.createRadialGradient(p.cx, p.cy, 0, p.cx, p.cy, p.reach);
+      g.addColorStop(0, c.core); g.addColorStop(0.55, c.mid); g.addColorStop(1, c.rim);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = c.glow;
+      ctx.lineWidth = 14; ctx.stroke();
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = c.line; ctx.stroke();
+      p.zones.forEach(z => zone(z, time));
+      if (label && p.label.r > 9) {
+        const size = Math.max(12, Math.min(27, p.label.r * 0.62));
+        ctx.font = `800 ${size}px ${FONT}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(15,23,42,.7)';
+        ctx.strokeText(label, p.label.x, p.label.y);
+        ctx.fillStyle = '#fff'; ctx.fillText(label, p.label.x, p.label.y);
+      }
+      ctx.restore();
+    }
+
+    /** The equipped blade colours laid along a line. */
+    function blade(a, b) {
+      const { colors } = Shop.trail(GameState.wallet.trail), g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+      return g;
+    }
+
+    function preview(drag) {
+      const { a, b, plan } = drag;
+      const color = plan.blocked ? '#ff6b6b' : plan.cuts.length ? '#ffffff' : '#8da0bd';
+      ctx.lineCap = 'round';
+      const live = !plan.blocked && Math.hypot(b.x - a.x, b.y - a.y) > 1, fancy = GameState.wallet.trail !== 'white';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      if (live && fancy) {
+        ctx.strokeStyle = blade(a, b);
+        for (const [w, alpha] of [[16, 0.14], [7, 0.3]]) { ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      } else ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([1, 9]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const p of plan.points) {
+        disc(p.x, p.y, 13); ctx.fillStyle = plan.blocked ? 'rgba(255,107,107,.28)' : 'rgba(255,197,61,.28)'; ctx.fill();
+        disc(p.x, p.y, 6); ctx.fillStyle = plan.blocked ? '#ff6b6b' : '#ffc53d'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+      }
+      if (plan.blocked) {
+        const z = plan.blocked.zone;
+        disc(z.x, z.y, z.r + 7); ctx.lineWidth = 4; ctx.strokeStyle = '#ff6b6b'; ctx.stroke();
+      }
+      disc(a.x, a.y, 4); ctx.fillStyle = color; ctx.fill();
+    }
+
+    /** Hint 1: two soft glows near where the blade goes in and out. Close, but not the exact spots. */
+    function nudge(h) {
+      const active = h.age < GameState.HINT_TIME;
+      const beat = calm ? 0.8 : 0.72 + 0.28 * Math.sin(h.age * 4.5);
+      const power = Math.min(1, h.age * 4) * (active ? beat : 0.5);
+      for (const p of [h.enter, h.exit]) {
+        const x = p.x + 13 * Math.sin(p.x * 0.7 + p.y), y = p.y + 13 * Math.cos(p.y * 0.7 + p.x);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 52);
+        g.addColorStop(0, `rgba(255,226,130,${0.62 * power})`); g.addColorStop(0.6, `rgba(255,197,61,${0.24 * power})`); g.addColorStop(1, 'rgba(255,197,61,0)');
+        disc(x, y, 52); ctx.fillStyle = g; ctx.fill();
+        ctx.setLineDash([9, 9]); ctx.lineDashOffset = calm ? 0 : -h.age * 14;
+        disc(x, y, 40); ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(255,240,190,${0.75 * power})`; ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    /** Hint 2: pulsing dashed line, plus a dot that slides along it while the hint is fresh. */
+    function ghost(h) {
+      const active = h.age < GameState.HINT_TIME;
+      const fade = active ? Math.min(1, h.age * 4, (GameState.HINT_TIME - h.age) * 3) : 0;
+      const pulse = calm ? 0.8 : 0.7 + 0.3 * Math.sin(h.age * 5);
+      const { a, b } = h;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([12, 13]);
+      ctx.lineDashOffset = calm ? 0 : -h.age * 26;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = `rgba(15,23,42,${0.35 + 0.25 * fade})`; ctx.lineWidth = 8; ctx.stroke();
+      ctx.strokeStyle = `rgba(255,240,190,${0.4 + 0.55 * fade * pulse})`; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.setLineDash([]);
+      if (!active) return;
+      const t = 0.5 - 0.5 * Math.cos(h.age / GameState.HINT_TIME * Math.PI * 4);
+      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 26);
+      g.addColorStop(0, `rgba(255,226,130,${0.85 * fade})`); g.addColorStop(1, 'rgba(255,197,61,0)');
+      disc(x, y, 26); ctx.fillStyle = g; ctx.fill();
+      disc(x, y, 7.5); ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.fill();
+    }
+
+    function effects(s) {
+      ctx.lineCap = 'round';
+      for (const m of s.seams) {
+        const k = m.life / m.max;
+        ctx.globalCompositeOperation = s.wallet.trail === 'white' ? 'lighter' : 'source-over';
+        ctx.strokeStyle = blade(m.a, m.b);
+        ctx.beginPath(); ctx.moveTo(m.a.x, m.a.y); ctx.lineTo(m.b.x, m.b.y);
+        for (const [w, alpha] of m.streak ? [[12, 0.16], [3, 0.6]] : [[22, 0.13], [10, 0.3], [3.5, 0.95]]) {
+          ctx.globalAlpha = alpha * k;
+          ctx.lineWidth = w * (0.4 + 0.6 * k);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      if (!calm) for (const o of s.rings) {
+        const t = 1 - o.life / o.max;
+        if (t < 0) continue;                      // still waiting for its turn
+        ctx.lineWidth = 2 + 9 * (1 - t);
+        ctx.strokeStyle = `rgba(255,205,90,${0.55 * (1 - t) * (1 - t)})`;
+        disc(0, 0, 40 + 230 * (1 - (1 - t) * (1 - t))); ctx.stroke();
+      }
+      for (const p of s.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.max);
+        ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function floaters(list) {
+      for (const f of list) {
+        const age = 1 - f.life / f.max;
+        const pop = age < 0.12 ? 0.6 + age / 0.12 * 0.4 : 1;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life / f.max * 3);
+        let size = f.size;
+        ctx.font = `800 ${size}px ${FONT}`;
+        const limit = view.w / view.scale - 24, wide = ctx.measureText(f.text).width;
+        if (wide > limit) { size *= limit / wide; ctx.font = `800 ${size}px ${FONT}`; }
+        ctx.translate(f.x, f.y - age * 26);
+        ctx.scale(pop, pop);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 7; ctx.strokeStyle = '#0f172a'; ctx.strokeText(f.text, 0, 0);
+        ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    function draw(s) {
+      const level = Levels.get(s.currentLevel);
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      background(s.time, s.home ? 2.4 : 1);
+      if (s.home) { drifter(s.time); return; }
+      ctx.save();
+      let sx = 0, sy = 0;
+      if (!calm && s.shake > 0) {
+        sx = Math.sin(s.time * 91) * s.shake;
+        sy = Math.cos(s.time * 113) * s.shake;
+      }
+      ctx.translate(view.cx + sx, view.cy + sy);
+      ctx.scale(view.scale, view.scale);
+
+      ctx.save();
+      if (!calm && s.intro > 0) {
+        const t = s.intro, k = 1 - t * t * t * 0.35;
+        ctx.globalAlpha = 1 - t * t;
+        ctx.scale(k, k);
+      }
+      const showPct = level.targets && s.polygons.length > level.shapes.length;
+      for (const p of s.polygons) piece(p, level.hue, s.time, showPct ? (p.area / s.totalArea * 100).toFixed(1) + '%' : '');
+      ctx.restore();
+
+      if (s.hint) (s.hint.tier === 1 ? nudge : ghost)(s.hint);
+      effects(s);
+      if (s.drag) preview(s.drag);
+      floaters(s.floaters);
+      ctx.restore();
+      if (s.flash > 0) {
+        ctx.globalAlpha = s.flash * (calm ? 0.08 : 0.22);
+        ctx.fillStyle = s.flashColor;
+        ctx.fillRect(0, 0, view.w, view.h);
+        ctx.globalAlpha = 1;
+      }
+    }
+    return { init, resize, toWorld, draw };
+  })();
+
+  /* =====================================================================
+   * UI: DOM overlays. Reads GameState, reports clicks through `actions`.
+   * ===================================================================== */
+  const UI = (() => {
+    const el = {};
+    const STAR = 'M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3 1.8 9.3l7.1-.9z';
+    const starRow = n => [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}" aria-hidden="true"><path d="${STAR}"/></svg>`).join('');
+    const SHARD = '<svg class="shard" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 20 9l-4.5 13.5L6 17 4 8z"/><path d="m13.5 1.5-2 9L4 8m7.5 2.5L20 9m-8.5 1.5 4 12"/></svg>';
+    const fmt = n => Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+    let returnFocus = null;
+
+    function init(actions) {
+      document.querySelectorAll('[id]').forEach(n => { el[n.id] = n; });
+      const on = (id, fn) => el[id].addEventListener('click', fn);
+      on('btnHome', actions.home);
+      on('doneHome', actions.home);
+      on('homePlay', actions.play);
+      on('homeLevels', actions.openLevels);
+      on('btnLevels', actions.openLevels);
+      on('btnHint', actions.hint);
+      on('tipNudge', () => actions.useHint(1));
+      on('tipGhost', () => actions.useHint(2));
+      on('tipSolve', () => actions.useHint(3));
+      on('tipShop', actions.openShop);
+      on('homeShop', actions.openShop);
+      on('shopClose', actions.closeMenu);
+      el.shelves.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b && !b.disabled) actions.buy(b.dataset.kind, b.dataset.id);
+      });
+      on('btnUndo', actions.undo);
+      on('btnRestart', actions.restart);
+      on('btnMute', actions.toggleMute);
+      on('homeMute', actions.toggleMute);
+      on('homeMore', actions.openMore);
+      on('moreClose', actions.closeMenu);
+      el.more.addEventListener('click', e => { if (e.target === el.more) actions.closeMenu(); });
+      el.gameList.innerHTML = MoreGames.map(g => `<li><svg viewBox="0 0 56 56" aria-hidden="true">${g.art}</svg><div><b>${g.name}</b><p>${g.about}</p></div>${g.url ? `<a href="${g.url}" target="_blank" rel="noopener" aria-label="Get ${g.name}">Get</a>` : `<em>${g.status}</em>`}</li>`).join('');
+      on('failUndo', actions.undo);
+      on('failRetry', actions.restart);
+      on('doneReplay', actions.restart);
+      on('doneNext', actions.next);
+      on('levelsClose', actions.closeMenu);
+      el.levels.addEventListener('click', e => { if (e.target === el.levels) actions.closeMenu(); });
+      el.pills.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b) actions.chapter(Number(b.dataset.chapter));
+      });
+      el.grid.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b && !b.disabled) actions.pick(Number(b.dataset.level));
+      });
+      for (const id of ['failed', 'complete', 'levels', 'more', 'shop', 'tips']) el[id].inert = true;
+    }
+
+    /** Only the top-most screen may take focus or clicks. */
+    function layers() {
+      const modal = isOpen('complete') || menuOpen();
+      el.hud.inert = modal || GameState.home;
+      el.home.inert = !GameState.home || menuOpen();
+    }
+    const menuOpen = () => isOpen('levels') || isOpen('more') || isOpen('shop');
+    const isOpen = id => el[id].classList.contains('open');
+    function show(id, open) {
+      if (isOpen(id) === open) return;
+      el[id].classList.toggle('open', open);
+      el[id].inert = !open;
+      const modal = isOpen('complete') || menuOpen();
+      layers();
+      if (open) {
+        returnFocus = document.activeElement;
+        const target = el[id].querySelector('.lv.current, .btn.main');
+        if (target) target.focus({ preventScroll: id !== 'levels' });
+      } else if (returnFocus && returnFocus.focus && !modal) {
+        // Leave the canvas in charge after pointer play, so Space/Enter cannot re-press a button.
+        if (returnFocus !== document.body && returnFocus.matches(':focus-visible')) returnFocus.focus();
+        else if (document.activeElement) document.activeElement.blur();
+      }
+    }
+
+    function hint(text, alert) {
+      if (el.hint.textContent !== text) el.hint.textContent = text;
+      el.hint.classList.toggle('alert', !!alert);
+    }
+
+    function hud(s, cost) {
+      const l = Levels.get(s.currentLevel);
+      el.lvNum.textContent = s.currentLevel + 1;
+      el.lvName.textContent = l.name;
+      el.goalLabel.textContent = l.targets ? 'Target split' : 'Target';
+      el.goal.textContent = l.targets ? l.targets.map(fmt).join(' / ') : l.pieces + ' pieces';
+      el.tol.textContent = l.targets ? '±' + l.tolerance + '%' : '';
+      el.pips.innerHTML = Array.from({ length: l.slices }, (_, i) => `<i class="${i < s.slicesLeft ? '' : 'used'}"></i>`).join('');
+      el.pips.setAttribute('aria-label', s.slicesLeft + ' of ' + l.slices);
+      el.accLabel.textContent = l.targets ? 'Accuracy' : 'Pieces';
+      el.acc.textContent = l.targets
+        ? (s.deviation === null ? '–' : Math.max(0, 100 - s.deviation).toFixed(1) + '%')
+        : s.polygons.length + ' / ' + l.pieces;
+      const canUndo = s.undosLeft > 0 && s.history.length > 0 && !s.auto && (s.mode === 'playing' || s.mode === 'failed');
+      const hints = s.hintsLeft + s.wallet.hints;
+      el.hintCount.textContent = Math.min(99, hints);
+      el.btnHint.disabled = s.mode !== 'playing' || !!s.auto;
+      el.btnHint.classList.toggle('busy', s.thinking);
+      el.btnHint.setAttribute('aria-label', 'Hints, ' + hints + ' left');
+      el.btnHint.setAttribute('aria-expanded', String(s.tray));
+      el.undoCount.textContent = s.undosLeft;
+      el.btnUndo.disabled = !canUndo;
+      el.failUndo.disabled = !canUndo;
+      el.failUndo.textContent = s.undosLeft > 0 ? 'Undo slice' : 'No undos left';
+      for (const b of [el.btnMute, el.homeMute]) b.setAttribute('aria-pressed', String(!s.muted));
+      if (s.tray) {
+        el.tipsTitle.textContent = hints + (hints === 1 ? ' hint left' : ' hints left');
+        [el.tipNudge, el.tipGhost, el.tipSolve].forEach((b, i) => {
+          const price = cost(i + 1);
+          b.lastElementChild.textContent = price ? price + (price === 1 ? ' hint' : ' hints') : i && s.hint ? 'Show again' : 'Free';
+          b.disabled = price > hints;
+        });
+      }
+      show('tips', s.tray && s.mode === 'playing' && !s.home);
+      show('failed', s.mode === 'failed' && !s.home);
+      show('complete', s.mode === 'complete' && !s.home);
+    }
+
+    function home(s, target) {
+      document.body.classList.toggle('home', s.home);
+      const stars = Object.values(s.bestScores).reduce((sum, b) => sum + b.stars, 0);
+      const started = stars > 0 || target > 0 || s.history.length > 0;
+      el.homePlayText.textContent = started ? 'Continue' : 'Play';
+      el.homePlayLevel.textContent = started ? 'Level ' + (target + 1) + ': ' + Levels.name(target) : '';
+      el.homeShards.textContent = s.wallet.shards;
+      el.homeShop.setAttribute('aria-label', 'Shop, ' + s.wallet.shards + ' shards');
+      el.homeStars.textContent = stars ? stars + ' of ' + Levels.count * 3 + ' stars' : '';
+      layers();
+    }
+
+    function complete(s) {
+      const last = s.currentLevel === Levels.count - 1;
+      el.doneTitle.textContent = s.outcome.title;
+      el.doneText.textContent = s.outcome.text;
+      const { count, best } = s.combo;
+      el.doneCombo.hidden = count < 2;
+      el.doneCombo.innerHTML = count < 2 ? '' : `Combo x${count}<small>${count >= best ? 'your best' : 'best x' + best}</small>`;
+      if (s.assisted) el.doneCombo.hidden = true;
+      const { shards, hints } = s.outcome.gain;
+      el.doneGain.hidden = !shards;
+      el.doneGain.innerHTML = shards ? SHARD + '+' + shards + (hints ? ' and +' + hints + ' hint' : '') : '';
+      el.doneStars.innerHTML = starRow(s.stars);
+      el.doneStars.setAttribute('aria-label', s.stars + ' of 3 stars');
+      el.doneScore.textContent = s.score;
+      el.doneBest.textContent = s.bestScores[s.currentLevel].score;
+      el.doneNext.textContent = last ? 'All levels' : s.currentLevel % 10 === 9 ? 'Next chapter' : 'Next level';
+    }
+    function fail(s) { el.failTitle.textContent = s.outcome.title; el.failText.textContent = s.outcome.text; }
+
+    function shop(s) {
+      const w = s.wallet, focus = document.activeElement && document.activeElement.dataset.id;
+      el.shopShards.textContent = w.shards;
+      el.shopHints.textContent = w.hints;
+      const art = {
+        pack: p => Array.from({ length: Math.min(p.hints, 5) }, (_, i) => { const x = 60 + (i - (Math.min(p.hints, 5) - 1) / 2) * 20; return `<circle cx="${x}" cy="30" r="8" fill="#fde68a"/><path d="M${x - 3.5} 41h7M${x - 2} 45h4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>`; }).join(''),
+        trail: t => { const stops = t.colors.map((c, i) => `<stop offset="${i / (t.colors.length - 1)}" stop-color="${c}"/>`).join(''); return `<defs><linearGradient id="g-${t.id}" gradientUnits="userSpaceOnUse" x1="14" y1="46" x2="106" y2="14">${stops}</linearGradient></defs><g stroke="url(#g-${t.id})" stroke-linecap="round"><path d="M14 46 106 14" stroke-width="14" opacity=".18"/><path d="M14 46 106 14" stroke-width="7" opacity=".4"/><path d="M14 46 106 14" stroke-width="3"/></g>`; },
+        theme: t => ['36,52 24,30 40,8 58,8 46,52', '52,52 64,8 84,16 96,38 78,52'].map((d, i) => { const c = t.paint([199, 280][i], i); return `<polygon points="${d}" fill="${c.mid}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`; }).join('')
+      };
+      const card = (kind, x) => {
+        const owned = kind !== 'pack' && (!x.price || w.owned.includes(x.id)), on = owned && w[kind] === x.id;
+        const label = on ? 'In use' : owned ? 'Use' : SHARD + x.price;
+        return `<div class="item${on ? ' on' : ''}"><svg viewBox="0 0 120 60" aria-hidden="true">${art[kind](x)}</svg><b>${x.name}</b><button data-kind="${kind}" data-id="${x.id}" ${on || (!owned && w.shards < x.price) ? 'disabled' : ''} aria-label="${x.name}, ${on ? 'in use' : owned ? 'use' : 'buy for ' + x.price + ' shards'}">${label}</button></div>`;
+      };
+      const shelf = (title, kind, list) => `<h3>${title}</h3><div class="shelf">${list.map(x => card(kind, x)).join('')}</div>`;
+      el.shelves.innerHTML = shelf('Hint packs', 'pack', Shop.packs) + shelf('Blade trails', 'trail', Shop.trails) + shelf('Themes', 'theme', Shop.themes);
+      show('shop', true);
+      const again = focus && el.shelves.querySelector(`[data-id="${focus}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
+
+    let chapter = 0;
+    const sumStars = (s, from, to) => { let n = 0; for (let i = from; i < to; i++) if (s.bestScores[i]) n += s.bestScores[i].stars; return n; };
+
+    /** Open the level picker on a chapter (default: the one being played). */
+    function levels(s, unlocked, pick = Math.floor(s.currentLevel / 10)) {
+      chapter = Math.max(0, Math.min(Chapters.length - 1, pick));
+      const hints = Object.values(s.hintsUsed).reduce((sum, n) => sum + n, 0);
+      el.levelsSum.textContent = sumStars(s, 0, Levels.count) + ' / ' + Levels.count * 3 + ' stars' + (hints ? ', ' + hints + (hints === 1 ? ' hint' : ' hints') + ' used' : '');
+      if (!el.pills.children.length) el.pills.innerHTML = Chapters.map((c, i) => `<button class="pill" data-chapter="${i}"><b>Ch ${i + 1}</b><small></small></button>`).join('');
+      [...el.pills.children].forEach((b, i) => {
+        const stars = sumStars(s, i * 10, i * 10 + 10), shut = i * 10 > unlocked;
+        b.className = 'pill' + (shut ? ' shut' : '') + (stars === 30 ? ' full' : '');
+        b.setAttribute('aria-pressed', String(i === chapter));
+        b.setAttribute('aria-label', `Chapter ${i + 1}, ${Chapters[i].name}, ${stars} of 30 stars${shut ? ', locked' : ''}`);
+        b.lastChild.textContent = stars + ' / 30';
+      });
+      const first = chapter * 10, theme = Shop.theme(s.wallet.theme);
+      el.chapterName.textContent = Chapters[chapter].name;
+      el.chapterStars.textContent = sumStars(s, first, first + 10) + ' / 30 stars';
+      el.chapterLock.textContent = first > unlocked ? `Finish level ${first} to open this chapter.` : '';
+      el.grid.innerHTML = Array.from({ length: 10 }, (_, k) => {
+        const i = first + k, l = Levels.get(i), best = s.bestScores[i], open = i <= unlocked, stars = best ? best.stars : 0;
+        const shapes = l.shapes.map(v => `<polygon points="${v.map(p => p.x.toFixed(0) + ',' + p.y.toFixed(0)).join(' ')}"/>`).join('');
+        const fill = open ? theme.paint(l.hue, 0)[theme.id === 'neon' ? 'line' : 'mid'] : '#2b3a56';
+        return `<button class="lv${i === s.currentLevel ? ' current' : ''}" data-level="${i}" ${open ? '' : 'disabled'} aria-label="Level ${i + 1}, ${l.name}, ${open ? stars + ' of 3 stars' : 'locked'}">
+          <b>${i + 1}</b><svg class="shape" viewBox="-225 -225 450 450" fill="${fill}" aria-hidden="true">${shapes}</svg><span class="mini">${starRow(stars)}</span></button>`;
+      }).join('');
+      show('levels', true);
+      const pill = el.pills.children[chapter];
+      el.pills.scrollLeft = pill.offsetLeft - el.pills.offsetLeft - (el.pills.clientWidth - pill.offsetWidth) / 2;
+    }
+    const chapterShown = () => chapter;
+
+    /** Space taken by the HUD (top) and hint line (bottom), so the board fits between. */
+    function insets() {
+      const r = el.hud.getBoundingClientRect();
+      return { top: Math.round(r.bottom), bottom: window.innerHeight < 480 ? 26 : 74 };
+    }
+    return { init, shop, home, hud, hint, complete, fail, levels, chapterShown, show, isOpen, menuOpen, insets, fmt };
+  })();
+
+  /* =====================================================================
+   * Engine: loop, input, rules and state transitions
+   * ===================================================================== */
+  const Engine = (() => {
+    const S = GameState;
+    const HITSTOP = 0.04, MIN_DRAG = 14, MIN_PIECE = 0.008, DAMPING = 6.5, PUSH = 62, THINK_MS = 7;
+    let lastTime = 0, layoutDirty = true, inset = { top: 0, bottom: 0 }, tint = 0, search = null, giveUp = 0;
+
+    const world = p => p.verts.map(v => ({ x: v.x + p.ox, y: v.y + p.oy }));
+    const unlocked = () => { let n = 0; while (n < Levels.count - 1 && S.bestScores[n]) n++; return n; };
+
+    function makePiece(verts, zones) {
+      const c = Geometry.centroid(verts);
+      return {
+        verts, zones, cx: c.x, cy: c.y, area: Geometry.area(verts),
+        reach: Math.max(...verts.map(v => Math.hypot(v.x - c.x, v.y - c.y))),
+        label: Geometry.labelPoint(verts, zones), convex: Geometry.isConvex(verts),
+        tint: tint++ % 5, ox: 0, oy: 0, vx: 0, vy: 0
+      };
+    }
+
+    /* ---------- level flow ---------- */
+    function load(index) {
+      const l = Levels.get(index);
+      tint = 0;
+      dropHint();
+      Object.assign(S, {
+        currentLevel: index, mode: 'playing', slicesLeft: l.slices, undosLeft: l.undos, hintsLeft: l.hints, penalties: 0,
+        particles: [], seams: [], floaters: [], rings: [], history: [], deviation: null, drag: null, outcome: null,
+        tray: false, auto: null, assisted: false, score: 0, stars: 0, resolveTimer: 0, hitstop: 0, shake: 0, flash: 0, intro: 1
+      });
+      S.polygons = l.shapes.map(shape => {
+        const verts = Geometry.toCCW(shape);
+        return makePiece(verts, Geometry.zonesOf(verts, l.zones).map(z => ({ ...z })));
+      });
+      S.totalArea = S.polygons.reduce((sum, p) => sum + p.area, 0);
+      Storage.set('level', index);
+      UI.show('levels', false);
+      UI.hint(l.hint);
+      refresh();
+    }
+    function refresh() { UI.hud(S, hintCost); UI.home(S, resumeLevel()); layoutDirty = true; }
+
+    /* ---------- home ---------- */
+    /** Continue always means the next unsolved level (and keeps a paused attempt at it). */
+    const won = () => S.mode === 'complete' || (S.outcome !== null && S.outcome.won);
+    const resumeLevel = () => { const n = unlocked(); return S.bestScores[n] ? S.currentLevel : n; };
+    function goHome() {
+      if (S.home) return;
+      S.home = true;
+      S.drag = null;
+      S.tray = false;
+      refresh();
+    }
+    function play() {
+      if (!S.home) return;
+      S.home = false;
+      if (won() || resumeLevel() !== S.currentLevel) load(resumeLevel());
+      else { S.intro = 1; refresh(); }
+    }
+
+    /* ---------- slicing ---------- */
+    /** Work out what a drag would do, without doing it. Used by the preview and the real cut. */
+    function planCut(a, b, pieces = S.polygons, clearance = 0) {
+      const plan = { cuts: [], points: [], blocked: null, reason: 'miss' };
+      pieces.forEach((p, index) => {
+        const r = Geometry.splitPolygon(world(p), a, b, S.totalArea * MIN_PIECE);
+        plan.points.push(...r.points);
+        if (!r.ok) { if (r.reason !== 'miss') plan.reason = r.reason; return; }
+        for (const z of p.zones) {
+          const zone = { ...z, x: z.x + p.ox, y: z.y + p.oy };
+          const hit = r.chords.find(c => Geometry.touches(zone, c, clearance));
+          if (!hit || (plan.blocked && plan.blocked.zone.type === 'hazard')) continue;
+          if (z.type === 'edge') {      // mark the spot where the blade meets the steel
+            const near = Geometry.touches(zone, { a: hit.a, b: hit.a }, clearance) ? hit.a : hit.b;
+            plan.blocked = { zone: { type: 'edge', x: near.x, y: near.y, r: 9 } };
+          } else plan.blocked = { zone };
+        }
+        plan.cuts.push({ index, pieces: r.pieces, chords: r.chords });
+      });
+      return plan;
+    }
+
+    function slice(a, b) {
+      const plan = planCut(a, b);
+      if (plan.blocked) return hitZone(plan.blocked.zone);
+      if (!plan.cuts.length) {
+        if (plan.reason === 'miss' && !plan.points.length) return;
+        SoundEngine.playFail();
+        UI.hint(plan.reason === 'sliver' ? 'Too thin! Cut a bigger piece.' : 'Drag all the way through, starting and ending outside.', true);
+        return;
+      }
+      remember();
+      const len = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+      const next = [];
+      S.polygons.forEach((p, i) => {
+        const cut = plan.cuts.find(c => c.index === i);
+        if (!cut) { next.push(p); return; }
+        const zones = p.zones.map(z => ({ ...z, x: z.x + p.ox, y: z.y + p.oy }));
+        for (const verts of cut.pieces) {
+          const q = makePiece(verts, Geometry.zonesOf(verts, zones));
+          // Impulse perpendicular to the cut; lighter pieces fly further.
+          const side = (q.cx - a.x) * nx + (q.cy - a.y) * ny >= 0 ? 1 : -1;
+          const kick = PUSH * Math.min(1.5, Math.max(0.5, 2 * (1 - q.area / p.area)));
+          q.vx = p.vx + nx * side * kick;
+          q.vy = p.vy + ny * side * kick;
+          next.push(q);
+        }
+        for (const c of cut.chords) { S.seams.push({ a: c.a, b: c.b, life: 0.55, max: 0.55 }); burst(c, nx, ny); }
+      });
+      S.seams.push({ a, b, life: 0.32, max: 0.32, streak: true });
+      S.polygons = next;
+      dropHint();
+      S.slicesLeft--;
+      S.hitstop = HITSTOP; S.shake = 5; S.flash = 0.35; S.flashColor = '#fff';
+      SoundEngine.playSlice();
+      UI.hint('');
+      judge();
+      refresh();
+    }
+
+    function hitZone(z) {
+      const burns = z.type === 'hazard';
+      if (burns) SoundEngine.playFail(); else SoundEngine.playClink();
+      for (let i = 0; i < 26; i++) spark(z.x, z.y, Math.random() * Math.PI * 2, 60 + Math.random() * 240, burns ? '#ff8f70' : i % 2 ? '#ffe9b0' : '#e2e8f0');
+      S.shake = burns ? 9 : 4;
+      if (!burns) { UI.hint('Steel! The blade bounced off, no slice lost.', true); return; }
+      remember();
+      dropHint();
+      S.slicesLeft--; S.penalties++;
+      S.flash = 0.8; S.flashColor = '#ff3b4e';
+      say('SLICE BURNED', '#ff8f8f', 26);
+      UI.hint('Red zones burn a slice. Go around them.', true);
+      if (!canStillWin()) lose('Burned!', 'You hit a red zone and ran out of slices.');
+      refresh();
+    }
+
+    /* ---------- rules ---------- */
+    /** Largest gap, in percentage points, between sorted pieces and sorted targets. */
+    function measure(targets) {
+      const got = S.polygons.map(p => p.area / S.totalArea * 100).sort((x, y) => x - y);
+      const want = targets.slice().sort((x, y) => x - y);
+      let worst = 0;
+      for (let i = 0; i < Math.max(got.length, want.length); i++) {
+        // Align the largest pieces first so an unfinished split still gives a sensible reading.
+        worst = Math.max(worst, Math.abs((got[got.length - 1 - i] || 0) - (want[want.length - 1 - i] || 0)));
+      }
+      return { got, worst };
+    }
+    const canStillWin = () => S.slicesLeft > 0;
+
+    function judge() {
+      const l = Levels.get(S.currentLevel);
+      if (l.pieces) {
+        const n = S.polygons.length;
+        if (n >= l.pieces) return win(Math.max(1, 3 - S.penalties), 1, n + ' PIECES!', `You made ${n} pieces.`);
+        say(n + ' pieces', '#fff', 26);
+        if (!canStillWin()) lose('Not enough pieces', `You made ${n} of ${l.pieces}.`);
+        return;
+      }
+      const { got, worst } = measure(l.targets);
+      S.deviation = worst;
+      const split = got.map(v => v.toFixed(1) + '%').join(' / ');
+      const done = got.length === l.targets.length;
+      if (done && worst <= l.tolerance) {
+        const stars = worst <= 1 ? 3 : worst <= 1 + (l.tolerance - 1) / 2 ? 2 : 1;
+        const word = ['', 'NICE!', 'GREAT!', 'PERFECT!'][stars];
+        return win(stars, 1 - worst / l.tolerance, (got.length < 3 ? split + ' — ' : '') + word, split);
+      }
+      if (got.length > l.targets.length) return lose('Too many pieces', `You have ${got.length}, and this level needs ${l.targets.length}.`);
+      if (done) { say(got.length < 3 ? split : 'Off by ' + worst.toFixed(1) + '%', '#ffb4a8', 27); return lose('So close!', `Off by ${worst.toFixed(1)}%. It needs to be within ${l.tolerance}%.`); }
+      if (!canStillWin()) return lose('Out of slices', `You have ${got.length} pieces, and this level needs ${l.targets.length}.`);
+      say(got.length < 4 ? split : got.length + ' pieces', '#fff', 26);
+    }
+
+    function win(stars, precision, shout, text) {
+      if (S.assisted) stars = 1;
+      S.stars = stars;
+      S.score = S.assisted ? 100 : Math.max(100, Math.round(500 + 500 * precision + 150 * S.slicesLeft - 100 * S.penalties));
+      const old = S.bestScores[S.currentLevel];
+      S.bestScores[S.currentLevel] = { score: Math.max(S.score, old ? old.score : 0), stars: Math.max(stars, old ? old.stars : 0) };
+      Storage.set('best', S.bestScores);
+      S.outcome = { won: true, title: ['', 'Nice slicing!', 'Great cut!', 'Perfect!'][stars], text, gain: { shards: 0, hints: 0 } };
+      if (S.assisted) {         // shown, not earned: opens the next level but pays nothing
+        S.outcome.title = 'Solved!';
+        S.outcome.text = 'Now try it yourself to earn shards.';
+        say('SOLVED', '#b8f5d0', 31);
+        S.mode = 'resolving'; S.resolveTimer = 1.25;
+        SoundEngine.playPerfect(1);
+        return;
+      }
+      S.outcome.gain = reward(stars);
+      say(shout, stars === 3 ? '#ffd76a' : '#b8f5d0', 31);
+      S.mode = 'resolving'; S.resolveTimer = 1.25;
+      SoundEngine.playPerfect(stars);
+      streak(stars);
+    }
+
+    /** Three stars on a new level builds the combo; replaying the same level only keeps it. */
+    function streak(stars) {
+      const c = S.combo;
+      if (stars < 3) return endStreak();
+      if (c.last === S.currentLevel) return;
+      c.count++;
+      c.last = S.currentLevel;
+      c.best = Math.max(c.best, c.count);
+      Storage.set('combo', c);
+      if (c.count < 2) return;
+      const power = Math.min(c.count, 6);
+      for (let i = 0; i < Math.min(power, 4); i++) S.rings.push({ life: 0.8 + i * 0.16, max: 0.8 });
+      for (let i = 0; i < power * 22; i++) {
+        const a = Math.random() * Math.PI * 2;
+        spark(Math.cos(a) * 60, Math.sin(a) * 60, a, 160 + Math.random() * 90 * power, i % 3 ? '#ffd76a' : '#ffffff');
+      }
+      const low = Math.max(...S.polygons.flatMap(p => p.verts.map(q => q.y + p.oy)));
+      S.floaters.push({ text: 'COMBO x' + c.count, color: '#ffc53d', size: 26 + power * 3, x: 0, y: Math.min(238, low + 48), life: 1.7, max: 1.7 });
+      SoundEngine.playCombo(c.count);
+    }
+    function endStreak() {
+      if (!S.combo.count) return;
+      S.combo.count = 0;
+      S.combo.last = -1;
+      Storage.set('combo', S.combo);
+    }
+    function lose(title, text) {
+      S.outcome = { won: false, title, text };
+      S.mode = 'resolving'; S.resolveTimer = 0.75;
+    }
+    function resolve() {
+      S.auto = null;
+      if (S.outcome.won) { UI.complete(S); S.mode = 'complete'; }
+      else { endStreak(); UI.fail(S); S.mode = 'failed'; UI.hint(''); SoundEngine.playFail(); }
+      refresh();
+    }
+
+    /* ---------- undo ---------- */
+    function remember() {
+      S.history.push({
+        slicesLeft: S.slicesLeft, deviation: S.deviation, hint: S.hint, answer: S.answer,
+        polygons: S.polygons.map(p => ({ ...p, verts: p.verts.map(v => ({ ...v })), zones: p.zones.map(z => ({ ...z })) }))
+      });
+    }
+    function undo() {
+      if (!S.history.length || S.undosLeft <= 0 || (S.mode !== 'playing' && S.mode !== 'failed') || S.auto || UI.menuOpen()) return;
+      S.tray = false;
+      const h = S.history.pop();
+      dropHint();
+      S.answer = h.answer;
+      S.hint = h.hint;        // a hint already paid for comes back with its position
+      S.polygons = h.polygons; S.slicesLeft = h.slicesLeft; S.deviation = h.deviation;
+      S.undosLeft--; S.penalties++;
+      S.mode = 'playing'; S.outcome = null; S.drag = null;
+      S.seams = []; S.floaters = [];
+      SoundEngine.playButton();
+      UI.hint(Levels.get(S.currentLevel).hint);
+      refresh();
+    }
+
+    /* ---------- hints: 1 nudge, 2 ghost line, 3 solution ---------- */
+    function dropHint() { search = null; S.thinking = false; S.hint = null; S.answer = null; S.want = 0; }
+
+    /** Price in hints. A nudge is always free, and a ghost line already bought here counts towards the solution. */
+    function hintCost(tier) {
+      const ghosted = !!S.hint && S.hint.tier === 2;
+      return tier === 1 ? 0 : tier === 2 ? (ghosted ? 0 : 1) : ghosted ? 1 : 2;
+    }
+    function spend(n) {
+      if (!n) return;
+      const free = Math.min(n, S.hintsLeft);
+      S.hintsLeft -= free;
+      S.wallet.hints = Math.max(0, S.wallet.hints - (n - free));
+      S.hintsUsed[S.currentLevel] = (S.hintsUsed[S.currentLevel] || 0) + 1;
+      Storage.set('hints', S.hintsUsed);
+      saveWallet();
+    }
+    function toggleTray() {
+      if (S.mode !== 'playing' || S.home || S.auto || S.thinking || UI.menuOpen()) return;
+      S.tray = !S.tray;
+      refresh();
+    }
+    function useHint(tier) {
+      if (S.mode !== 'playing' || S.home || S.auto || S.thinking || UI.menuOpen()) return;
+      const cost = hintCost(tier);
+      if (cost > S.hintsLeft + S.wallet.hints) return;
+      S.tray = false;
+      S.drag = null;
+      if (tier === 3) {
+        S.auto = { stage: 'find', t: 0, cost, paid: false };
+        S.thinking = true;
+        UI.hint('Watch how it is done…');
+      } else if (S.answer) return giveHint(tier);
+      else {
+        S.want = tier;
+        S.thinking = true;
+        UI.hint('Finding a good cut…');
+      }
+      refresh();
+    }
+    function giveHint(tier) {
+      if (S.hint && S.hint.tier === 2) tier = 2;      // never swap a paid line for a nudge
+      spend(hintCost(tier));
+      S.hint = { ...S.answer, tier, age: 0 };
+      SoundEngine.playHint();
+      UI.hint(tier === 1 ? 'Your next cut passes near both glowing spots.' : 'Drag along the glowing line, all the way through.');
+      refresh();
+    }
+
+    /** The solution plays itself: find a cut, draw it, slice, repeat until the level is done. */
+    function playSolution(dt) {
+      const m = S.auto;
+      if (m.stage === 'find' || S.mode !== 'playing') return;
+      m.t += dt;
+      if (m.stage === 'rest') {
+        if (m.t > 0.4) { m.stage = 'find'; S.thinking = true; }
+        return;
+      }
+      const { a, b } = S.answer, k = Math.max(0, Math.min(1, (m.t - 0.2) / 0.9)), t = k * k * (3 - 2 * k);
+      S.drag = { id: 'auto', a, b: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, plan: null };
+      if (m.t < 1.25) return;
+      S.drag = null;
+      m.stage = 'rest';
+      m.t = 0;
+      slice(a, b);
+    }
+    /** No way to win from here: put the level back to its start and solve that instead. */
+    function rewind() {
+      const h = S.history[0];
+      S.polygons = h.polygons; S.slicesLeft = h.slicesLeft; S.deviation = h.deviation;
+      S.history = []; S.seams = []; S.floaters = [];
+      S.intro = 1;
+      S.thinking = true;
+      UI.hint('Starting fresh to show a clean solution…');
+    }
+
+    /* ---------- shards and shop ---------- */
+    const saveWallet = () => Storage.set('wallet', S.wallet);
+
+    /** Each level pays once for clearing it and once for three stars, so replays can't be farmed. */
+    function reward(stars) {
+      const w = S.wallet, had = w.paid[S.currentLevel] || 0, gain = { shards: 0, hints: 0 };
+      if (had < 1) {
+        gain.shards += Shop.REWARD.clear;
+        if ((Object.keys(w.paid).length + 1) % Shop.REWARD.hintEvery === 0) gain.hints = 1;
+      }
+      if (had < 2 && stars === 3) gain.shards += Shop.REWARD.perfect;
+      w.paid[S.currentLevel] = Math.max(had, stars === 3 ? 2 : 1);
+      w.shards += gain.shards;
+      w.hints += gain.hints;
+      saveWallet();
+      return gain;
+    }
+    function buy(kind, id) {
+      const w = S.wallet;
+      if (kind === 'pack') {
+        const p = Shop.packs.find(x => x.id === id);
+        if (!p || w.shards < p.price) return;
+        w.shards -= p.price;
+        w.hints += p.hints;
+        SoundEngine.playCombo(2);
+      } else {
+        const x = (kind === 'trail' ? Shop.trails : Shop.themes).find(y => y.id === id);
+        if (!x) return;
+        if (x.price && !w.owned.includes(id)) {
+          if (w.shards < x.price) return;
+          w.shards -= x.price;
+          w.owned.push(id);
+          SoundEngine.playCombo(4);
+        } else SoundEngine.playButton();
+        w[kind] = id;
+      }
+      saveWallet();
+      UI.shop(S);
+      refresh();
+    }
+    /** Read a saved wallet defensively. Players from before the shop are paid for levels already beaten. */
+    function loadWallet() {
+      const raw = Storage.get('wallet', null), w = S.wallet, whole = n => Number.isInteger(n) && n >= 0;
+      if (raw && typeof raw === 'object') {
+        if (whole(raw.shards)) w.shards = raw.shards;
+        if (whole(raw.hints)) w.hints = raw.hints;
+        if (raw.paid && typeof raw.paid === 'object') for (let i = 0; i < Levels.count; i++) if (raw.paid[i] === 1 || raw.paid[i] === 2) w.paid[i] = raw.paid[i];
+        const known = [...Shop.trails, ...Shop.themes].map(x => x.id);
+        if (Array.isArray(raw.owned)) w.owned = known.filter(id => raw.owned.includes(id));
+        for (const [kind, list] of [['trail', Shop.trails], ['theme', Shop.themes]]) if (list.some(x => x.id === raw[kind] && (!x.price || w.owned.includes(x.id)))) w[kind] = raw[kind];
+        return;
+      }
+      for (const [i, b] of Object.entries(S.bestScores)) {
+        w.paid[i] = b.stars === 3 ? 2 : 1;
+        w.shards += Shop.REWARD.clear + (b.stars === 3 ? Shop.REWARD.perfect : 0);
+      }
+      w.hints = Shop.START_HINTS + Math.floor(Object.keys(w.paid).length / Shop.REWARD.hintEvery);
+      saveWallet();
+    }
+
+    /** Runs a few milliseconds per frame so the game never stutters. */
+    function think() {
+      if (!search) {
+        if (S.polygons.some(p => Math.abs(p.vx) + Math.abs(p.vy) > 2)) return;   // let pieces settle first
+        giveUp = performance.now() + 6000;
+        search = HintSolver.solve({
+          pieces: S.polygons.map(p => ({ verts: world(p), area: p.area, ox: 0, oy: 0, zones: p.zones.map(z => ({ ...z, x: z.x + p.ox, y: z.y + p.oy })) })),
+          slices: S.slicesLeft, level: Levels.get(S.currentLevel), total: S.totalArea, plan: planCut,
+          seeds: Levels.get(S.currentLevel).solution
+        });
+      }
+      const stop = performance.now() + THINK_MS;
+      let step;
+      do { step = search.next(); } while (!step.done && performance.now() < stop);
+      if (!step.done && performance.now() < giveUp) return;
+      search = null;
+      S.thinking = false;
+      if (step.done && step.value) {
+        S.answer = step.value;
+        if (!S.auto) return giveHint(S.want);
+        if (!S.auto.paid) { spend(S.auto.cost); S.auto.paid = true; S.hint = null; }
+        S.assisted = true;
+        S.auto.stage = 'draw';
+        S.auto.t = 0;
+      } else if (S.auto && S.history.length) {
+        rewind();
+      } else {
+        S.auto = null;
+        S.want = 0;
+        SoundEngine.playFail();
+        UI.hint('No winning cut found from here. Undo or restart! (No hint used.)', true);
+      }
+      refresh();
+    }
+
+    /* ---------- juice ---------- */
+    function spark(x, y, angle, speed, color) {
+      if (S.particles.length > 420) return;
+      const life = 0.3 + Math.random() * 0.5;
+      S.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life, max: life, size: 1.5 + Math.random() * 2.5, color });
+    }
+    function burst(c, nx, ny) {
+      const dx = c.b.x - c.a.x, dy = c.b.y - c.a.y, along = Math.atan2(dy, dx), out = Math.atan2(ny, nx);
+      const count = Math.min(60, 14 + Math.hypot(dx, dy) / 6), dust = [...Shop.trail(S.wallet.trail).colors, Shop.theme(S.wallet.theme).paint(Levels.get(S.currentLevel).hue, 0).line];
+      for (let i = 0; i < count; i++) {
+        const t = Math.random();
+        const angle = i % 3 ? along + (Math.random() - 0.5) * 0.7 : out + (Math.random() < 0.5 ? Math.PI : 0) + (Math.random() - 0.5);
+        spark(c.a.x + dx * t, c.a.y + dy * t, angle, 50 + Math.random() * 300, dust[i % dust.length]);
+      }
+    }
+    function say(text, color, size) {
+      let top = Infinity;
+      for (const p of S.polygons) for (const v of p.verts) top = Math.min(top, v.y + p.oy);
+      S.floaters = [{ text, color, size, x: 0, y: Math.max(-228, top - 24), life: 1.7, max: 1.7 }];
+    }
+
+    /* ---------- simulation ---------- */
+    function update(dt) {
+      S.time += dt;
+      if (S.home) return;
+      if (S.hitstop > 0) { S.hitstop -= dt; return; }
+      S.intro = Math.max(0, S.intro - dt * 3.2);
+      S.shake = S.shake < 0.1 ? 0 : S.shake * Math.exp(-11 * dt);
+      S.flash = Math.max(0, S.flash - dt * 4);
+      if (S.hint) S.hint.age += dt;
+      if (S.auto) playSolution(dt);
+      const drag = Math.exp(-DAMPING * dt);
+      for (const p of S.polygons) {
+        p.ox += p.vx * dt; p.oy += p.vy * dt;
+        p.vx *= drag; p.vy *= drag;
+      }
+      if (S.polygons.some(p => Math.abs(p.vx) + Math.abs(p.vy) > 0.5)) keepApart();
+      for (const p of S.particles) {
+        p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vx *= 1 - 2.6 * dt; p.vy = p.vy * (1 - 2.6 * dt) + 170 * dt;
+      }
+      for (const list of [S.seams, S.floaters, S.rings]) for (const o of list) o.life -= dt;
+      S.particles = S.particles.filter(o => o.life > 0);
+      S.seams = S.seams.filter(o => o.life > 0);
+      S.floaters = S.floaters.filter(o => o.life > 0);
+      S.rings = S.rings.filter(o => o.life > 0);
+      if (S.mode === 'resolving' && (S.resolveTimer -= dt) <= 0) resolve();
+    }
+    /** Nudge neighbours so separating pieces never overlap. */
+    function keepApart() {
+      const ps = S.polygons.filter(p => p.convex);
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        const m = Geometry.separation(world(a), world(b), 0.5);
+        if (!m) continue;
+        const k = b.area / (a.area + b.area);
+        a.ox -= m.x * k; a.oy -= m.y * k;
+        b.ox += m.x * (1 - k); b.oy += m.y * (1 - k);
+      }
+    }
+
+    function frame(now) {
+      const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+      lastTime = now;
+      if (layoutDirty) { inset = UI.insets(); layoutDirty = false; }
+      Renderer.resize(inset.top, inset.bottom);
+      update(dt);
+      if (S.thinking && !S.home) think();
+      if (S.drag) S.drag.plan = planCut(S.drag.a, S.drag.b);
+      Renderer.draw(S);
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- actions ---------- */
+    const click = fn => (...args) => { SoundEngine.playButton(); fn(...args); };
+    const actions = {
+      restart: click(() => load(S.currentLevel)),
+      undo,
+      hint: click(toggleTray),
+      useHint: click(useHint),
+      openShop: click(() => { S.tray = false; S.drag = null; refresh(); UI.shop(S); }),
+      buy,
+      next: click(() => S.currentLevel < Levels.count - 1 ? load(S.currentLevel + 1) : UI.levels(S, unlocked())),
+      home: click(goHome),
+      play: click(play),
+      pick: click(index => { S.home = false; load(index); }),
+      openLevels: click(() => { S.drag = null; S.tray = false; refresh(); UI.levels(S, unlocked()); }),
+      openMore: click(() => { UI.show('more', true); }),
+      chapter: click(c => { UI.levels(S, unlocked(), c); }),
+      closeMenu: click(() => { UI.show('levels', false); UI.show('more', false); UI.show('shop', false); }),
+      toggleMute() {
+        S.muted = !S.muted;
+        SoundEngine.setMuted(S.muted);
+        Storage.set('muted', S.muted);
+        SoundEngine.playButton();
+        refresh();
+      }
+    };
+
+    function bindInput(canvas) {
+      // First gesture anywhere wakes the audio; capture phase so buttons count too.
+      window.addEventListener('pointerdown', SoundEngine.unlock, true);
+      window.addEventListener('keydown', SoundEngine.unlock, true);
+
+      const at = e => { const r = canvas.getBoundingClientRect(); return Renderer.toWorld(e.clientX - r.left, e.clientY - r.top); };
+      canvas.addEventListener('pointerdown', e => {
+        if (S.tray) { S.tray = false; refresh(); }
+        if (S.home || S.auto || S.mode !== 'playing' || S.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+        const p = at(e);
+        S.drag = { id: e.pointerId, a: p, b: p, plan: planCut(p, p) };
+      });
+      canvas.addEventListener('pointermove', e => { if (S.drag && S.drag.id === e.pointerId) S.drag.b = at(e); });
+      canvas.addEventListener('pointerup', e => {
+        if (!S.drag || S.drag.id !== e.pointerId) return;
+        const a = S.drag.a, b = at(e);
+        S.drag = null;
+        if (S.mode === 'playing' && Math.hypot(b.x - a.x, b.y - a.y) >= MIN_DRAG) slice(a, b);
+      });
+      const cancel = e => { if (S.drag && (!e.pointerId || e.pointerId === S.drag.id)) S.drag = null; };
+      canvas.addEventListener('pointercancel', cancel);
+      window.addEventListener('blur', cancel);
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.toLowerCase(), modal = UI.menuOpen();
+        if (key === 'm') actions.toggleMute();
+        else if (key === 'escape') { if (modal) actions.closeMenu(); else { S.drag = null; if (S.tray) { S.tray = false; refresh(); } } }
+        else if (modal) {
+          const step = key === 'arrowright' ? 1 : key === 'arrowleft' ? -1 : 0;
+          if (step && UI.isOpen('levels')) { e.preventDefault(); actions.chapter(UI.chapterShown() + step); }
+        }
+        else if (S.home) {
+          // With no button focused, Enter or Space starts the game.
+          if ((key === 'enter' || key === ' ') && !(document.activeElement && document.activeElement.closest('button'))) { e.preventDefault(); actions.play(); }
+        }
+        else if (key === 'r') actions.restart();
+        else if (key === 'z') actions.undo();
+        else if (key === 'h') actions.hint();
+        else if (S.tray && '123'.includes(key)) actions.useHint(Number(key));
+      });
+      window.addEventListener('resize', () => { layoutDirty = true; });
+    }
+
+    function init() {
+      const canvas = document.getElementById('game');
+      // Before the 100-level edition, 11-15 were different levels: set those results aside.
+      if (Storage.get('edition', 0) < 100) {
+        for (const key of ['best', 'hints']) {
+          const old = Storage.get(key, null);
+          if (!old || typeof old !== 'object') continue;
+          Storage.set(key + 'Before100', old);
+          Storage.set(key, Object.fromEntries(Object.entries(old).filter(([i]) => Number(i) < Handcrafted.length)));
+        }
+        Storage.set('edition', 100);
+      }
+      const best = Storage.get('best', {});
+      if (best && typeof best === 'object') {
+        for (let i = 0; i < Levels.count; i++) {
+          const b = best[i];
+          if (b && Number.isFinite(b.score) && Number.isFinite(b.stars)) S.bestScores[i] = { score: b.score, stars: b.stars };
+        }
+      }
+      loadWallet();
+      const used = Storage.get('hints', {});
+      if (used && typeof used === 'object') {
+        for (let i = 0; i < Levels.count; i++) if (Number.isInteger(used[i]) && used[i] > 0) S.hintsUsed[i] = used[i];
+      }
+      const combo = Storage.get('combo', null);
+      if (combo && [combo.count, combo.best, combo.last].every(Number.isInteger)) S.combo = { count: Math.max(0, combo.count), best: Math.max(0, combo.best), last: combo.last };
+      S.muted = Storage.get('muted', false) === true;
+      SoundEngine.setMuted(S.muted);
+      Renderer.init(canvas);
+      UI.init(actions);
+      bindInput(canvas);
+      const saved = Storage.get('level', 0), next = unlocked();
+      load(S.bestScores[next] && Number.isInteger(saved) && saved >= 0 && saved < Levels.count ? saved : next);
+      requestAnimationFrame(now => { lastTime = now; frame(now); });
+    }
+    return { init };
+  })();
+
+  document.addEventListener('DOMContentLoaded', () => { Engine.init(); });
+})();
+</script>
+</body>
+</html>

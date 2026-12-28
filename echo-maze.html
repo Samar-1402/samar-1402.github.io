@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Echo Maze</title>
+<meta name="claude:search" content="Echo Maze is an atmospheric browser puzzle game. You steer a glowing orb through a pitch-black maze with invisible walls and send out cyan sonar pings that light the walls for a moment. One hundred levels in ten chapters, limited pings, three-star ratings, silent glass walls, pulsing chime tiles, run playback and synthesised sound. Also described as a sonar maze, echolocation game or dark labyrinth.">
+<meta name="theme-color" content="#070b14">
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#0d1524;--line:#1d2c42;--ink:#dcf3f8;--dim:#8aa5b5;--cy:#4be4f7;--warm:#ffc39a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+body{font:16px/1.45 ui-rounded,"SF Pro Rounded","Segoe UI Variable","Segoe UI",Roboto,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:fixed;inset:0;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.solid{background:var(--bg);overflow-y:auto}
+.btn{min-height:52px;padding:0 28px;border-radius:26px;font-weight:600;font-size:17px;white-space:nowrap;border:1.5px solid #2c4560;color:var(--ink);background:var(--bg)}
+.btn:hover{border-color:var(--cy)}
+.btn.main{background:var(--cy);border-color:var(--cy);color:#04222b}
+.btn.main:hover{background:#86effb}
+.icon{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);flex:none}
+.icon:hover{background:#142034}
+.icon svg,.pill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#mute{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+#mute .off,#mute[aria-pressed=true] .on{display:none}
+#mute[aria-pressed=true] .off{display:inline}
+#mute[aria-pressed=true]{color:var(--dim)}
+.stars{display:inline-flex;gap:3px;vertical-align:middle}
+.stars svg{width:20px;height:20px;fill:none;stroke:#4a6176;stroke-width:1.6;stroke-linejoin:round;transition:fill .3s,stroke .3s}
+.stars svg.on{fill:var(--warm);stroke:var(--warm)}
+
+#home{display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#home>*{pointer-events:auto}
+#home .top{flex:1 1 0}
+#home h1{margin:0;width:min(300px,72vw,52vh);line-height:0}
+#home h1 svg{width:100%;height:auto;overflow:visible;fill:none;stroke:#e9fbff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+#home p{margin:26px 0 30px;color:var(--dim);text-align:center;max-width:300px}
+#home .acts{display:flex;flex-direction:column;gap:12px;width:min(260px,80vw)}
+#home .foot{flex:1.2 1 0;display:flex;align-items:flex-end}
+.quiet{min-height:44px;padding:0 16px;color:var(--dim);font-size:15px}
+.quiet:hover{color:var(--ink)}
+
+.wrap{max-width:560px;margin:0 auto}
+.head{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 48px 14px -6px}
+.head h2{margin:0;font-size:22px;font-weight:600;flex:1}
+#total{color:var(--dim);font-size:15px;white-space:nowrap}
+#tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 6px;scroll-padding:0 40%;touch-action:pan-x}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;min-width:66px;min-height:52px;padding:6px 12px;border-radius:26px;border:1.5px solid var(--line);background:var(--bg);line-height:1.2;font-weight:600;font-size:15px}
+#tabs small{display:block;font-size:13px;font-weight:400;color:var(--dim);font-variant-numeric:tabular-nums}
+#tabs button:hover{border-color:var(--cy)}
+#tabs .shut{color:var(--dim);border-style:dashed}
+#tabs [aria-selected=true]{background:var(--cy);border:1.5px solid var(--cy);color:#04222b}#tabs [aria-selected=true] small{color:#0b3f4b}
+#about{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:14px 0 0}
+#about h3{margin:0;font-size:19px;font-weight:600;line-height:1.2}#about span{color:var(--warm);font-size:15px;white-space:nowrap}
+#note{margin:3px 0 14px;color:var(--dim);font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#grid button{text-align:left;padding:12px 14px;border-radius:14px;background:var(--panel);border:1.5px solid var(--line);min-height:80px;display:flex;flex-direction:column;justify-content:space-between}
+#grid button:not(:disabled):hover{border-color:var(--cy)}
+#grid button:disabled{background:none;color:#5f7789;cursor:default;border-style:dashed}
+#grid b{font-size:22px;font-weight:600;line-height:1.1}
+#grid span{font-size:15px;line-height:1.25}
+#grid .r{display:flex;justify-content:space-between;align-items:center}
+#grid .stars svg{width:16px;height:16px}
+#grid .lock{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+
+#game{display:grid;pointer-events:none;grid-template:"top" 44px "stat" 40px "area" minmax(0,1fr) "say" 46px "bar" 48px/minmax(0,1fr);max-width:640px;margin:0 auto}
+#game button{pointer-events:auto}
+#top{position:relative;grid-area:top;display:flex;align-items:center;margin:0 44px 0 -6px}
+#label{flex:1;text-align:center;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat{grid-area:stat;display:flex;justify-content:center;align-items:center;gap:26px;color:var(--dim);font-size:15px;white-space:nowrap}
+#stat>div{display:flex;align-items:center;gap:7px;line-height:1}
+#stat b{color:var(--cy);font-size:20px;font-weight:600;min-width:1.3em;font-variant-numeric:tabular-nums}
+#stat b.low{color:var(--warm)}
+#area{grid-area:area}
+#say{grid-area:say;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.3;color:var(--ink);opacity:0;transition:opacity .7s ease}
+#say.show{opacity:1}
+#bar{grid-area:bar;display:flex;justify-content:center;gap:12px}
+.pill{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.pill:hover{border-color:var(--cy)}
+.pill:disabled{color:#5f7789;border-style:dashed;cursor:default}
+.pill.call{animation:call 1.8s ease-in-out infinite}
+@keyframes call{50%{border-color:var(--warm);color:var(--warm)}}
+
+#skip{position:absolute;left:6px;top:4px;min-height:36px;padding:0 14px;font-size:14px;display:none}
+#skip::after{content:"";position:absolute;inset:-5px}
+#game.replay #skip{display:flex}#game.replay #label{padding-left:26px}
+@media (max-width:359px){#label{font-size:15px}}
+#game.replay :is([data-home],#stat,#say,#bar){visibility:hidden}
+.fadein{animation:fadein .5s ease both}.fadein>.in{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.fadeout{animation:fadein .35s ease reverse both;pointer-events:none}
+@keyframes fadein{from{opacity:0}}@keyframes rise{from{transform:translateY(14px)}}
+#win{display:grid;place-items:safe center}
+#win .in{width:min(340px,100%);text-align:center}
+#win h2{margin:0;font-size:28px;line-height:1.1;font-weight:600}
+#win p{margin:8px 0 0;color:var(--dim)}
+#win .stars{gap:8px;margin:12px 0 2px}
+#win .stars svg{width:38px;height:38px}
+#map{display:block;width:100%;height:min(35vh,300px);margin:14px 0 0}
+#win .cap{font-size:14px;margin:6px 0 10px}
+#watch{margin:0 auto 18px;color:var(--cy);border-color:#2c4560}#watch svg{width:18px;height:18px}
+#win .acts{display:flex;flex-direction:column;gap:10px}
+#win .two{display:flex;gap:10px}
+#win .two .btn{flex:1;padding:0 8px}
+
+#more{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:16px;overflow-y:auto}
+#more .card{width:min(380px,100%);background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 18px 18px}
+#more .head{margin:0 -8px 8px 0}
+#more .g{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#more .g svg{width:52px;height:52px;flex:none;border-radius:12px;background:var(--bg)}
+#more .g b{font-weight:600;display:block}
+#more .g span{color:var(--dim);font-size:15px}
+#more a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:6px;border-radius:24px;border:1.5px solid #2c4560;color:var(--cy);text-decoration:none;font-weight:600}
+#more a:hover{border-color:var(--cy)}
+
+@media (max-height:640px) and (orientation:portrait){#win h2{font-size:23px;padding:0 36px}#win .stars{margin:8px 0 0}#win .stars svg{width:30px;height:30px}#map{height:28vh;margin-top:8px}#watch{margin-bottom:12px}#win .btn{min-height:46px}}
+@media (min-width:680px) and (min-height:481px){#mute{right:calc(50vw - 308px)}}
+@media (min-width:820px){#levels .wrap{max-width:760px}#levels .head{margin-right:124px}#tabs{justify-content:space-between;gap:6px}#tabs button{padding:6px 8px}#grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-height:480px) and (orientation:landscape){
+ #game{grid-template:"top area bar" 44px "stat area bar" 84px "say area bar" minmax(0,1fr)/170px minmax(0,1fr) 120px;max-width:none;gap:0 10px}
+ #top{margin-right:0}#label{text-align:left;font-size:14px;line-height:1.2;white-space:normal}
+ #stat{flex-direction:column;gap:6px;align-items:flex-start}
+ #say{place-items:end start;text-align:left}
+ #bar{flex-direction:column;justify-content:flex-end}
+ #home{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:24px;justify-items:center}
+ #home .top{display:none}#home h1{grid-row:1/5;align-self:center;width:min(300px,60vh)}
+ #home p{grid-column:2;grid-row:2;margin:0 0 12px}#home .acts{grid-column:2;grid-row:3}#home .foot{grid-column:2;grid-row:4}
+ #grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #win .in{width:min(660px,100%);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:28px;align-items:center}
+ #map{grid-area:1/1/5/2;height:min(54vh,210px);margin:0}#win .cap{grid-area:5/1;margin:6px 0 8px}#watch{grid-area:6/1;margin:0 auto}
+ #win h2{grid-area:1/2;font-size:24px}#win .stars{grid-area:2/2;justify-self:center}#win #wText{grid-area:3/2;margin:4px 0 14px}#win .acts{grid-area:4/2/7/3}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Echo Maze playfield"></canvas>
+
+<main id="home" class="screen">
+  <div class="top"></div>
+  <h1 aria-label="Echo Maze"><svg viewBox="0 0 306 230" aria-hidden="true">
+    <g><path d="M53 10H5V100H53M5 55H45"/><path transform="translate(82 0)" d="M47.8 52.2A28 28 0 1 0 47.8 91.8"/><path transform="translate(159 0)" d="M0 5V100M0 72a28 28 0 0 1 56 0V100"/><circle id="o" cx="272" cy="72" r="28"/></g>
+    <g transform="translate(0 122)"><path d="M5 100V10L42 62L79 10V100"/><g transform="translate(103 0)"><circle cx="28" cy="72" r="28"/><path d="M56 44V100"/></g><path transform="translate(186 0)" d="M0 44H44L0 100H44"/><path transform="translate(248 0)" d="M0 72H56A28 28 0 1 0 47.8 91.8"/></g>
+  </svg></h1>
+  <p>The walls are there. You just have to listen for them.</p>
+  <div class="acts"><button class="btn main" id="play">Play</button><button class="btn" id="toLevels">Levels</button></div>
+  <div class="foot"><button class="quiet" id="toMore">More Games</button></div>
+</main>
+
+<section id="levels" class="screen solid" hidden aria-label="Levels"><div class="wrap">
+  <div class="head"><button class="icon" data-home aria-label="Back to home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Levels</h2><span id="total"></span></div>
+  <div id="tabs" role="tablist" aria-label="Chapters"></div>
+  <div id="about"><h3 id="chName"></h3><span id="chStars"></span></div><p id="note"></p>
+  <div id="grid"></div>
+</div></section>
+
+<section id="game" class="screen" hidden aria-label="Game">
+  <div id="top"><button class="icon" data-home aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button class="pill" id="skip">Skip</button><div id="label"></div></div>
+  <div id="stat"><div>Pings left<b id="pings">0</b></div><div>Stars <span class="stars" id="live"></span></div></div>
+  <div id="area"></div>
+  <div id="say" role="status"></div>
+  <div id="bar"><button class="pill" id="restart"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg>Restart</button><button class="pill" id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0V16h-7z"/></svg><span>Hint</span></button></div>
+</section>
+
+<section id="win" class="screen solid" hidden aria-label="Level complete"><div class="in">
+  <h2 id="wTitle"></h2><div class="stars" id="wStars"></div><p id="wText"></p>
+  <canvas id="map" aria-hidden="true"></canvas><p class="cap">Your route, with every ping you sent</p>
+  <button class="pill" id="watch"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg>Watch Run</button>
+  <div class="acts"><button class="btn main" id="next">Next level</button><div class="two"><button class="btn" id="again">Replay</button><button class="btn" data-levels>Levels</button></div></div>
+</div></section>
+
+<button class="icon" id="mute" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+
+<div id="more" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card">
+  <div class="head"><h2 id="mh">More Games</h2><button class="icon" id="closeMore" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="g"><svg viewBox="0 0 52 52"><path d="M10 34L20 12l8 5-7 24zM26 41l7-22 10 9-5 13z" fill="#ffc39a"/><path d="M33 8L21 46" stroke="#e9fbff" stroke-width="2" stroke-linecap="round"/></svg><div><b>Split &amp; Slice</b><span>Cut shapes to hit the target.</span></div></div>
+  <div class="g"><svg viewBox="0 0 52 52" fill="none" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38H26V16H42" stroke="#4be4f7"/><path d="M20 44l12-12M20 10l12 12" stroke="#e9fbff"/><circle cx="43" cy="16" r="3.500" fill="#ffc39a"/></svg><div><b>Nocturne Grid</b><span>Bend light beams through the dark.</span></div></div>
+  <a href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const TAU = Math.PI * 2;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+/* ---------- Chapters: ten sets of ten levels ----------
+   gen holds [first level, last level] of the chapter; levels between are blended.
+   w h grid   len route length as a share of all cells   river 1 = long halls, 0 = many short branches
+   loops extra openings   glass share of inner walls   tiles pulse tiles   hot seconds a tile is dangerous
+   decay glow seconds   glassLife glow seconds on glass   reach ping radius in cells   slack par generosity */
+const CHAPTERS = [
+  { name: 'First Echoes', note: 'Learn to see with sound.' },
+  { name: 'Wider Halls', note: 'Bigger mazes, tighter ping budgets.', tip: 'The halls are wider here. Make every ping count.',
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.9, .8], loops: [1, 3], slack: [1.25, 1.1] },
+    names: 'Long Gallery,Side Doors,High Ceiling,The Atrium,Cross Breeze,Back Stairs,Quiet Wing,Loose Ends,Far Corner,Grand Hall' },
+  { name: 'Silent Glass', note: 'Glass glows dimmer and fades sooner.', tip: 'Glass fades fast here. Look for violet lines first.',
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [1, 2], glass: [.25, .5], glassLife: [1.6, 1.2], slack: [1.25, 1.2] },
+    names: 'Thin Pane,Frosted,Shop Window,Cold Mirror,Greenhouse,Hairline,Clear Night,Skylight,Paper Walls,Glass Heart' },
+  { name: 'Echo Chimes', note: 'Pulse tiles guard the short cuts. A safe way round always exists.', tip: 'There is always a way round the red tiles.',
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [0, 1], tiles: [3, 8], hot: [1.3, 1.5], slack: [1.25, 1.15] },
+    names: 'First Chime,Doorbell,Wind Chime,Music Box,Red Bells,Side Step,Off Beat,Quarter Past,Carillon,Bell Tower' },
+  { name: 'Twin Forks', note: 'More branches, deeper dead ends.', tip: 'Many branches ahead. Ping where the paths split.',
+    gen: { w: [9, 10], h: [12, 15], len: [.28, .36], river: [.6, .45], loops: [0, 1], slack: [1.25, 1.2] },
+    names: 'Either Or,Left Hand,Second Guess,Split Road,Wrong Turn,Branch Line,River Delta,Two Minds,Antlers,The Thicket' },
+  { name: 'Dimming Pulse', note: 'The light fades faster every level.', tip: 'The light dies sooner now. Look, then move.',
+    gen: { w: [8, 10], h: [11, 14], len: [.3, .4], river: [.85, .75], loops: [1, 2], decay: [1.9, 1.15], slack: [1.25, 1.3] },
+    names: 'Low Battery,Last Match,Candle End,Short Breath,Blink,Dusk,Ember,Half Light,Afterglow,Lights Out' },
+  { name: 'Resonance', note: 'Long mazes with glass and chimes together.', tip: 'Glass and chimes, together. Listen before you turn.',
+    gen: { w: [9, 11], h: [13, 15], len: [.38, .46], river: [.9, .85], loops: [0, 1], glass: [.2, .4], tiles: [4, 8], hot: [1.2, 1.4], glassLife: [1.7, 1.4], slack: [1.25, 1.2] },
+    names: 'Undertone,Overtone,Tuning Fork,Standing Wave,Crystal Bell,Feedback,Harmonics,Long Note,Tremolo,Full Chord' },
+  { name: 'Deep Water', note: 'Pings do not travel far down here.', tip: 'Pings are shorter here. Feel your way forward.',
+    gen: { w: [8, 10], h: [11, 14], len: [.3, .38], river: [.85, .75], loops: [1, 2], reach: [3.1, 2.7], slack: [1.25, 1.2] },
+    names: 'Shallows,Tide Line,Kelp,Drop Off,Cold Current,Silt,Pressure,Wreck,Trench,Sea Floor' },
+  { name: 'Mirage', note: 'Everything loops. Remember where you have been.', tip: 'Many roads circle back. Remember your turns.',
+    gen: { w: [9, 11], h: [13, 15], len: [.24, .3], river: [.85, .85], loops: [7, 14], gap: 7, glass: [0, .15], slack: [1.25, 1.25] },
+    names: 'Heat Haze,Been Here,Roundabout,False Door,Ring Road,Echo of Echo,Old Footsteps,Carousel,Same Again,Hall of Returns' },
+  { name: 'The Abyss', note: 'Everything you have learned, all at once.', tip: 'This is the deep end. Go slowly.',
+    gen: { w: [10, 11], h: [14, 16], len: [.4, .5], river: [.9, .85], loops: [2, 3], glass: [.2, .4], tiles: [4, 9], hot: [1.2, 1.4], decay: [2, 1.6], glassLife: [1.6, 1.2], reach: [3.5, 3], slack: [1.25, 1.25] },
+    names: 'Threshold,Black Water,No Stars,The Descent,Hollow,Deep Glass,Red Silence,Still Here,One Breath,Final Echo' }
+];
+
+/* ---------- Generator: levels 11 to 100, the same for every player ----------
+   Integer-only choices from a PRNG keyed to the level number. Several layouts are
+   drafted per level and the one closest to the chapter's target route is kept.     */
+const Generator = {
+  DRAFTS: 14,
+  rng(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; },
+  settings(n) {
+    const k = ((n - 1) % 10) / 9, g = CHAPTERS[Math.floor((n - 1) / 10)].gen, o = { n };
+    for (const key in g) o[key] = Array.isArray(g[key]) ? g[key][0] + (g[key][1] - g[key][0]) * k : g[key];
+    for (const key of ['w', 'h', 'loops', 'tiles']) o[key] = Math.round(o[key] || 0);
+    return o;
+  },
+  make(n) {
+    const o = this.settings(n), rnd = this.rng(Math.imul(n, 0x9E3779B1) ^ 0xEC40);
+    let best = null;
+    for (let i = 0; i < this.DRAFTS; i++) { const d = this.draft(o, rnd); if (d && (!best || d.score > best.score)) best = d; }
+    this.addTiles(best, o, rnd);
+    return this.finish(best, o, rnd);
+  },
+  /* grid g: east[i] / south[i] true when the wall on that side of cell i is open */
+  grid(w, h) {
+    const g = { w, h, N: w * h, east: [], south: [], tile: {} };
+    g.next = (i, d) => { const x = i % w; return d === 0 ? (x < w - 1 ? i + 1 : -1) : d === 1 ? (i + w < g.N ? i + w : -1) : d === 2 ? (x ? i - 1 : -1) : i - w; };
+    g.isOpen = (i, d) => { const j = g.next(i, d); return j >= 0 && !!(d === 0 ? g.east[i] : d === 1 ? g.south[i] : d === 2 ? g.east[j] : g.south[j]); };
+    g.cut = (i, d) => { const j = g.next(i, d); if (d === 0) g.east[i] = true; else if (d === 1) g.south[i] = true; else if (d === 2) g.east[j] = true; else g.south[j] = true; };
+    g.dist2 = (a, b) => { const x = a % w - b % w, y = Math.floor(a / w) - Math.floor(b / w); return x * x + y * y; };
+    return g;
+  },
+  /* breadth-first search from a; never enters pulse tiles */
+  bfs(g, a) {
+    const dist = new Array(g.N).fill(-1), prev = new Array(g.N).fill(-1), q = [a]; dist[a] = 0;
+    for (let k = 0; k < q.length; k++) for (let d = 0; d < 4; d++) if (g.isOpen(q[k], d)) { const j = g.next(q[k], d); if (dist[j] < 0 && !g.tile[j]) { dist[j] = dist[q[k]] + 1; prev[j] = q[k]; q.push(j); } }
+    return { dist, prev };
+  },
+  draft(o, rnd) {
+    const { w, h } = o, g = this.grid(w, h), N = g.N, pick = n => Math.floor(rnd() * n);
+    // growing tree: every cell is reached, so every level can be solved
+    const seen = new Array(N).fill(false), live = [pick(N)]; seen[live[0]] = true;
+    while (live.length) {
+      const at = rnd() < o.river ? live.length - 1 : pick(live.length), i = live[at], opts = [];
+      for (let d = 0; d < 4; d++) { const j = g.next(i, d); if (j >= 0 && !seen[j]) opts.push(d); }
+      if (!opts.length) { live.splice(at, 1); continue; }
+      const d = opts[pick(opts.length)], j = g.next(i, d); g.cut(i, d); seen[j] = true; live.push(j);
+    }
+    // loops: only join places that were far apart
+    for (let left = o.loops, t = 0; left > 0 && t < 160; t++) { const i = pick(N), d = pick(2), j = g.next(i, d); if (j < 0 || g.isOpen(i, d) || this.bfs(g, i).dist[j] < (o.gap || 10)) continue; g.cut(i, d); left--; }
+    // start on the rim, exit where the route is closest to the target length
+    const last = o.n === 100, rim = [0, w - 1, N - w, N - 1, Math.floor(w / 2), N - 1 - Math.floor(w / 2)];
+    g.start = rim[pick(rim.length)];
+    const { dist, prev } = this.bfs(g, g.start), goal = Math.round(o.len * N), far = Math.floor(Math.min(w, h) * Math.min(w, h) / 4);
+    let miss = 1e9; g.exit = -1;
+    for (let i = 0; i < N; i++) {
+      if (last ? i !== Math.floor(h / 2) * w + Math.floor(w / 2) : g.dist2(i, g.start) < far) continue;
+      let doors = 0; for (let d = 0; d < 4; d++) doors += g.isOpen(i, d) ? 1 : 0;
+      const m = Math.abs(dist[i] - goal) + (doors > 1 ? 2 : 0); if (m < miss) { miss = m; g.exit = i; }
+    }
+    if (g.exit < 0) return null;
+    g.path = []; for (let i = g.exit; i >= 0; i = prev[i]) g.path.unshift(i);
+    let turns = 0; for (let k = 2; k < g.path.length; k++) if (g.path[k] - g.path[k - 1] !== g.path[k - 1] - g.path[k - 2]) turns++;
+    g.score = -miss * 3 + turns * .5 + this.forks(g) * .4;
+    return g;
+  },
+  /* side openings a player has to rule out along the route */
+  forks(g) { let n = 0; g.path.forEach((i, k) => { for (let d = 0; d < 4; d++) if (g.isOpen(i, d)) { const j = g.next(i, d); if (j !== g.path[k - 1] && j !== g.path[k + 1]) n++; } }); return n; },
+  /* pulse tiles sit beside the route: on short cuts first, then at the mouths of side halls */
+  addTiles(g, o, rnd) {
+    const at = {}; g.path.forEach((i, k) => { at[i] = k; }); const cuts = [], mouths = [];
+    for (let i = 0; i < g.N; i++) {
+      if (i in at) continue;
+      const near = []; let mouth = false;
+      for (let d = 0; d < 4; d++) { const j = g.next(i, d); if (j >= 0 && j in at) { near.push([at[j], d]); if (g.isOpen(i, d)) mouth = true; } }
+      near.sort((a, b) => a[0] - b[0]); const gain = near.length > 1 ? near[near.length - 1][0] - near[0][0] : 0;
+      if (gain >= 6) cuts.push({ i, open: [near[0][1], near[near.length - 1][1]], v: gain + rnd() * 10 }); else if (mouth) mouths.push({ i, open: [], v: rnd() });
+    }
+    const put = [], order = (a, b) => b.v - a.v;
+    for (const c of [...cuts.sort(order), ...mouths.sort(order)]) {
+      if (put.length >= o.tiles) break;
+      if (g.dist2(c.i, g.start) < 5 || g.dist2(c.i, g.exit) < 2 || put.some(p => g.dist2(p, c.i) < 5)) continue;
+      c.open.forEach(d => g.cut(c.i, d)); g.tile[c.i] = true; put.push(c.i);
+    }
+  },
+  finish(g, o, rnd) {
+    const { w, h } = g, on = new Set(g.path), rows = Array.from({ length: 2 * h + 1 }, (_, y) => Array.from({ length: 2 * w + 1 }, (_, x) => y % 2 ? (x % 2 ? ' ' : '|') : x % 2 ? '-' : '+')), inner = [];
+    for (let i = 0; i < g.N; i++) for (let d = 0; d < 2; d++) {
+      const j = g.next(i, d); if (j < 0) continue;
+      const y = 2 * Math.floor(i / w) + 1 + (d ? 1 : 0), x = 2 * (i % w) + 1 + (d ? 0 : 1);
+      if (g.isOpen(i, d)) rows[y][x] = ' '; else inner.push({ y, x, id: i * 2 + d, c: d ? '~' : ':', v: rnd() + (on.has(i) || on.has(j) ? .3 : 0) });
+    }
+    g.glass = new Set();
+    inner.sort((a, b) => b.v - a.v).slice(0, Math.round(inner.length * (o.glass || 0))).forEach(p => { rows[p.y][p.x] = p.c; g.glass.add(p.id); });
+    const set = (i, c) => { rows[2 * Math.floor(i / w) + 1][2 * (i % w) + 1] = c; };
+    Object.keys(g.tile).forEach(i => set(+i, 'H')); set(g.start, 'S'); set(g.exit, 'E');
+    const par = this.par(g, o);
+    return { ...par, map: rows.map(q => q.join('')).join('\n'), safe: true, decay: o.decay, reach: o.reach, glassLife: o.glassLife, hot: o.hot, steps: g.path.length - 1 };
+  },
+  /* par: the fewest pings that light the whole shortest route, checked against a scout
+     that explores blind. Three stars is a little above what the scout needed first time. */
+  par(g, o) {
+    const see = (o.reach || Sonar.REACH) * .73; let cover = 0;
+    for (let i = 0; i < g.path.length; cover++) { let j = i; while (j < g.path.length && g.dist2(g.path[i], g.path[j]) <= see * see) j++; i = j; }
+    const scout = this.scout(g, o), three = Math.max(cover + 2, Math.ceil(scout * o.slack));
+    return { cover, scout, three, budget: Math.ceil(three * 1.6) };
+  },
+  /* walks the maze knowing only what its own pings lit: heads for the exit by the shortest
+     way that still looks open, and pings whenever the next step is dark */
+  scout(g, o) {
+    const { w } = g, R = (o.reach || Sonar.REACH) * .8, pings = [], X = i => i % w, Y = i => Math.floor(i / w), DX = [.5, 0, -.5, 0], DY = [0, .5, 0, -.5];
+    const lit = (x, y, r) => pings.some(p => (x - X(p)) * (x - X(p)) + (y - Y(p)) * (y - Y(p)) <= r * r);
+    const wall = (i, d) => g.glass.has(d < 2 ? i * 2 + d : g.next(i, d) * 2 + d - 2) ? R * .75 : R;
+    const known = (i, d) => lit(X(i) + DX[d], Y(i) + DY[d], wall(i, d));
+    let at = g.start;
+    for (let guard = 0; at !== g.exit && guard < 3000; guard++) {
+      const prev = new Array(g.N).fill(-1), q = [at]; prev[at] = at;
+      for (let k = 0; k < q.length && prev[g.exit] < 0; k++) for (let d = 0; d < 4; d++) {
+        const j = g.next(q[k], d); if (j < 0 || prev[j] >= 0) continue;
+        if ((!g.isOpen(q[k], d) && known(q[k], d)) || (g.tile[j] && lit(X(j), Y(j), R))) continue;
+        prev[j] = q[k]; q.push(j);
+      }
+      let to = g.exit; while (prev[to] !== at) to = prev[to];
+      const d = [0, 1, 2, 3].find(e => g.next(at, e) === to);
+      if (!known(at, d) || !lit(X(to), Y(to), R)) pings.push(at); else at = to;
+    }
+    return pings.length;
+  }
+};
+
+/* ---------- Storage: safe localStorage ---------- */
+const Storage = {
+  key: 'echo_maze_v1',
+  data: { stars: {}, unlocked: 0, last: 0, muted: false },
+  test: false,             // open the page with #test to try any level; nothing is saved
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.key));
+      if (d && typeof d === 'object') {
+        if (d.stars && typeof d.stars === 'object') this.data.stars = d.stars;
+        // older saves stopped at level 10: finishing a level always opens the next one
+        let open = d.unlocked | 0; for (const k in this.data.stars) if (this.data.stars[k] > 0) open = Math.max(open, +k + 1);
+        this.data.unlocked = clamp(open, 0, Maze.COUNT - 1);
+        this.data.last = clamp(d.last | 0, 0, this.data.unlocked);
+        this.data.muted = !!d.muted;
+      }
+    } catch (e) { /* private mode or bad data: start fresh */ }
+  },
+  save() { if (this.test) return; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* play on without saving */ } },
+  open(i) { return this.test || i <= this.data.unlocked; },
+  /* first level without a star, or -1 when all are solved */
+  next() { for (let i = 0; i < Maze.COUNT; i++) if (!(this.data.stars[i] > 0)) return i; return -1; },
+  chapter(c) { let n = 0; for (let i = c * 10; i < c * 10 + 10; i++) n += this.data.stars[i] | 0; return n; },
+  started() { return this.data.unlocked > 0 || Object.keys(this.data.stars).length > 0 || this.data.last > 0; },
+  total() { return Object.values(this.data.stars).reduce((a, b) => a + (b | 0), 0); }
+};
+
+/* ---------- Maze: levels, geometry, collision, path-finding ----------
+   Map key:  - |  wall     ~ :  silent glass     S start  E exit  H pulse tile
+   three = most pings that still earn 3 stars, budget = pings you get          */
+const Maze = {
+  levels: [
+{ name: 'First Echo', three: 3, budget: 6, tip: 'Tap anywhere (or press Space) to send a ping.', map: `
++-+-+-+-+
+|S  |   |
++-+ +-+ +
+| |   | |
++ +-+ + +
+|   |   |
++ + +-+ +
+| | |   |
++ +-+ +-+
+|      E|
++-+-+-+-+` },
+{ name: 'Switchback', three: 6, budget: 10, tip: 'Remember what you see. The light fades fast.', map: `
++-+-+-+-+-+
+|S        |
++-+-+-+-+ +
+| |       |
++ + +-+-+-+
+|     |   |
++-+-+ +-+ +
+|   |     |
++ +-+-+-+ +
+|     |   |
++-+ +-+ +-+
+|         |
++ +-+-+-+-+
+|        E|
++-+-+-+-+-+` },
+{ name: 'The Spiral', three: 7, budget: 12, tip: 'The way in is long. Listen for the hum.', map: `
++-+-+-+-+-+-+-+
+| |     |     |
++ + +-+-+-+-+ +
+| |   |     | |
++ + +-+-+-+ + +
+| | |     | | |
++ + + +-+ + + +
+|   | |E| | | |
++ + + + + + + +
+| | | |   | | |
++ + + +-+-+ + +
+| | |       | |
++ + +-+-+ +-+ +
+|S|           |
++-+-+-+-+-+-+-+` },
+{ name: 'Forked Halls', three: 7, budget: 12, map: `
++-+-+-+-+-+-+
+|   |   |  E|
++-+ + + + +-+
+| |   | |   |
++ +-+-+ +-+ +
+|     |     |
++ +-+ + + +-+
+| | |   |   |
++ + +-+ +-+ +
+|         | |
++-+-+-+-+ + +
+| |     |   |
++ + + +-+-+ +
+|   |     | |
++ +-+-+ +-+ +
+|S    |     |
++-+-+-+-+-+-+` },
+{ name: 'Silent Glass', three: 7, budget: 12, tip: 'Silent glass barely echoes. Watch for thin violet lines.', map: `
++-+-+-+-+-+-+
+|S    |   | |
++~+ + + + + +
+|   | | |   |
++ +-+ + +-+ +
+|   |   | | |
++ + +-+-+ + +
+| :     |   |
++-+ +-+ + +-+
+|   |   | | |
++ +~+-+-+ + +
+|         | |
++ +-+-+~+~+ +
+|   |       |
++~+ + + +-+ +
+| | : |   | |
++ + +-+~+ + +
+|         :E|
++-+-+-+-+-+-+` },
+{ name: 'Heartbeat', three: 8, budget: 13, tip: 'Pulse tiles are safe while hollow. Wait, then cross.', map: `
++-+-+-+-+-+-+-+
+| |    E    | |
++ +-+-+ +-+ + +
+|       | | | |
++-+-+-+-+ + + +
+| |    H  |   |
++ + +-+-+ +-+ +
+|       | |  H|
++ +-+ +-+ + +-+
+| |     |   | |
++ + +-+ +-+-+ +
+| | | |H    | |
++ + + + +-+ + +
+| |   | |   | |
++ +-+ + + +-+ +
+|       | |   |
++-+-+-+-+ +-+ +
+|      S      |
++-+-+-+-+-+-+-+` },
+{ name: 'Hall of Glass', three: 10, budget: 17, map: `
++-+-+-+-+-+-+-+
+|E      | |   |
++-+-+-+ + + + +
+|     :     | |
++-+-+ + +~+-+ +
+|     |       |
++ +~+-+~+~+~+ +
+|         :   |
++ +-+~+ +-+ +~+
+|   : :     | |
++~+ + +~+~+~+ +
+| :           |
++ + +~+ + +-+ +
+| |   | | :   |
++ +-+ + + + +-+
+|   | | | |   |
++ +-+ + + +-+ +
+|     | | | | |
++ +-+-+-+ + + +
+|         |  S|
++-+-+-+-+-+-+-+` },
+{ name: 'Slow Pulse', three: 11, budget: 18, map: `
++-+-+-+-+-+-+-+-+
+|         |     |
++-+-+-+-+ + +-+ +
+|   |     | |H  |
++ + + +-+-+ + +-+
+| |   | |  H| | |
++ + + + + + + + +
+| | | |   | |   |
++-+ + +-+-+ +-+ +
+|   | |     | | |
++ +-+ + +-+-+ + +
+|S    | |      E|
++ +-+-+ +-+-+-+-+
+| |    H        |
++ +-+ +-+-+-+-+ +
+|   | |         |
++-+ + +-+-+-+ + +
+| | |         | |
++ + +-+-+ +-+-+ +
+|H  |    H      |
++ +-+ +-+-+-+-+ +
+|     |         |
++-+-+-+-+-+-+-+-+` },
+{ name: 'Long Dark', three: 14, budget: 23, tip: 'Glass and pulse tiles together. Take your time.', map: `
++-+-+-+-+-+-+-+-+
+|     |        E|
++-+-+ + +~+ +~+~+
+|   | | :   |   |
++ +-+ + +-+-+ + +
+|          H  | |
++ +-+-+-+-+-+ + +
+| |         | | |
++ + + +-+-+ +-+ +
+| | | |   |     |
++ +-+ + +-+-+-+ +
+|     |     :   |
++-+-+-+ +~+ + +-+
+|         | : | |
++-+ +-+ +-+ + + +
+|   |  H:   :H  |
++ +-+ +~+ + +~+ +
+|   | : | |   | |
++-+ + + + +-+ + +
+|   |   : | | | |
++ + + + + + + + +
+| |   | :H|   | |
++ +-+~+ + +-+-+ +
+|S      :       |
++-+-+-+-+-+-+-+-+` },
+{ name: 'Last Echo', three: 17, budget: 27, map: `
++-+-+-+-+-+-+-+-+-+
+|S  |         |   |
++-+ +-+ +-+ + +-+ +
+| |   |   : |    H|
++ +-+ +-+-+ +-+-+ +
+|   |   :   |   | |
++ +-+-+ + +~+ +-+ +
+|     | | :       |
++ + + + + + +-+~+~+
+| | | |  H: |     |
++ + + +~+~+ + + + +
+| | | |   : | | | |
++ + + + + + +-+ + +
+| | | | |E:H    : |
++ + + + + +~+~+~+ +
+|       : |     : |
++ + +~+~+-+ +-+ + +
+| |H        :H  :H|
++ +-+-+~+-+~+ +~+ +
+| |     | |   :   |
++ + + + + + +-+ +-+
+| | | | |         |
++ + + + + +-+~+-+ +
+| | | |       |   |
++ +-+ +-+-+-+ +-+ +
+|     |           |
++-+-+-+-+-+-+-+-+-+` }
+  ],
+  COUNT: 100, made: {},
+  get(i) {
+    if (i < this.levels.length) return this.levels[i];
+    return this.made[i] || (this.made[i] = { name: this.title(i), tip: i % 10 ? '' : CHAPTERS[i / 10].tip, ...Generator.make(i + 1) });
+  },
+  title(i) { return i < this.levels.length ? this.levels[i].name : CHAPTERS[Math.floor(i / 10)].names.split(',')[i % 10]; },
+  STEP: 5,        // lit pieces per wall unit
+  load(i) {
+    const L = this.get(i), rows = L.map.trim().split('\n').map(r => r.trim());
+    this.rows = rows; this.h = (rows.length - 1) / 2; this.w = (rows[0].length - 1) / 2;
+    this.safe = !!L.safe; this.walls = []; this.subs = []; this.tiles = [];
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (y % 2 && x % 2) {
+        const cx = (x - 1) / 2 + .5, cy = (y - 1) / 2 + .5;
+        if (c === 'S') this.start = { x: cx, y: cy };
+        if (c === 'E') this.exit = { x: cx, y: cy };
+        if (c === 'H') this.tiles.push({ x: cx, y: cy, off: this.tiles.length * .9, lit: 0, hot: false, near: 0 });
+      } else if ('-~|:'.includes(c)) {
+        const horiz = y % 2 === 0, glass = c === '~' || c === ':';
+        const x1 = horiz ? (x - 1) / 2 : x / 2, y1 = horiz ? y / 2 : (y - 1) / 2;
+        const w = { x1, y1, x2: x1 + (horiz ? 1 : 0), y2: y1 + (horiz ? 0 : 1), glass, touch: -9 };
+        this.walls.push(w);
+        for (let k = 0; k < this.STEP; k++) {
+          const a = k / this.STEP, b = (k + 1) / this.STEP, dx = w.x2 - w.x1, dy = w.y2 - w.y1;
+          this.subs.push({ x1: x1 + dx * a, y1: y1 + dy * a, x2: x1 + dx * b, y2: y1 + dy * b, mx: x1 + dx * (a + b) / 2, my: y1 + dy * (a + b) / 2, glass, life: glass ? L.glassLife || L.decay || Sonar.FADE : L.decay || Sonar.FADE, I: 0, t: -9 });
+        }
+      }
+    }));
+  },
+  open(cx, cy, d) {
+    const c = (this.rows[2 * cy + 1 + DIRS[d][1]] || '')[2 * cx + 1 + DIRS[d][0]];
+    return c === ' ';
+  },
+  /* push a circle out of every wall it overlaps; reports the walls touched */
+  collide(p, r) {
+    const hits = [];
+    for (let pass = 0; pass < 3; pass++) for (const w of this.walls) {
+      const nx = clamp(p.x, w.x1, w.x2), ny = clamp(p.y, w.y1, w.y2);
+      const dx = p.x - nx, dy = p.y - ny, d = Math.hypot(dx, dy);
+      if (d < r && d > 1e-6) {
+        p.x = nx + dx / d * r; p.y = ny + dy / d * r;
+        if (!pass) hits.push({ w, x: nx, y: ny });
+      }
+    }
+    return hits;
+  },
+  /* shortest way to the exit; in chapters 2 to 10 it goes round pulse tiles */
+  path(from) {
+    const cell = p => [clamp(Math.floor(p.x), 0, this.w - 1), clamp(Math.floor(p.y), 0, this.h - 1)];
+    const a = cell(from), b = cell(this.exit), shut = new Set(this.safe ? this.tiles.map(h => cell(h) + '') : []), prev = { [a]: null }, q = [a];
+    while (q.length) {
+      const c = q.shift();
+      if (c[0] === b[0] && c[1] === b[1]) { const out = []; for (let k = c; k; k = prev[k]) out.unshift({ x: k[0] + .5, y: k[1] + .5 }); return out; }
+      for (let d = 0; d < 4; d++) if (this.open(c[0], c[1], d)) {
+        const n = [c[0] + DIRS[d][0], c[1] + DIRS[d][1]];
+        if (!(n in prev) && !shut.has(n + '')) { prev[n] = c; q.push(n); }
+      }
+    }
+    return [];
+  }
+};
+
+/* ---------- Sonar: ring physics and wall-illumination decay ---------- */
+const Sonar = {
+  REACH: 3.7, SPEED: 6.2, FADE: 2.2,   // defaults; chapters can shorten both
+  reach: 3.7, fade: 2.2,
+  tune(L) { this.reach = L.reach || this.REACH; this.fade = L.decay || this.FADE; },
+  rings: [], now: 0,
+  base: .8,       // brightness that revealed walls settle at (ending .8, Watch Run .4)
+  reset() { this.rings = []; this.now = 0; this.base = .8; },
+  emit(x, y, o = {}) { this.rings.push({ x, y, r: 0, max: o.max || this.reach, speed: o.speed || this.SPEED, power: o.power || 1, tone: o.tone || 'cyan', full: !!o.full }); },
+  /* brightness left right now, 0..1 */
+  level(I, t, life = this.fade) { const k = 1 - (this.now - t) / life; return k <= 0 ? 0 : I * Math.pow(k, 1.6); },
+  light(s, I) { if (I > this.level(s.I, s.t, s.life)) { s.I = I; s.t = this.now; } },
+  shown(s) { const v = this.level(s.I, s.t, s.life); return s.keep ? Math.max(v, this.base) : v; },
+  touch(x, y, I) { for (const s of Maze.subs) { const d = Math.hypot(s.mx - x, s.my - y); if (d < .6) this.light(s, I * (1 - d * .9)); } },
+  update(dt) {
+    this.now += dt;
+    for (const g of this.rings) {
+      const a = g.r; g.r += g.speed * dt;
+      for (const s of Maze.subs) {
+        const d = Math.hypot(s.mx - g.x, s.my - g.y);
+        if (d > a && d <= g.r && d <= g.max) {
+          const fall = g.full ? 1 : 1 - .72 * Math.pow(d / g.max, 1.7);
+          this.light(s, fall * g.power * (s.glass && !g.full ? .3 : 1));
+          if (g.full) s.keep = true;
+        }
+      }
+      if (g.tone !== 'red') for (const h of Maze.tiles) { const d = Math.hypot(h.x - g.x, h.y - g.y); if (d > a && d <= g.r && d <= g.max) h.lit = this.now; }
+    }
+    this.rings = this.rings.filter(g => g.r < g.max);
+  }
+};
+
+/* ---------- SoundEngine: Web Audio synth, created on first gesture ---------- */
+const SoundEngine = {
+  ctx: null, muted: false,
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { this.ctx = new AC(); } catch (e) { return; }
+      const c = this.ctx;
+      this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : .8;
+      const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
+      // echo bus: delay -> lowpass -> feedback
+      this.echo = c.createGain(); this.echo.gain.value = .5;
+      const dl = c.createDelay(1); dl.delayTime.value = .34;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      const fb = c.createGain(); fb.gain.value = .46;
+      this.echo.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(this.master);
+      // short noise burst for thuds
+      this.noise = c.createBuffer(1, c.sampleRate * .2, c.sampleRate);
+      const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+      // beacon hum: always running, silent until you are near
+      this.hum = c.createGain(); this.hum.gain.value = 0;
+      const hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 520; this.hum.connect(hl); hl.connect(this.master);
+      [[110, .5], [165.2, .32], [220.7, .2], [277.2, .1]].forEach(([f, g]) => { const o = c.createOscillator(), a = c.createGain(); o.type = 'triangle'; o.frequency.value = f; a.gain.value = g; o.connect(a); a.connect(this.hum); o.start(); });
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .45; lg.gain.value = 130; lfo.connect(lg); lg.connect(hl.frequency); lfo.start();
+    }
+    if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {});
+  },
+  ok() { return this.ctx && this.ctx.state !== 'closed' && !this.muted; },
+  setMuted(m) { this.muted = m; if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : .8, this.ctx.currentTime, .03); },
+  tone({ f, to, type = 'sine', at = 0, a = .008, d = .5, g = .2, echo = 0 }) {
+    const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), e = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + a + d);
+    o.connect(e); e.connect(this.master);
+    if (echo) { const s = c.createGain(); s.gain.value = echo; e.connect(s); s.connect(this.echo); }
+    o.start(t); o.stop(t + a + d + .05);
+  },
+  thud(freq, g, d) {
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain();
+    s.buffer = this.noise; f.type = 'lowpass'; f.frequency.value = freq;
+    e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(f); f.connect(e); e.connect(this.master); s.start(t); s.stop(t + d);
+  },
+  playPing(vol = 1) {
+    if (!this.ok()) return;
+    this.tone({ f: 660, to: 610, d: 1.15, g: .2 * vol, a: .006, echo: .9 });
+    this.tone({ f: 330, to: 305, d: .9, g: .13 * vol, a: .01, echo: .5 });
+    this.tone({ f: 98, to: 62, d: .5, g: .26 * vol, a: .012 });
+  },
+  playWallTap(glass) {
+    if (!this.ok()) return;
+    if (glass) { this.tone({ f: 1720, to: 1660, d: .22, g: .035, a: .003, echo: .3 }); this.thud(1400, .05, .05); }
+    else { this.thud(240, .3, .1); this.tone({ f: 92, to: 58, d: .12, g: .2, a: .004 }); }
+  },
+  /* near: 0 (far) to 1 (at the exit) */
+  playBeacon(near) { if (this.ctx) this.hum.gain.setTargetAtTime(near * near * .34, this.ctx.currentTime, .18); },
+  playWin() { if (this.ok()) [523.25, 659.25, 783.99, 987.77, 1318.5, 1567.98].forEach((f, i) => { this.tone({ f, at: i * .11, a: .03, d: 1.7 - i * .1, g: .085, echo: .7 }); this.tone({ f: f * 2.003, at: i * .11, a: .02, d: .7, g: .018, echo: .8 }); }); },
+  playChime(near) { if (this.ok()) this.tone({ f: 1174.7, to: 1168, d: .5, g: .001 + near * .06, a: .005, echo: .5 }); },
+  playHurt() { if (!this.ok()) return; this.tone({ f: 220, to: 70, type: 'triangle', d: .7, g: .24, echo: .5 }); this.tone({ f: 233, to: 74, d: .7, g: .14 }); },
+  playHint() { if (this.ok()) [392, 493.88, 587.33].forEach((f, i) => this.tone({ f, at: i * .13, a: .03, d: .7, g: .06, echo: .6 })); },
+  playDry() { if (this.ok()) this.tone({ f: 160, to: 120, d: .1, g: .1 }); },
+  playClick() { if (this.ok()) this.tone({ f: 520, to: 420, d: .07, g: .05, a: .003 }); }
+};
+
+/* ---------- GameState: rules, orb physics, stars ---------- */
+const GameState = {
+  mode: 'home',             // home | levels | play | done | win | replay
+  level: 0, R: .2, SPEED: 3.7, CYCLE: 2.7, HOT: 1.05,
+  SLOW: .37, BEAT: .4, REVEAL: .55, HOLD: 1.6,   // ending: slow-motion rate and seconds, reveal time, fully lit hold
+  RATE: 1.75, PAUSE: .6,                         // Watch Run: playback speed, longest standstill kept
+  start(i) {
+    this.level = i; const L = Maze.get(i);
+    Maze.load(i); Sonar.reset(); Sonar.tune(L); this.hot = L.hot || this.HOT;
+    this.p = { ...Maze.start }; this.v = { x: 0, y: 0 };
+    this.used = 0; this.left = L.budget; this.hinted = false; this.hint = null;
+    this.time = 0; this.cool = 0; this.hurt = 0; this.flash = 0; this.doneT = 0; this.falls = 0;
+    this.route = [{ ...this.p }]; this.sparks = []; this.marks = []; this.tail = [];
+    this.near = 0; this.view = null;
+    this.run = { t: 0, idle: 0, pts: [{ ...this.p, t: 0, g: 0 }], pings: [], falls: [] };
+    this.coach = i === 0 ? 1 : 0; this.mode = 'play';
+    Storage.data.last = i; Storage.save();
+    UI.game(); UI.say(L.tip || '', 0);   // the tip stays until the first ping
+  },
+  /* stars this many pings would earn */
+  starsFor(used) { const L = Maze.get(this.level); return used <= L.three ? 3 : used <= Math.ceil((L.three + L.budget) / 2) ? 2 : 1; },
+  ping() {
+    if (this.mode !== 'play' || this.cool > 0 || this.hurt > 0) return;
+    if (this.left <= 0) { SoundEngine.playDry(); UI.say('No pings left. Bumping a wall still lights it up.', 4); this.cool = .3; return; }
+    this.left--; this.used++; this.cool = .32;
+    Sonar.emit(this.p.x, this.p.y); this.marks.push({ ...this.p });
+    this.stamp(); this.run.idle = 0; this.run.pings.push({ ...this.p, t: this.run.t });
+    SoundEngine.playPing(); UI.stats();
+    if (this.coach === 1) { this.coach = 2; UI.say(Engine.touch ? 'Drag and hold to move toward the warm light.' : 'Move with the arrow keys or WASD, toward the warm light.', 0); }
+    else if (this.used === 1 && $('say').textContent === Maze.get(this.level).tip) UI.say('', 0);
+    if (this.left === 0) UI.say('That was your last ping. Walls still glow when you bump them.', 5);
+  },
+  useHint() {
+    if (this.mode !== 'play' || this.hinted) return;
+    this.hinted = true; this.hint = { t: 0, pts: Maze.path(this.p).slice(0, 11) };
+    SoundEngine.playHint(); UI.stats(); UI.say('Follow the drifting lights.', 3);
+  },
+  /* ---- run recorder: {x, y, t, g} where t is the run clock and g the game clock (for pulse tiles).
+     The run clock stops after PAUSE seconds of standing still, so playback skips long thinking breaks. */
+  stamp(cut) { const R = this.run; if (R.pts.length < 20000) R.pts.push({ x: this.p.x, y: this.p.y, t: R.t, g: this.time, cut: !!cut }); },
+  record(dt) {
+    const R = this.run, l = R.pts[R.pts.length - 1], moved = Math.hypot(this.p.x - l.x, this.p.y - l.y) > .03;
+    if (R.idle < this.PAUSE) R.t += dt;
+    if (moved) {
+      if (R.idle > .1) R.pts.push({ x: l.x, y: l.y, t: R.t, g: this.time, cut: false });
+      R.idle = 0; if (R.t - l.t >= .05) this.stamp();
+    } else if (this.hurt > 0) R.idle = 0;
+    else { const was = R.idle; R.idle += dt; if (was < this.PAUSE && R.idle >= this.PAUSE) this.stamp(); }
+  },
+  watch() {
+    if (this.mode !== 'win' || !this.run) return;
+    this.view = { t: -.45, i: 0, ping: 0, over: false, rest: 0 };
+    this.p = { ...this.run.pts[0] }; this.tail = []; this.hurt = 0; this.flash = 0; this.hint = null; this.sparks = [];
+    Sonar.rings = []; this.mode = 'replay'; UI.replay();
+  },
+  skip() { if (this.mode === 'replay') { this.mode = 'win'; UI.win(true); } },
+  playback(dt) {
+    const V = this.view, R = this.run, P = R.pts, end = P[P.length - 1].t;
+    Sonar.base += (.4 - Sonar.base) * (1 - Math.exp(-dt * 5)); Sonar.update(dt);
+    if (V.over) { this.doneT += dt; this.fly(dt); if ((V.rest += dt) > 1.1) this.skip(); return; }
+    V.t += dt * this.RATE;
+    while (V.i < P.length - 1 && P[V.i + 1].t <= V.t) V.i++;
+    const a = P[V.i], b = P[V.i + 1], k = b && !b.cut && b.t > a.t ? clamp((V.t - a.t) / (b.t - a.t), 0, 1) : 0;
+    this.p.x = a.x + (b ? (b.x - a.x) * k : 0); this.p.y = a.y + (b ? (b.y - a.y) * k : 0);
+    this.time = a.g + (b ? (b.g - a.g) * k : 0);
+    this.near = clamp(1 - (Math.hypot(Maze.exit.x - this.p.x, Maze.exit.y - this.p.y) - .4) / 4.6, 0, 1);
+    this.hurt = 0; for (const f of R.falls) if (V.t >= f.t && V.t < f.t + .7) this.hurt = .7 - (V.t - f.t);
+    while (V.ping < R.pings.length && R.pings[V.ping].t <= V.t) { const q = R.pings[V.ping++]; Sonar.emit(q.x, q.y, { power: .9 }); SoundEngine.playPing(.35); }
+    if (V.t >= end) { V.over = true; this.doneT = 0; this.burst(); }
+  },
+  fly(dt) { for (const q of this.sparks) { const f = Math.exp(-dt * q.drag); q.vx *= f; q.vy = q.vy * f + .5 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } },
+  tileHeat(h) { const k = (this.time + h.off) % this.CYCLE; return { hot: k < this.hot, k, warm: clamp((k - (this.CYCLE - .7)) / .7, 0, 1) }; },
+  update(dt, inp) {
+    if (this.mode === 'replay') return this.playback(dt);
+    if (this.mode !== 'play' && this.mode !== 'done') return;
+    if (this.mode === 'done') {   // slow-motion beat, then ease back to full speed
+      this.realT += dt;
+      if (!calm.matches) dt *= this.SLOW + (1 - this.SLOW) * clamp((this.realT - this.BEAT) / .15, 0, 1);
+    }
+    this.time += dt; this.cool = Math.max(0, this.cool - dt); this.flash = Math.max(0, this.flash - dt);
+    Sonar.update(dt);
+    if (this.hint) { this.hint.t += dt; if (this.hint.t > 3.6) this.hint = null; }
+    if (this.mode === 'done') {
+      const k = 1 - Math.exp(-dt * 7);
+      this.p.x += (Maze.exit.x - this.p.x) * k; this.p.y += (Maze.exit.y - this.p.y) * k;
+      this.fly(dt);
+      this.doneT += dt; if (this.doneT > this.REVEAL + this.HOLD) { this.mode = 'win'; UI.win(); }
+      return;
+    }
+    if (this.hurt > 0) {
+      this.hurt -= dt;
+      if (this.hurt <= 0) { this.stamp(); this.p = { ...Maze.start }; this.stamp(true); this.v = { x: 0, y: 0 }; this.route.push(null, { ...this.p }); this.tail = []; }
+    } else this.move(dt, inp);
+    this.record(dt);
+
+    const dx = Maze.exit.x - this.p.x, dy = Maze.exit.y - this.p.y, de = Math.hypot(dx, dy);
+    this.near = clamp(1 - (de - .4) / 4.6, 0, 1);
+    SoundEngine.playBeacon(this.hurt > 0 ? 0 : this.near);
+
+    for (const h of Maze.tiles) {
+      const d = Math.hypot(h.x - this.p.x, h.y - this.p.y), s = this.tileHeat(h);
+      h.near = clamp(1 - (d - .7) / 1.9, 0, 1);
+      if (s.hot && !h.hot && d < 3.4) SoundEngine.playChime(1 - d / 3.4);
+      h.hot = s.hot;
+      if (s.hot && this.hurt <= 0 && Math.max(Math.abs(h.x - this.p.x), Math.abs(h.y - this.p.y)) < .4) {
+        this.hurt = .7; this.flash = .7; this.falls++; this.stamp(); this.run.falls.push({ t: this.run.t });
+        Sonar.emit(this.p.x, this.p.y, { max: 1.6, speed: 4, power: .5, tone: 'red' });
+        SoundEngine.playHurt(); UI.say('Caught by a pulse tile. Back to the start.', 3.5);
+      }
+    }
+    if (de < .34 && this.hurt <= 0) this.finish();
+    else if (!this.hinted && this.time > 50) UI.nudge();
+  },
+  move(dt, inp) {
+    let ix = inp.x, iy = inp.y; const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
+    let tx = ix * this.SPEED, ty = iy * this.SPEED;
+    // corner help: when you push along an open passage, drift gently to its centre line
+    if (m > .3) {
+      const horiz = Math.abs(ix) > Math.abs(iy), d = horiz ? (ix > 0 ? 0 : 2) : (iy > 0 ? 1 : 3);
+      const cx = Math.floor(this.p.x), cy = Math.floor(this.p.y);
+      if (Maze.open(cx, cy, d)) {
+        const off = horiz ? cy + .5 - this.p.y : cx + .5 - this.p.x, side = horiz ? iy : ix;
+        if (Math.abs(side) < .45 && Math.abs(off) > .04) { const c = clamp(off * 7, -2.2, 2.2); if (horiz) ty = c; else tx = c; }
+      }
+    }
+    const k = 1 - Math.exp(-dt * 13);
+    this.v.x += (tx - this.v.x) * k; this.v.y += (ty - this.v.y) * k;
+    const n = Math.max(1, Math.ceil(Math.hypot(this.v.x, this.v.y) * dt / .08));
+    for (let i = 0; i < n; i++) {
+      this.p.x += this.v.x * dt / n; this.p.y += this.v.y * dt / n;
+      for (const h of Maze.collide(this.p, this.R)) {
+        const nx = (h.x - this.p.x) / this.R, ny = (h.y - this.p.y) / this.R, into = this.v.x * nx + this.v.y * ny;
+        if (into > .9 && this.time - h.w.touch > .3) { SoundEngine.playWallTap(h.w.glass); Sonar.touch(h.x, h.y, .75); }
+        if (into > .3) { h.w.touch = this.time; Sonar.touch(h.x, h.y, .4); }
+        if (into > 0) { this.v.x -= nx * into; this.v.y -= ny * into; }
+      }
+    }
+    const last = this.route[this.route.length - 1];
+    if (Math.hypot(this.p.x - last.x, this.p.y - last.y) > .2) this.route.push({ ...this.p });
+    this.tail.push({ x: this.p.x, y: this.p.y }); if (this.tail.length > 22) this.tail.shift();
+    if (this.coach === 2 && this.route.length > 14) { this.coach = 0; UI.say('Pings are limited. Use fewer to keep all three stars.', 5); }
+  },
+  /* golden sparks thrown from the beacon; distances are in beacon units, not cells */
+  burst() {
+    this.sparks = calm.matches ? [] : Array.from({ length: 54 }, (_, i) => {
+      const a = (i + Math.random() * .8) / 54 * TAU, fast = i % 3 === 0, v = fast ? 9 + Math.random() * 5 : 3 + Math.random() * 5;
+      return { x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 2.6 + Math.random() * 1.2, life: .8 + Math.random() * .8, size: .7 + Math.random() * .8, pale: i % 4 === 0 };
+    });
+  },
+  finish() {
+    this.mode = 'done'; this.doneT = 0; this.realT = 0; this.near = 1; this.hint = null; UI.say('', 1);
+    this.route.push({ ...Maze.exit }); this.burst();
+    this.stamp(); this.run.t += .12; this.run.pts.push({ ...Maze.exit, t: this.run.t, g: this.time + .12, cut: false });
+    const far = Math.max(...Maze.subs.map(w => Math.hypot(w.mx - Maze.exit.x, w.my - Maze.exit.y)));   // reveal reaches the last wall on time
+    Sonar.emit(Maze.exit.x, Maze.exit.y, { max: far + .5, speed: (far + .5) / this.REVEAL, full: true });
+    SoundEngine.playBeacon(0); SoundEngine.playWin();
+    const S = Storage.data; this.won = this.starsFor(this.used);
+    S.stars[this.level] = Math.max(S.stars[this.level] | 0, this.won);
+    S.unlocked = Math.max(S.unlocked, Math.min(this.level + 1, Maze.COUNT - 1));
+    S.last = Math.min(this.level + 1, Maze.COUNT - 1); Storage.save();
+  }
+};
+
+/* ---------- UI: DOM screens and HUD ---------- */
+const STAR = '<path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17l-5.400 2.900 1.100-6.100L3.200 9.600l6.100-.8z"/>';
+const starRow = n => [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}" aria-hidden="true">${STAR}</svg>`).join('');
+const UI = {
+  sayT: 0,
+  cover: null,            // screen to hide once a cross-fade has finished
+  show(id) {
+    this.cover = null; $('win').classList.remove('fadein', 'fadeout'); $('game').classList.remove('replay');
+    for (const s of ['home', 'levels', 'game', 'win']) $(s).hidden = s !== id;
+  },
+  home() {
+    GameState.mode = 'home'; SoundEngine.playBeacon(0); this.show('home');
+    const n = Storage.next(); $('play').textContent = n < 0 ? 'Play any level' : Storage.started() ? 'Continue level ' + (n + 1) : 'Play';
+    Renderer.homeT = 0;
+  },
+  ch: 0,
+  levels(ch) {
+    const n = Storage.next();
+    GameState.mode = 'levels'; SoundEngine.playBeacon(0); this.show('levels'); $('levels').scrollTop = 0;
+    $('total').textContent = Storage.total() + ' / ' + Maze.COUNT * 3 + ' stars';
+    $('tabs').innerHTML = CHAPTERS.map((C, c) => `<button role="tab" data-c="${c}" class="${Storage.open(c * 10) ? '' : 'shut'}" aria-label="Chapter ${c + 1}, ${C.name}, ${Storage.chapter(c)} of 30 stars">Ch ${c + 1}<small>${Storage.chapter(c)}/30</small></button>`).join('');
+    this.chapter(ch === undefined ? Math.floor((n < 0 ? 0 : n) / 10) : ch, true);
+  },
+  chapter(c, jump) {
+    this.ch = c; const C = CHAPTERS[c], tabs = $('tabs');
+    [...tabs.children].forEach((b, k) => { b.setAttribute('aria-selected', k === c); b.tabIndex = k === c ? 0 : -1; });
+    const b = tabs.children[c]; tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: jump || calm.matches ? 'auto' : 'smooth' });
+    $('chName').textContent = 'Chapter ' + (c + 1) + ': ' + C.name; $('chStars').textContent = Storage.chapter(c) + ' / 30 stars'; $('note').textContent = C.note;
+    $('grid').innerHTML = Array.from({ length: 10 }, (_, k) => {
+      const i = c * 10 + k, lock = !Storage.open(i), n = Storage.data.stars[i] | 0, name = Maze.title(i);
+      return `<button data-l="${i}" ${lock ? 'disabled' : ''} aria-label="Level ${i + 1}, ${name}, ${lock ? 'locked' : n + ' of 3 stars'}"><span class="r"><b>${i + 1}</b>${lock ? '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : `<span class="stars">${starRow(n)}</span>`}</span><span>${name}</span></button>`;
+    }).join('');
+  },
+  game() {
+    this.show('game'); $('label').textContent = 'Level ' + (GameState.level + 1) + ' · ' + Maze.title(GameState.level);
+    $('hint').classList.remove('call'); this.stats(); Renderer.resize();
+  },
+  stats() {
+    const G = GameState, n = G.starsFor(G.used);
+    $('pings').textContent = G.left; $('pings').classList.toggle('low', G.left <= 2);
+    $('live').innerHTML = starRow(n); $('live').setAttribute('role', 'img'); $('live').setAttribute('aria-label', n + ' of 3');
+    $('hint').disabled = G.hinted; $('hint').lastElementChild.textContent = G.hinted ? 'Hint used' : 'Hint';
+    if (G.hinted) $('hint').classList.remove('call'); else if (G.left === 0) this.nudge();
+  },
+  nudge() { $('hint').classList.add('call'); },
+  /* secs 0 keeps the line until it is replaced */
+  say(text, secs) { const e = $('say'); if (text) e.textContent = text; e.classList.toggle('show', !!text); this.sayT = text && secs ? secs : 0; },
+  /* summary fades away, the lit maze stays with only a Skip button */
+  replay() {
+    this.show('game'); $('game').classList.add('replay'); this.say('', 0);
+    $('win').hidden = false; $('win').classList.add('fadeout'); this.cover = { id: 'win', t: .35 };
+    Renderer.resize(); $('skip').focus({ preventScroll: true });
+  },
+  tick(dt) {
+    if (this.cover && (this.cover.t -= dt) <= 0) { $(this.cover.id).hidden = true; $('win').classList.remove('fadeout'); this.cover = null; }
+    this.tickSay(dt);
+  },
+  tickSay(dt) { if (this.sayT > 0 && (this.sayT -= dt) <= 0) $('say').classList.remove('show'); },
+  win(back) {
+    const G = GameState, L = Maze.get(G.level), end = G.level % 10 === 9, last = G.level === Maze.COUNT - 1;
+    const re = $('game').classList.contains('replay');
+    this.show('win'); $('game').hidden = false; $('game').classList.toggle('replay', re);
+    $('win').classList.add('fadein'); this.cover = { id: 'game', t: .55 };   // maze stays visible under the fade
+    $('wTitle').textContent = last ? 'You found the last light' : end ? 'Chapter ' + (G.level + 1) / 10 + ' complete' : L.name + ' complete';
+    $('wStars').innerHTML = starRow(G.won); $('wStars').setAttribute('role', 'img'); $('wStars').setAttribute('aria-label', G.won + ' of 3 stars');
+    const s = n => n + (n === 1 ? ' ping' : ' pings');
+    $('wText').textContent = G.won === 3 ? 'You used ' + s(G.used) + '.' : 'You used ' + s(G.used) + '. Use ' + L.three + ' or fewer for 3 stars.';
+    $('next').textContent = last ? 'Back to home' : end ? 'Start chapter ' + ((G.level + 1) / 10 + 1) : 'Next level';
+    Renderer.map($('map')); $(back ? 'watch' : 'next').focus({ preventScroll: true });
+  },
+  more(open) { $('more').hidden = !open; (open ? $('closeMore') : $('toMore')).focus({ preventScroll: true }); },
+  mute() { const m = !Storage.data.muted; Storage.data.muted = m; Storage.save(); SoundEngine.setMuted(m); this.muteIcon(); },
+  muteIcon() { $('mute').setAttribute('aria-pressed', Storage.data.muted); }
+};
+
+/* ---------- Renderer ---------- */
+const Renderer = {
+  BUCKETS: 14, homeT: 0,
+  init() { this.cv = $('stage'); this.c = this.cv.getContext('2d', { alpha: false }); this.resize(); },
+  resize() {
+    const d = Math.min(window.devicePixelRatio || 1, 3);
+    this.W = innerWidth; this.H = innerHeight; this.d = d;
+    const w = Math.round(this.W * d), h = Math.round(this.H * d);
+    if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
+    if (!$('game').hidden && Maze.w) {
+      const a = $('area').getBoundingClientRect();
+      this.s = Math.min((a.width - 8) / Maze.w, (a.height - 16) / Maze.h, 64);
+      this.clip = { y: a.top, h: a.height, x: a.left > 40 && this.H <= 480 ? a.left : 0 };
+      this.ox = a.left + (a.width - this.s * Maze.w) / 2; this.oy = a.top + (a.height - this.s * Maze.h) / 2;
+    }
+  },
+  mix(rgb, a) { const k = [7, 11, 20]; return 'rgb(' + rgb.split(',').map((v, i) => Math.round(k[i] + (v - k[i]) * a)) + ')'; },
+  glow(c, x, y, r, rgb, a) {
+    if (a <= 0 || r <= 0) return;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.35, `rgba(${rgb},${a * .35})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  },
+  draw(dt) {
+    const c = this.c; c.setTransform(this.d, 0, 0, this.d, 0, 0);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#070b14'; c.fillRect(0, 0, this.W, this.H);
+    if (GameState.mode === 'home') this.home(c, dt);
+    else if (['play', 'done', 'replay'].includes(GameState.mode) || (GameState.mode === 'win' && !$('game').hidden)) this.play(c);
+  },
+  home(c, dt) {
+    this.homeT += dt;
+    const b = $('o').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const max = Math.hypot(this.W, this.H) * .62, every = 3.4, life = 5.2, still = calm.matches;
+    const ring = (r, a) => {
+      if (a <= .003) return;
+      c.strokeStyle = `rgba(75,228,247,${a * .22})`; c.lineWidth = 9; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+      c.strokeStyle = `rgba(75,228,247,${a})`; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    };
+    if (still) [.14, .3, .5].forEach((k, i) => ring(max * k, .3 - i * .08));
+    else for (let k = Math.max(0, Math.floor((this.homeT - life) / every)); k * every + .5 <= this.homeT; k++) {
+      const t = (this.homeT - .5 - k * every) / life; if (t > 1) continue;
+      const e = 1 - Math.pow(1 - t, 1.7);
+      ring(10 + max * e, .5 * Math.pow(1 - t, 1.5) * Math.min(1, t * 14));
+      if (t > .05) ring(10 + max * (e - .055), .2 * Math.pow(1 - t, 1.5));
+    }
+    const beat = still ? .5 : .5 + .5 * Math.cos(((this.homeT - .5) % every) / every * TAU);
+    this.glow(c, x, y, 30 + beat * 14, '75,228,247', .5 + .3 * beat);
+    c.fillStyle = '#e9fbff'; c.beginPath(); c.arc(x, y, b.width * .09, 0, TAU); c.fill();
+  },
+  play(c) {
+    const G = GameState, s = this.s, X = v => this.ox + v * s, Y = v => this.oy + v * s;
+    // rings, kept inside the play area so they never cross the HUD
+    const q = this.clip; c.save(); c.beginPath(); G.mode === 'play' ? c.rect(q.x, q.y, this.W - q.x * 2, q.h) : c.rect(0, 0, this.W, this.H); c.clip();
+    for (const g of Sonar.rings) {
+      const k = g.r / g.max, a = (1 - k) * (g.full ? .35 : .75), rgb = g.tone === 'red' ? '255,98,124' : '75,228,247';
+      [[10, .16, 0], [1.8, 1, 0], [1.2, .35, .28], [1, .16, .56]].forEach(([w, m, back]) => { const r = g.r - back; if (r <= 0) return; c.lineWidth = w; c.strokeStyle = `rgba(${rgb},${a * m})`; c.beginPath(); c.arc(X(g.x), Y(g.y), r * s, 0, TAU); c.stroke(); });
+    }
+    c.restore();
+    // pulse tiles
+    for (const h of Maze.tiles) {
+      const st = G.tileHeat(h), a = G.mode !== 'play' ? .7 : Math.max(h.near, h.lit ? Sonar.level(.8, h.lit) : 0);
+      if (a <= .01) continue;
+      const x = X(h.x), y = Y(h.y), r = s * .34;
+      const box = (q) => { c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.closePath(); };
+      c.lineWidth = 1.6; c.strokeStyle = `rgba(255,98,124,${a * .85})`; box(r); c.stroke();
+      if (st.hot) { this.glow(c, x, y, s * .8, '255,98,124', a * .55); c.fillStyle = `rgba(255,98,124,${a * .9})`; box(r); c.fill(); }
+      else if (st.warm) { c.fillStyle = `rgba(255,98,124,${a * .55})`; box(r * st.warm); c.fill(); }
+    }
+    // walls, batched by brightness
+    const N = this.BUCKETS, solid = Array.from({ length: N }, () => []), glass = Array.from({ length: N }, () => []);
+    for (const w of Maze.subs) { const v = Sonar.shown(w); if (v > .012) (w.glass ? glass : solid)[Math.min(N - 1, Math.floor(v * N))].push(w); }
+    // glow passes use butt caps and the core uses opaque colour, so joints between pieces stay invisible
+    const lines = (list, rgb, width, a, core) => { c.lineCap = core ? 'round' : 'butt'; c.lineWidth = width; c.strokeStyle = core ? this.mix(rgb, a) : `rgba(${rgb},${a})`; c.beginPath(); for (const w of list) { c.moveTo(X(w.x1), Y(w.y1)); c.lineTo(X(w.x2), Y(w.y2)); } c.stroke(); };
+    const base = clamp(s * .062, 1.8, 3.4);
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < N; i++) {
+      const v = (i + .6) / N;
+      if (solid[i].length) pass === 0 ? lines(solid[i], '45,200,240', base * 5.5, v * .1) : pass === 1 ? lines(solid[i], '60,215,245', base * 2.6, v * .22) : lines(solid[i], [90, 230, 248].map((n, k) => Math.round(n + ([222, 251, 255][k] - n) * clamp((v - .5) / .45, 0, 1))).join(), base, Math.min(1, v * 1.1), true);
+      if (glass[i].length && pass) lines(glass[i], '176,170,255', pass === 1 ? base * 2.2 : base * .6, pass === 1 ? v * .16 : Math.min(1, v * 1.1), pass === 2);
+    }
+    // hint: lights drifting along the way out
+    if (G.hint) {
+      const { t, pts } = G.hint;
+      pts.forEach((p, i) => { if (!i) return; const q = t - i * .13, a = clamp(q / .25, 0, 1) * clamp((3.6 - t) / 1.2, 0, 1) * (.95 - i * .055); if (a <= 0) return; this.glow(c, X(p.x), Y(p.y), s * .34, '255,195,154', a * .55); c.fillStyle = `rgba(255,232,214,${a})`; c.beginPath(); c.arc(X(p.x), Y(p.y), s * .06, 0, TAU); c.fill(); });
+    }
+    // beacon
+    const bt = calm.matches ? .5 : .5 + .5 * Math.sin(G.time * 2.4), n = G.near || 0, bx = X(Maze.exit.x), by = Y(Maze.exit.y);
+    this.glow(c, bx, by, s * (.75 + bt * .15 + n * .7), '255,190,145', .28 + n * .4);
+    c.strokeStyle = `rgba(255,205,170,${.5 + n * .5})`; c.lineWidth = 1.6; c.beginPath(); c.arc(bx, by, s * (.2 + bt * .035), 0, TAU); c.stroke();
+    c.fillStyle = '#ffe3cf'; c.beginPath(); c.arc(bx, by, s * .075, 0, TAU); c.fill();
+    if (G.view) this.trail(c, X, Y, s);
+    if (G.mode === 'done' || (G.view && G.view.over)) this.payoff(c, bx, by, G.doneT);
+    // orb
+    const live = G.hurt > 0 ? clamp(G.hurt / .7, 0, 1) : 1, rgb = G.hurt > 0 ? '255,98,124' : '120,236,250';
+    G.tail.forEach((p, i) => { c.fillStyle = `rgba(120,236,250,${i / G.tail.length * .16 * live})`; c.beginPath(); c.arc(X(p.x), Y(p.y), s * G.R * (.25 + .6 * i / G.tail.length), 0, TAU); c.fill(); });
+    const px = X(G.p.x), py = Y(G.p.y), r = s * G.R * .72;
+    this.glow(c, px, py, s * .85, rgb, .5 * live);
+    c.fillStyle = `rgba(240,253,255,${live})`; c.beginPath(); c.arc(px, py, r * (.4 + .6 * live), 0, TAU); c.fill();
+    if (G.flash > 0 && !calm.matches) { c.fillStyle = `rgba(255,98,124,${G.flash * .14})`; c.fillRect(0, 0, this.W, this.H); }
+  },
+  /* Watch Run: thin line of the whole route so far, plus a bright comet tail */
+  trail(c, X, Y, s) {
+    const G = GameState, V = G.view, P = G.run.pts, n = V.i;
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'butt';
+    c.strokeStyle = 'rgba(255,195,154,.34)'; c.lineWidth = Math.max(1.4, s * .05); c.beginPath(); c.moveTo(X(P[0].x), Y(P[0].y));
+    for (let i = 1; i <= n; i++) P[i].cut ? c.moveTo(X(P[i].x), Y(P[i].y)) : c.lineTo(X(P[i].x), Y(P[i].y));
+    if (!(P[n + 1] && P[n + 1].cut)) c.lineTo(X(G.p.x), Y(G.p.y)); c.stroke();
+    // comet: up to 1.6 s of run time, stopping at a respawn
+    const tail = [{ x: G.p.x, y: G.p.y, a: 1 }];
+    for (let i = n; i >= 0; i--) { const a = 1 - (V.t - P[i].t) / 1.6; if (a <= 0) break; tail.push({ x: P[i].x, y: P[i].y, a }); if (P[i].cut) break; }
+    for (const [w, m, rgb] of [[.5, .1, '75,228,247'], [.26, .26, '75,228,247'], [.1, .85, '215,250,255']])
+      for (let i = 1; i < tail.length; i++) { const q = tail[i], z = tail[i - 1]; c.lineWidth = s * w * (.35 + .65 * q.a); c.strokeStyle = `rgba(${rgb},${q.a * m})`; c.beginPath(); c.moveTo(X(q.x), Y(q.y)); c.lineTo(X(z.x), Y(z.y)); c.stroke(); }
+    c.restore();
+  },
+  /* level-complete pop: flash, gold shockwave and sparks from the beacon */
+  payoff(c, x, y, t) {
+    const u = Math.max(this.s, 40), G = GameState;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    if (!calm.matches) this.glow(c, x, y, u * (1.6 + t * 3), '255,214,130', .75 * Math.pow(clamp(1 - t / .5, 0, 1), 2));
+    [[0, 1.1, 7.5, 1], [.12, 1.2, 5, .5]].forEach(([wait, life, reach, power]) => {
+      const k = (t - wait) / life; if (k <= 0 || k >= 1) return;
+      const r = u * (.2 + reach * (1 - Math.pow(1 - k, 2.6))), a = Math.pow(1 - k, 1.6) * power;
+      for (const [w, m] of [[14, .13], [6, .25], [2.2, .95]]) { c.lineWidth = w * (1.2 - .7 * k); c.strokeStyle = `rgba(255,206,112,${a * m})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+    });
+    for (const q of G.sparks) {
+      const k = 1 - t / q.life; if (k <= 0) continue;
+      const px = x + q.x * u, py = y + q.y * u, rgb = q.pale ? '255,244,214' : '255,200,96';
+      c.lineWidth = q.size * 3.2 * (.35 + .65 * k); c.strokeStyle = `rgba(${rgb},${Math.min(1, k * 1.5)})`;
+      c.beginPath(); c.moveTo(px - q.vx * u * .035, py - q.vy * u * .035); c.lineTo(px, py + .01); c.stroke();
+      c.lineWidth *= 3; c.strokeStyle = `rgba(${rgb},${k * .16})`; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + .01); c.stroke();
+    }
+    c.restore();
+  },
+  /* solved-maze picture for the result screen */
+  map(cv) {
+    const G = GameState, b = cv.getBoundingClientRect(), d = this.d, c = cv.getContext('2d');
+    cv.width = Math.round(b.width * d); cv.height = Math.round(b.height * d); c.setTransform(d, 0, 0, d, 0, 0);
+    const s = Math.min((b.width - 8) / Maze.w, (b.height - 8) / Maze.h, 40), ox = (b.width - s * Maze.w) / 2, oy = (b.height - s * Maze.h) / 2;
+    const X = v => ox + v * s, Y = v => oy + v * s; c.lineCap = c.lineJoin = 'round';
+    for (const m of G.marks) this.glow(c, X(m.x), Y(m.y), s * 1.5, '75,228,247', .3);
+    for (const gl of [false, true]) { c.strokeStyle = gl ? '#8d86d8' : '#2f91a8'; c.lineWidth = gl ? 1 : 1.8; c.beginPath(); for (const w of Maze.walls) if (w.glass === gl) { c.moveTo(X(w.x1), Y(w.y1)); c.lineTo(X(w.x2), Y(w.y2)); } c.stroke(); }
+    c.strokeStyle = '#ffc39a'; c.lineWidth = Math.max(1.6, s * .09); c.beginPath(); let up = true;
+    for (const p of G.route) { if (!p) { up = true; continue; } up ? c.moveTo(X(p.x), Y(p.y)) : c.lineTo(X(p.x), Y(p.y)); up = false; } c.stroke();
+    c.fillStyle = '#e9fbff'; for (const m of G.marks) { c.beginPath(); c.arc(X(m.x), Y(m.y), Math.max(2, s * .1), 0, TAU); c.fill(); }
+  }
+};
+
+/* ---------- Engine: input and main loop ---------- */
+const Engine = {
+  keys: new Set(), drag: null, last: 0, touch: matchMedia('(pointer:coarse)').matches,
+  MOVE: { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] },
+  input() {
+    let x = 0, y = 0; for (const k of this.keys) { x += this.MOVE[k][0]; y += this.MOVE[k][1]; }
+    if (!x && !y && this.drag && this.drag.moved) { x = this.drag.x; y = this.drag.y; }
+    return { x, y };
+  },
+  release() { this.keys.clear(); this.drag = null; },
+  start(i) { this.release(); GameState.start(i); },
+  init() {
+    Storage.test = location.hash === '#test'; Storage.load(); SoundEngine.muted = Storage.data.muted; UI.muteIcon();
+    Renderer.init(); this.bind(); UI.home();
+    requestAnimationFrame(t => { this.last = t; this.frame(t); });
+  },
+  frame(t) {
+    const dt = Math.min(Math.max(0, (t - this.last) / 1000), .05); this.last = t;
+    GameState.update(dt, this.input()); UI.tick(dt); Renderer.draw(dt);
+    requestAnimationFrame(n => this.frame(n));
+  },
+  bind() {
+    const cv = $('stage'), on = (id, f) => $(id).addEventListener('click', f);
+    for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => SoundEngine.unlock(), { capture: true, passive: true });
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (b.id !== 'mute') SoundEngine.playClick(); if (e.detail) b.blur(); } }, true);
+
+    // tap = ping, drag = steer with a stick that follows the finger
+    cv.addEventListener('pointerdown', e => {
+      if (GameState.mode !== 'play' || this.drag || e.button > 0) return;
+      this.touch = e.pointerType !== 'mouse'; e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      this.drag = { id: e.pointerId, ox: e.clientX, oy: e.clientY, t: performance.now(), moved: false, x: 0, y: 0 };
+    });
+    cv.addEventListener('pointermove', e => {
+      const d = this.drag; if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.ox, dy = e.clientY - d.oy, m = Math.hypot(dx, dy);
+      if (!d.moved && m < 10) return;
+      d.moved = true; const k = Math.min(1, m / 34) / (m || 1); d.x = dx * k; d.y = dy * k;
+      if (m > 46) { d.ox += dx * (1 - 46 / m); d.oy += dy * (1 - 46 / m); }
+    });
+    const end = (e, tap) => { const d = this.drag; if (!d || d.id !== e.pointerId) return; this.drag = null; if (tap && !d.moved && performance.now() - d.t < 450) GameState.ping(); };
+    cv.addEventListener('pointerup', e => end(e, true));
+    cv.addEventListener('pointercancel', e => end(e, false));
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+
+    addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!$('more').hidden) {
+        if (e.code === 'Escape') UI.more(false);
+        if (e.code === 'Tab') { const a = $('closeMore'), b = $('more').querySelector('a'); e.preventDefault(); (document.activeElement === a ? b : a).focus(); }
+        return;
+      }
+      if (e.code === 'KeyM' && !e.repeat) return UI.mute();
+      if (e.code === 'Escape' && GameState.mode === 'replay') return GameState.skip();
+      if (e.code === 'Escape') { if (GameState.mode !== 'home') { this.release(); UI.home(); } return; }
+      if (GameState.mode !== 'play') return;
+      if (this.MOVE[e.code]) { this.touch = false; this.keys.add(e.code); e.preventDefault(); }
+      else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { this.touch = false; GameState.ping(); } }
+      else if (e.code === 'KeyR' && !e.repeat) this.start(GameState.level);
+      else if (e.code === 'KeyH' && !e.repeat) GameState.useHint();
+    });
+    addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space' && GameState.mode === 'play') e.preventDefault(); });
+    addEventListener('blur', () => this.release());
+    document.addEventListener('visibilitychange', () => { this.release(); const c = SoundEngine.ctx; if (c) (document.hidden ? c.suspend() : c.resume()).catch(() => {}); });
+    const fit = () => { Renderer.resize(); if (GameState.mode === 'win') Renderer.map($('map')); };
+    addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+
+    on('play', () => { const n = Storage.next(); n < 0 ? UI.levels(9) : this.start(n); });
+    on('tabs', e => { const b = e.target.closest('[data-c]'); if (b) UI.chapter(+b.dataset.c); });
+    $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); UI.chapter(clamp(UI.ch + d, 0, 9)); $('tabs').children[UI.ch].focus({ preventScroll: true }); } });
+    on('toLevels', () => UI.levels()); on('toMore', () => UI.more(true)); on('closeMore', () => UI.more(false));
+    $('more').addEventListener('click', e => { if (e.target === $('more')) UI.more(false); });
+    on('mute', () => UI.mute()); on('restart', () => this.start(GameState.level)); on('hint', () => GameState.useHint());
+    on('next', () => GameState.level === Maze.COUNT - 1 ? UI.home() : this.start(GameState.level + 1));
+    on('watch', () => GameState.watch()); on('skip', () => GameState.skip());
+    on('again', () => this.start(GameState.level));
+    on('grid', e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled) this.start(+b.dataset.l); });
+    document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => { this.release(); UI.home(); }));
+    document.querySelectorAll('[data-levels]').forEach(b => b.addEventListener('click', () => UI.levels(Math.floor(GameState.level / 10))));
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => { Engine.init(); });
+})();
+</script>
+</body>
+</html>
