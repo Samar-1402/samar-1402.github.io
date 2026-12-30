@@ -136,7 +136,7 @@
   .skin.eq{border-color:#3dffb0;box-shadow:0 0 18px rgba(61,255,176,.35)}
   .skin.lock span{color:#ffd166}
   @media (max-height:520px){ .skin{width:120px;padding:6px} .skin canvas{width:64px;height:64px} }
-  @media (max-height:520px){ #modeDesc,#mapDesc{display:none} #menu h1{font-size:32px} #lvlBox .lv{width:34px;height:34px;font-size:13px} #lvlBox{margin:0} #menu .btn{padding:7px 16px} }
+  @media (max-height:520px){ #menu h1{font-size:32px} #lvlBox .lv{width:34px;height:34px;font-size:13px} #lvlBox{margin:0} #menu .btn{padding:7px 16px} }
   @media (max-width:560px){ #tableBtn{left:10px;right:auto;width:52px;padding:0;font-size:10px} }
   @media (max-height:520px){
     .screen{gap:7px;padding:12px}
@@ -160,8 +160,8 @@
   .screen:not(.hidden){animation:scrIn .22s ease-out}
   @keyframes scrIn{from{opacity:0}}
   @keyframes riseIn{from{opacity:0;transform:translateY(16px)}}
-  #menu{justify-content:flex-start;gap:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;background:radial-gradient(ellipse at 50% 38%,rgba(10,8,30,0),rgba(3,4,10,.6) 78%)}
-  #menu .mTop{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;gap:8px;animation:riseIn .4s ease-out}
+  #menu{justify-content:flex-start;gap:0;padding:max(10px,env(safe-area-inset-top)) 0 0;background:radial-gradient(ellipse at 50% 38%,rgba(10,8,30,0),rgba(3,4,10,.6) 78%)}
+  #menu .mTop{width:100%;max-width:1100px;padding:0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;animation:riseIn .4s ease-out}
   #menu #lvlBox{margin:0;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(10,12,30,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);gap:8px}
   #menu #lvlBox .lv{width:38px;height:38px;font-size:14px}
   #menu #lvlBox .rankPill{order:3;font-size:11px;padding:3px 9px}
@@ -170,7 +170,7 @@
   .pill{font:inherit;font-weight:900;font-size:15px;padding:8px 14px;border-radius:999px;border:2px solid #ffd166;background:rgba(40,30,5,.65);color:#ffd166;box-shadow:0 0 12px rgba(255,209,102,.2)}
   .pill:active,.iconBtn:active{transform:scale(.94)}
   .iconBtn{width:42px;height:42px;border-radius:50%;border:2px solid #5a6390;background:rgba(10,12,30,.72);color:#fff;font-size:19px}
-  .mMain{flex:1;width:100%;max-width:1100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:12px 0}
+  .mMain{flex:1;width:100%;max-width:1100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:10px 12px}
   .mHero{display:flex;flex-direction:column;align-items:center;gap:14px;animation:riseIn .5s ease-out}
   .logoWrap{padding:4px 18px}
   #menu h1{font-size:clamp(56px,14vw,108px);letter-spacing:5px;font-style:italic;transform:skewX(-7deg);color:#78b4ff;text-shadow:0 0 16px rgba(61,139,255,.5),5px 6px 0 #14306a}
@@ -196,15 +196,15 @@
   @keyframes livePulse{50%{opacity:.3;transform:scale(.65)}}
   .mSetup{width:min(540px,94vw);padding:12px 14px 10px;border-radius:20px;background:rgba(10,12,30,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:riseIn .6s ease-out}
   .optH{font-size:11px;font-weight:900;letter-spacing:3px;opacity:.6;text-align:left;margin-top:2px}
-  #menu .seg{border:0;gap:6px;flex-wrap:wrap;justify-content:flex-start;overflow:visible;border-radius:0}
-  #menu .seg button{border-radius:11px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);padding:8px 12px;font-size:13px;transition:background .15s,transform .08s}
-  #menu .seg button:hover{background:rgba(255,255,255,.12)} #menu .seg button:active{transform:scale(.95)}
-  #menu .seg button.on{background:linear-gradient(180deg,#4d97ff,#2a6fe0);border-color:#a6caff;box-shadow:0 0 10px rgba(61,139,255,.4)}
-  #menu #diffSeg button.on[data-d=easy]{background:linear-gradient(180deg,#34c983,#1f9a62);border-color:#a6ffd5;box-shadow:0 0 10px rgba(52,201,131,.4)}
-  #menu #diffSeg button.on[data-d=hard]{background:linear-gradient(180deg,#ff5866,#d42a3c);border-color:#ffb0b8;box-shadow:0 0 10px rgba(255,59,78,.4)}
-  #menu #mutDesc{display:block;font-size:12px;opacity:.7;text-align:left;margin:0;min-height:15px}
-  #menu #modeDesc,#menu #mapDesc{display:block;font-size:12px;opacity:.7;text-align:left;margin:0;min-height:15px}
-  .mDock{width:100%;max-width:600px;display:flex;justify-content:space-around;gap:4px;padding:7px 8px max(8px,env(safe-area-inset-bottom));margin-top:auto;border-radius:22px 22px 0 0;background:rgba(10,12,30,.78);border:1px solid rgba(255,255,255,.1);border-bottom:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:sticky;bottom:0;animation:riseIn .7s ease-out}
+  #custom .seg{border:0;gap:6px;flex-wrap:wrap;justify-content:flex-start;overflow:visible;border-radius:0}
+  #custom .seg button{border-radius:11px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);padding:8px 12px;font-size:13px;transition:background .15s,transform .08s}
+  #custom .seg button:hover{background:rgba(255,255,255,.12)} #custom .seg button:active{transform:scale(.95)}
+  #custom .seg button.on{background:linear-gradient(180deg,#4d97ff,#2a6fe0);border-color:#a6caff;box-shadow:0 0 10px rgba(61,139,255,.4)}
+  #custom #diffSeg button.on[data-d=easy]{background:linear-gradient(180deg,#34c983,#1f9a62);border-color:#a6ffd5;box-shadow:0 0 10px rgba(52,201,131,.4)}
+  #custom #diffSeg button.on[data-d=hard]{background:linear-gradient(180deg,#ff5866,#d42a3c);border-color:#ffb0b8;box-shadow:0 0 10px rgba(255,59,78,.4)}
+  #custom #mutDesc{display:block;font-size:12px;opacity:.7;text-align:left;margin:0;min-height:15px}
+  #custom #modeDesc,#custom #mapDesc{display:block;font-size:12px;opacity:.7;text-align:left;margin:0;min-height:15px}
+  .mDock{width:100%;display:flex;justify-content:space-around;gap:4px;padding:7px max(8px,calc((100% - 600px) / 2)) max(8px,env(safe-area-inset-bottom));margin-top:auto;flex-shrink:0;border-radius:0;background:#070b14;border-top:1px solid rgba(255,255,255,.14);position:sticky;bottom:0;z-index:2;animation:riseIn .7s ease-out}
   .mDock button{font:inherit;flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:14px;background:transparent;color:#cdd5ff;font-size:11px;font-weight:800;letter-spacing:.5px;position:relative}
   .mDock button i{font-size:24px;transition:transform .15s}
   .mDock button:hover{background:rgba(255,255,255,.06)} .mDock button:hover i{transform:translateY(-3px) scale(1.1)} .mDock button:active i{transform:scale(.88)}
@@ -218,16 +218,15 @@
   }
   @media (max-height:520px){
     #menu{padding-top:6px}
-    .mMain{flex-direction:row;gap:14px;padding:4px 0;align-items:center}
+    .mMain{flex-direction:row;gap:14px;padding:4px 12px;align-items:center}
     #menu h1{font-size:34px;letter-spacing:3px;text-shadow:0 0 12px rgba(61,139,255,.45),3px 3px 0 #14306a} #menu h1 span{text-shadow:0 0 12px rgba(255,59,78,.45),3px 3px 0 #6a1220}
     .logoSub{display:none} .mHero{gap:8px}
     .pbtn{width:82px;height:72px;border-radius:16px;box-shadow:0 5px 0 #12285c} .pbtn.hot{box-shadow:0 5px 0 #5c1220} .pbtn i{font-size:18px} .pbtn b{font-size:19px} .pbtn small{display:none}
     .onlineBtn{width:270px;padding:7px 12px;font-size:13px;box-shadow:0 4px 0 #0f4450} .onlineBtn small{display:none}
     .mSetup{padding:7px 10px;gap:3px;width:auto;max-width:58vw} .optH{font-size:10px;margin:0}
-    #menu .seg button{padding:5px 9px;font-size:12px} #menu #modeDesc,#menu #mapDesc,#menu #mutDesc{display:none}
-    #menu #lvlBox .rankPill{display:none} #menu #lvlBox .xpw{width:110px} #menu #lvlBox .lv{width:32px;height:32px;font-size:12px}
+        #menu #lvlBox .rankPill{display:none} #menu #lvlBox .xpw{width:110px} #menu #lvlBox .lv{width:32px;height:32px;font-size:12px}
     .pill{padding:5px 11px;font-size:13px} .iconBtn{width:34px;height:34px;font-size:16px}
-    .mDock{padding:3px 8px 5px;max-width:480px} .mDock button i{font-size:18px} .mDock button{font-size:10px;padding:3px 2px}
+    .mDock{padding:3px max(8px,calc((100% - 480px) / 2)) max(5px,env(safe-area-inset-bottom))} .mDock button i{font-size:18px} .mDock button{font-size:10px;padding:3px 2px}
   }
   /* ===== v3 layout ===== */
   #wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;width:min(1000px,96vw);max-width:none}
@@ -247,6 +246,76 @@
     #abBtn{right:20px;bottom:152px;width:52px;height:52px;font-size:22px}
     #reloadBtn{right:23px;bottom:214px;width:46px;height:46px;font-size:20px}
   }
+
+  /* ===== menu v4: compact homepage + Custom Match drawer ===== */
+  .mCtrl{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(380px,100%);animation:riseIn .55s ease-out}
+  .sizeRow{display:flex;gap:10px;width:100%}
+  .sizeRow .pbtn{flex:1;min-width:0;width:auto;height:88px;border-radius:18px;opacity:.7;filter:saturate(.75);transition:transform .12s,opacity .15s,box-shadow .15s,filter .15s;box-shadow:0 4px 0 #12285c,0 8px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+  .sizeRow .pbtn.hot{box-shadow:0 4px 0 #5c1220,0 8px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+  .sizeRow .pbtn i{font-size:22px} .sizeRow .pbtn b{font-size:24px} .sizeRow .pbtn small{font-size:10px}
+  .sizeRow .pbtn.on{opacity:1;filter:none;border-color:#fff;transform:translateY(-2px);box-shadow:0 0 0 2px rgba(120,180,255,.55),0 0 20px rgba(77,151,255,.6),0 4px 0 #12285c}
+  .sizeRow .pbtn.hot.on{box-shadow:0 0 0 2px rgba(255,120,130,.55),0 0 20px rgba(255,59,78,.6),0 4px 0 #5c1220}
+  .sizeRow .pbtn.on::before{content:"✓";position:absolute;top:5px;right:9px;font-size:13px;font-weight:900;color:#fff}
+  .sizeRow .pbtn:hover{transform:translateY(-2px)} .sizeRow .pbtn:active{transform:scale(.96)}
+  .customPill{width:100%;font:inherit;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.22);background:rgba(15,20,44,.9);color:#e8ecff;text-align:left}
+  .customPill:active{transform:scale(.98)} .customPill:hover{border-color:rgba(166,202,255,.6)}
+  .customPill .cpIcon{font-size:20px}
+  .customPill .cpTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .customPill b{font-size:10.5px;letter-spacing:2px;font-weight:900;opacity:.6}
+  .customPill .cpSum{font-size:14px;font-weight:800;line-height:1.25}
+  .customPill .cpGo{font-size:22px;opacity:.6;line-height:1}
+  .playBig{position:relative;overflow:hidden;width:100%;height:62px;border-radius:18px;border:2px solid #fff3b0;background:linear-gradient(180deg,#ffe58a,#ffb42e);color:#1a1000;font:inherit;font-weight:900;font-size:28px;letter-spacing:3px;
+    box-shadow:0 6px 0 #8a5400,0 0 24px rgba(255,190,50,.4);text-shadow:0 1px 0 rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .1s,box-shadow .1s}
+  .playBig small{font-size:13px;letter-spacing:1px;font-weight:900;opacity:.7}
+  .playBig:active{transform:translateY(5px);box-shadow:0 1px 0 #8a5400,0 0 18px rgba(255,190,50,.35)}
+  .playBig::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);animation:shine 3.6s infinite;pointer-events:none}
+  .onlineBtn{width:100%;max-width:none;padding:8px 14px;font-size:14px;border-width:1.5px;border-radius:14px;box-shadow:0 3px 0 #0f4450;background:linear-gradient(90deg,rgba(61,245,255,.14),rgba(122,43,255,.2))}
+  .onlineBtn:active{transform:translateY(3px);box-shadow:0 0 0 #0f4450}
+  .onlineBtn small{font-size:12px}
+  #custom{background:#070b14;padding:0;gap:0;justify-content:flex-start;align-items:stretch;overflow:hidden;text-align:left}
+  #custom .cHead{flex:0 0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.1);text-align:center}
+  #custom .cHead h2{font-size:clamp(20px,5vw,28px)}
+  #custom .cBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;width:min(560px,100%);margin:0 auto;padding:8px 16px 18px;display:flex;flex-direction:column;gap:6px}
+  #custom .optH{margin-top:12px;font-size:11px}
+  #custom .cFoot{flex:0 0 auto;padding:10px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.14);background:#070b14;display:flex;justify-content:center}
+  #custom .cFoot .btn{width:min(380px,100%)}
+  @media (max-width:560px){ .sizeRow .pbtn{height:84px} }
+  @media (max-height:520px){
+    .mCtrl{width:min(340px,46vw);gap:8px} .mMain{gap:26px}
+    .sizeRow{gap:8px} .sizeRow .pbtn{height:62px;border-radius:14px} .sizeRow .pbtn i{font-size:16px} .sizeRow .pbtn b{font-size:19px} .sizeRow .pbtn small{display:none}
+    .customPill{padding:6px 12px} .customPill .cpSum{font-size:12px} .customPill b{font-size:9.5px}
+    .playBig{height:48px;font-size:22px;border-radius:14px;box-shadow:0 4px 0 #8a5400,0 0 18px rgba(255,190,50,.35)}
+    .onlineBtn{padding:6px 12px;font-size:13px;width:100%}
+    #custom .cHead{padding:8px 16px 6px} #custom .optH{margin-top:8px}
+  }
+
+  /* ===== v5: Quick Play, unlocks, calmer phone controls ===== */
+  .playBig.quick{height:84px;font-size:29px;flex-direction:column;gap:2px;line-height:1.1}
+  .playBig.quick small{font-size:13px;letter-spacing:.3px;text-transform:none}
+  #nextUn{font-size:13px;font-weight:700;text-align:center;color:#c9d4ff;line-height:1.35} #nextUn b{color:#3dffb0} #nextUn:empty{display:none}
+  .cpGun{width:46px;display:flex} .cpGun svg{width:100%;height:16px}
+  #custom .cFoot{flex-direction:row;gap:10px} #custom .cFoot .btn{width:auto;margin:0;flex:none;min-width:0} #custom .cFoot .btn:last-child{flex:0 1 280px}
+  #custom .seg button.lock{opacity:.5;border-style:dashed}
+  .wcard.cur{box-shadow:0 0 0 2px #fff,0 0 18px var(--c)}
+  .wcard.lock{opacity:.5;filter:saturate(.35)} .wcard .lk{font-size:12px;font-weight:800;opacity:.9}
+  #tip{position:fixed;left:50%;top:27%;transform:translateX(-50%);z-index:4;pointer-events:none;width:max-content;max-width:min(86vw,420px);padding:10px 18px;border-radius:16px;background:rgba(8,12,30,.88);border:2px solid #3dffb0;color:#fff;font-weight:800;font-size:17px;line-height:1.3;text-align:center;animation:riseIn .25s ease-out}
+  .hudbtn.pulse{animation:hudPulse .8s ease-in-out infinite alternate} @keyframes hudPulse{to{box-shadow:0 0 0 7px rgba(61,255,176,.4)}}
+  .overBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;flex:none;max-width:440px} .overBtns .btn{flex:none} .overBtns #againBtn{min-width:min(300px,86vw)}
+  #menu #lvlBox .xpw{white-space:nowrap} .pill{white-space:nowrap}
+  @media (max-width:430px){ #over td:not([colspan]),#over th{white-space:nowrap;padding:5px 9px} }
+  @media (max-width:350px){ #menu .mTop{gap:4px;padding:0 8px} .pill{padding:5px 8px} #lvlBox{gap:6px} .logoSub{display:none!important} .mMain{gap:10px!important} .playBig.quick{height:66px;font-size:24px} .playBig.quick small{font-size:12px} .mCtrl{gap:8px} .customPill{padding:6px 12px} #menu h1{font-size:44px} #moreGames{min-height:36px!important} #menu #lvlBox .xpw{width:104px;font-size:11px} #tip{font-size:15px;padding:8px 14px} #over td,#over th{padding:4px 7px;font-size:13px;white-space:nowrap} #over td[colspan]{white-space:normal} }
+  @media (max-height:520px){ #over{gap:8px} #over h2{font-size:20px;margin:0} #over td,#over th{padding:1px 10px;font-size:13px} .overBtns{flex-wrap:nowrap;max-width:none} .overBtns #againBtn{min-width:200px} .overBtns .btn{padding:8px 18px} }
+  body.touch #tableBtn,body.touch #reloadBtn{display:none}
+  body.touch #chatBtn{right:64px;left:auto}
+  body.touch #dashBtn{right:18px;bottom:226px;width:66px;height:66px}
+  body.touch #nadeBtn{right:94px;bottom:232px;width:54px;height:54px;font-size:23px}
+  body.touch #abBtn{right:158px;bottom:232px;width:54px;height:54px;font-size:24px}
+  @media (max-width:560px){ body.touch #chatBtn{left:10px;right:auto} }
+  @media (max-width:350px){ body.touch #chatBtn,body.touch #pauseBtn{width:40px;height:40px} body.touch #abBtn{right:152px} }
+  @media (max-height:520px){
+    .playBig.quick{height:62px;font-size:24px} .playBig.quick small{font-size:12px} #nextUn{font-size:12px} #tip{top:74px;font-size:15px;padding:7px 14px}
+    body.touch #dashBtn{right:14px;bottom:16px;width:64px;height:64px} body.touch #nadeBtn{right:20px;bottom:92px;width:52px;height:52px} body.touch #abBtn{right:20px;bottom:156px;width:52px;height:52px}
+  }
 </style>
 </head>
 <body>
@@ -264,26 +333,14 @@
     <div class="mHero">
       <div class="logoWrap"><h1>NEON<br><span>CLASH</span></h1><div class="logoSub">ARENA SHOOTER</div></div>
       <button id="wkChip" class="wkChip" data-act="wkgift"></button>
-      <div class="playBtns">
-        <button class="pbtn" data-act="m1v1"><i>⚔️</i><b>1v1</b><small>Duel</small></button>
-        <button class="pbtn" data-act="m2v2"><i>👥</i><b>2v2</b><small>Squad</small></button>
-        <button class="pbtn hot" data-act="m3v3"><i>🔥</i><b>3v3</b><small>Brawl</small></button>
-      </div>
-      <button class="onlineBtn hidden" data-act="online"><span class="liveDot"></span>🌐 ONLINE 1v1 <small>vs a friend</small></button>
-      <button type="button" id="moreGames" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;align-self:center;color:#b9c4e6;font-size:14px;font-weight:600">More Games</button>
     </div>
-    <div class="mSetup">
-      <div class="optH">🎮 MODE <span style="color:#e0b3ff;letter-spacing:1px">NEW! 💎</span></div>
-      <div class="seg" id="modeSeg"><button data-act="mode" data-g="rounds">⚔️ Rounds</button><button data-act="mode" data-g="tdm">💀 Team DM</button><button data-act="mode" data-g="koth">👑 Hill</button><button data-act="mode" data-g="surv">🧟 Survival</button><button data-act="mode" data-g="gun">🔫 Gun Game</button><button data-act="mode" data-g="gem">💎 Gem Grab</button></div>
-      <p id="modeDesc" class="tag"></p>
-      <div class="optH">🗺️ MAP</div>
-      <div class="seg" id="mapSeg"><button data-act="map" data-m="grid">Neon Grid</button><button data-act="map" data-m="cross">Crossfire</button><button data-act="map" data-m="bunker">Bunker</button><button data-act="map" data-m="portal">Portal</button><button data-act="map" data-m="yard">Crate Yard</button><button data-act="map" data-m="bounce">🟡 Bounce Park</button><button data-act="map" data-m="ice">❄️ Frozen Lake</button></div>
-      <p id="mapDesc" class="tag"></p>
-      <div class="optH">🎲 MUTATOR</div>
-      <div class="seg" id="mutSeg"><button data-act="mut" data-u="none">Off</button><button data-act="mut" data-u="big">🎈 Big Heads</button><button data-act="mut" data-u="turbo">⚡ Turbo</button><button data-act="mut" data-u="inf">♾️ No Reload</button><button data-act="mut" data-u="glass">💥 Glass Cannon</button><button data-act="mut" data-u="bounce">🏀 Bouncy Bullets</button><button data-act="mut" data-u="mini">🐜 Tiny Troops</button><button data-act="mut" data-u="rand">🎲 Random</button></div>
-      <p id="mutDesc" class="tag"></p>
-      <div class="optH">🤖 BOTS</div>
-      <div class="seg" id="diffSeg"><button data-act="diff" data-d="easy">😊 Easy</button><button data-act="diff" data-d="normal" class="on">😎 Normal</button><button data-act="diff" data-d="hard">😈 Hard</button></div>
+    <div class="mCtrl">
+      <button class="playBig quick" data-act="quick"><span>▶ QUICK PLAY</span><small id="quickSub"></small></button>
+      <div id="nextUn"></div>
+      <button class="customPill" id="loadPill" data-act="loadout" aria-label="Change your gun"><span class="cpGun" id="lpGun"></span><span class="cpTxt"><b>YOUR GUN</b><span class="cpSum" id="lpSum"></span></span><span class="cpGo">›</span></button>
+      <button class="customPill" id="custPill" data-act="custom" aria-label="Custom Match"><span class="cpIcon">⚙️</span><span class="cpTxt"><b>CUSTOM MATCH</b><span class="cpSum" id="cmSummary"></span></span><span class="cpGo">›</span></button>
+      <button class="onlineBtn hidden" data-act="online"><span class="liveDot"></span>🌐 Online 1v1 <small>vs a friend</small></button>
+      <button type="button" id="moreGames" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;align-self:center;color:#b9c4e6;font-size:14px;font-weight:600">More Games</button>
     </div>
   </div>
   <div class="mDock">
@@ -293,6 +350,31 @@
     <button data-act="profile"><i>👤</i>Profile</button>
     <button data-act="help"><i>❓</i>Help</button>
   </div>
+</div>
+
+<div id="custom" class="screen hidden">
+  <div class="cHead"><h2>CUSTOM MATCH</h2></div>
+  <div class="cBody">
+    <div class="optH">👥 TEAM SIZE</div>
+      <div class="sizeRow" id="sizeSeg">
+        <button class="pbtn" data-act="size" data-s="1v1" aria-pressed="false"><i>⚔️</i><b>1v1</b><small>Duel</small></button>
+        <button class="pbtn" data-act="size" data-s="2v2" aria-pressed="false"><i>👥</i><b>2v2</b><small>Squad</small></button>
+        <button class="pbtn hot" data-act="size" data-s="3v3" aria-pressed="false"><i>🔥</i><b>3v3</b><small>Brawl</small></button>
+      </div>
+    <div class="optH">🎮 MODE</div>
+    <div class="seg" id="modeSeg"><button data-act="mode" data-g="rounds">⚔️ Rounds</button><button data-act="mode" data-g="tdm">💀 Team DM</button><button data-act="mode" data-g="koth">👑 Hill</button><button data-act="mode" data-g="surv">🧟 Survival</button><button data-act="mode" data-g="gun">🔫 Gun Game</button><button data-act="mode" data-g="gem">💎 Gem Grab</button></div>
+    <p id="modeDesc" class="tag"></p>
+    <div class="optH">🗺️ MAP</div>
+    <div class="seg" id="mapSeg"><button data-act="map" data-m="grid">Neon Grid</button><button data-act="map" data-m="cross">Crossfire</button><button data-act="map" data-m="bunker">Bunker</button><button data-act="map" data-m="portal">Portal</button><button data-act="map" data-m="yard">Crate Yard</button><button data-act="map" data-m="bounce">🟡 Bounce Park</button><button data-act="map" data-m="ice">❄️ Frozen Lake</button></div>
+    <p id="mapDesc" class="tag"></p>
+    <div class="optH">🎲 MUTATOR</div>
+    <div class="seg" id="mutSeg"><button data-act="mut" data-u="none">Off</button><button data-act="mut" data-u="big">🎈 Big Heads</button><button data-act="mut" data-u="turbo">⚡ Turbo</button><button data-act="mut" data-u="inf">♾️ No Reload</button><button data-act="mut" data-u="glass">💥 Glass Cannon</button><button data-act="mut" data-u="bounce">🏀 Bouncy Bullets</button><button data-act="mut" data-u="mini">🐜 Tiny Troops</button><button data-act="mut" data-u="rand">🎲 Random</button></div>
+    <p id="mutDesc" class="tag"></p>
+    <div class="optH">🤖 BOTS</div>
+    <div class="seg" id="diffSeg"><button data-act="diff" data-d="easy">😊 Easy</button><button data-act="diff" data-d="normal" class="on">😎 Normal</button><button data-act="diff" data-d="hard">😈 Hard</button></div>
+    <p id="diffDesc" class="tag"></p>
+  </div>
+  <div class="cFoot"><button class="btn small" data-act="customDone">Back</button><button class="btn" data-act="play">▶ PLAY <span id="playSize"></span></button></div>
 </div>
 
 <div id="weapons" class="screen hidden">
@@ -311,11 +393,12 @@
     <h3>📱 Phone / tablet</h3>
     <b>Left joystick</b> moves. Your gun <b>auto-aims and auto-shoots</b> at the closest enemy you can see.<br>
     Use the <b>right joystick</b> if you want to aim at someone else.<br>
-    Tap <b>DASH</b> to zoom forward. You can't be hit mid-dash, then it recharges for 2.5s. Tap <b>💣</b> to throw a grenade at the closest enemy. Tap <b>↻</b> to reload early.
+    Tap <b>DASH</b> to zoom forward. You can't be hit mid-dash, then it recharges for 2.5s. Tap <b>💣</b> to throw a grenade at the closest enemy. Tap your <b>ammo bar</b> to reload early. Tap the <b>score</b> to see the table.
     <h3>💻 Computer</h3>
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse aims · click to shoot · <kbd>Shift</kbd> dash · <kbd>E</kbd> grenade · <kbd>R</kbd> reload · <kbd>Esc</kbd> pause
     <h3>📰 What's New</h3>
     <ul id="whatsNew">
+      <li><b>30 Dec:</b> ▶ <b>Quick Play!</b> One tap and you're fighting. New players now open guns, modes and maps as they level up (if you already played, you keep everything). Fewer buttons on phones too: tap your ammo bar to reload.</li>
       <li><b>25 Dec:</b> 🐜 New mutator: <b>Tiny Troops!</b> Everyone shrinks to pocket size and runs a bit faster. Tiny targets are hard to hit! Pick it under 🎲 MUTATOR on the menu. Merry Christmas! 🎄</li>
       <li><b>18 Dec:</b> 🏀 New mutator: <b>Bouncy Bullets!</b> Your bullets bounce off walls up to 2 times, so you can shoot around corners. Pick it under 🎲 MUTATOR on the menu.</li>
       <li><b>11 Dec:</b> 💥 <b>Boom Barrels!</b> Shoot a red barrel to blow up enemies next to it, and set off chain reactions. Plus a new mission and the <b>Boom Master</b> achievement.</li>
@@ -326,6 +409,9 @@
     Pick one under the guns. Phone: tap the ⭐ ability button. Computer: press <kbd>F</kbd>. Quick chat: tap 💬 (or press <kbd>T</kbd>).<br>
     When you're knocked out, use <b>◀ ▶</b> (or the arrow keys) to choose who to watch.
     <h3>⚡ Tips</h3>
+    <b>Quick Play</b> drops you straight into a fight and picks the mode and map for you.<br>
+    Every level opens something new: guns, modes, maps and mutators. The menu shows what comes next.<br>
+    Tap <b>Custom Match</b> on the menu to pick the team size, mode, map, mutator and bot level yourself, then press <b>PLAY</b>.<br>
     Pick a <b>mode</b>: <b>Rounds</b> (no respawns), <b>Team Deathmatch</b> (respawn, first to 15 kills), <b>King of the Hill</b> (stand on the glowing hill to score) or <b>Survival</b> (survive endless waves).<br>
     <b>🔫 Gun Game:</b> everyone starts with the Assault Rifle. Each kill swaps you to the next gun: AR → SMG → Shotgun → Burst Rifle → Rockets → Sniper. Get a kill with the Sniper to win!<br>
     <b>💎 Gem Grab:</b> purple gems pop out of the gem mine in the middle. Walk over them to carry them. When your team has <b>10 gems</b>, a 10 second countdown starts. Hold on and you win! If you get knocked out you drop every gem you carry, so protect your gem carrier.<br>
@@ -346,7 +432,7 @@
     After 45 seconds a <b style="color:#c77dff">purple zone</b> starts closing in. Stay inside the circle or you'll take damage.<br>
     Walls stop bullets, so use cover. Grab the green <b>+</b> packs to heal.<br>
     You're <b style="color:#3d8bff">Blue</b>, enemies are <b style="color:#ff3b4e">Red</b>.<br>
-    Tap <b>TABLE</b> (or hold <kbd>Tab</kbd>) to see everyone's kills, deaths and damage.<br>
+    Tap the <b>score</b> on a phone, or <b>TABLE</b> on a computer (or hold <kbd>Tab</kbd>) to see everyone's kills, deaths and damage.<br>
     New guns: the <b>SMG</b> (super fast), the <b>Rocket Launcher</b> (explosive splash) and the <b>❄️ Frost Blaster</b> (each hit slows the enemy down for a moment).<br>
     Grab glowing <b>power-ups</b> that appear mid-round: ⚡ speed, 💥 damage boost and 🛡️ overshield.<br>
     Shotgun destroys up close, sniper owns long lanes, the burst rifle wins mid-range duels, and the assault rifle does a bit of everything.
@@ -449,8 +535,7 @@
 <div id="over" class="screen hidden">
   <h2 id="overTitle">VICTORY</h2>
   <table id="results"></table>
-  <button class="btn" data-act="again">Play again</button>
-  <button class="btn small" data-act="menu">Menu</button>
+  <div class="overBtns"><button class="btn" id="againBtn" data-act="again">Play again</button><button class="btn small hidden" id="tryBtn" data-act="tryGun"></button><button class="btn small" data-act="menu">Menu</button></div>
 </div>
 
 <button id="pauseBtn" class="hudbtn hidden" data-act="pause">II</button>
@@ -464,6 +549,7 @@
   <button data-act="say" data-t="GG!">GG!</button><button data-act="say" data-t="Nice shot!">Nice shot!</button><button data-act="say" data-t="Follow me!">Follow me!</button>
   <button data-act="say" data-t="Help!">Help!</button><button data-act="say" data-t="😂😂">😂😂</button><button data-act="say" data-t="Let's go! 🔥">Let's go! 🔥</button>
 </div>
+<div id="tip" class="hidden" role="status"></div>
 <div id="specBar" class="hidden"><button data-act="specPrev">◀</button><span id="specName"></span><button data-act="specNext">▶</button></div>
 
 <script src="more-games.js" data-game="neon-clash" data-button="#moreGames"></script>
@@ -483,6 +569,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function angDiff(a, b){ let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
 const isTouch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+document.body.classList.toggle('touch', !!isTouch);
 
 /* ---------- sound ---------- */
 let actx = null, soundOn = true;
@@ -667,6 +754,7 @@ let arenaC = null;
 loadMap(mapId);
 
 /* ---------- state ---------- */
+let loadoutOnly = false;
 let state = 'menu', matchMode = '1v1', myWeapon = 'ar', goal = 5, autoShoot = true, teamScore = { blue: 0, red: 0 };
 let gfxHigh = true; try { gfxHigh = localStorage.getItem('neonclash_gfx') !== 'low'; } catch(e){}
 const SKINS = [
@@ -1426,9 +1514,95 @@ function addXP(n){
   while (xp >= xpNeed(level)){
     xp -= xpNeed(level); level++; levelUps++;
     const reward = 50 + level * 10; coins += reward; matchCoins += reward; saveProg(); updateCoinUI();
-    showBanner('LEVEL UP!', '#3dffb0', 'Level ' + level + ' · +' + reward + ' 🪙');
+    const got = opensAt(level); newOpen.push(...got);
+    showBanner('LEVEL UP!', '#3dffb0', got.length ? 'New: ' + got.slice(0, 2).map(o => o.name).join(', ') : 'Level ' + level + ' · +' + reward + ' 🪙');
   }
   saveXP();
+}
+/* ---- what opens at which level ----
+   Players from before 30 Dec 2026 keep everything ('all'). New players open things as they level up ('path').
+   New guns, modes, maps and mutators: add a line here, or they are open from level 1. */
+const UNLOCK = {
+  gun:  { smg: 1, sr: 2, br: 3, fz: 4, hc: 5, db: 6, rl: 7, lmg: 8, rg: 10 },
+  mode: { tdm: 1, rounds: 1, gun: 3, koth: 4, gem: 5, surv: 6 },
+  map:  { cross: 2, bunker: 3, yard: 4, portal: 5, bounce: 6, ice: 7 },
+  mut:  { big: 3, turbo: 4, mini: 5, inf: 6, bounce: 7, glass: 8, rand: 9 }
+};
+let unlockAll = false;
+try {
+  let u = localStorage.getItem('nc_unl');
+  if (!u){ u = stats.matches > 0 || level > 1 || xp > 0 || coins > 0 || rp > 0 ? 'all' : 'path'; localStorage.setItem('nc_unl', u); }
+  unlockAll = u === 'all';
+} catch(e){}
+const lvlOf = (kind, id) => (UNLOCK[kind] && UNLOCK[kind][id]) || 1;
+const isOpen = (kind, id) => unlockAll || level >= lvlOf(kind, id);
+const nameOf = { gun: id => WEAPONS[id].name, mode: id => GAME_MODES[id].name, map: id => MAPS[id].name, mut: id => MUTATORS[id].name };
+function opensAt(l){
+  const out = [];
+  if (!unlockAll) for (const [kind, ic] of [['gun', '🔫'], ['mode', '🎮'], ['map', '🗺️'], ['mut', '🎲']]) for (const id in UNLOCK[kind]) if (UNLOCK[kind][id] === l) out.push({ kind, id, ic, name: nameOf[kind](id) });
+  for (const p of PERKS) if (p.lvl === l) out.push({ kind: 'perk', id: p.id, ic: p.icon, name: p.name });
+  for (const a of ABILITIES) if (a.lvl === l) out.push({ kind: 'abil', id: a.id, ic: a.icon, name: a.name });
+  return out;
+}
+function nextOpen(){ for (let l = level + 1; l <= 12; l++){ const o = opensAt(l); if (o.length) return { l, o }; } return null; }
+let newOpen = [];
+if (!isOpen('mode', gameMode)) gameMode = 'rounds';
+if (!isOpen('map', mapId)) mapId = 'grid';
+if (!isOpen('mut', mutPick)) mutPick = 'none';
+try { const g = localStorage.getItem('nc_gun'); if (g && WEAPONS[g] && isOpen('gun', g)) myWeapon = g; } catch(e){}
+function setGun(k){ if (!WEAPONS[k] || !isOpen('gun', k)) return false; myWeapon = k; try { localStorage.setItem('nc_gun', k); } catch(e){} return true; }
+
+/* ---- Quick Play: one tap, straight into a fight. Your Custom Match picks are put back afterwards. ---- */
+let quick = false, firstRun = false, kept = null, lastQuick = '';
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function quickPlay(){
+  if (!quick) kept = { gameMode, mapId, mutPick, difficulty };
+  quick = true; firstRun = !unlockAll && stats.matches === 0;
+  if (firstRun){ gameMode = 'tdm'; mapId = 'grid'; matchMode = '2v2'; }
+  else {
+    const modes = ['tdm', 'rounds', 'gun', 'koth', 'gem'].filter(m => isOpen('mode', m) && m !== lastQuick);
+    gameMode = pickOne(modes); mapId = pickOne(Object.keys(MAPS).filter(m => isOpen('map', m)));
+    matchMode = gameMode === 'rounds' ? pickOne(['1v1', '2v2', '3v3']) : pickOne(['2v2', '3v3']);
+  }
+  lastQuick = gameMode; mutPick = 'none';
+  difficulty = firstRun ? 'starter' : !unlockAll && level < 3 ? 'easy' : kept.difficulty;
+  newMatch();
+}
+function endQuick(){ if (kept) ({ gameMode, mapId, mutPick, difficulty } = kept); kept = null; quick = firstRun = false; hideTip(); }
+const QUICK_SUB = {
+  tdm: () => 'First team to ' + goal + ' knockouts', rounds: () => 'No respawns. First to ' + goal + ' rounds', koth: () => 'Stand on the glowing hill to score',
+  gun: () => 'Every knockout swaps your gun', gem: () => 'Grab 10 gems and hold them'
+};
+
+/* ---- first match: one tip at a time, and each button appears when its tip does ---- */
+let tut = -1, tutT = 0, tutMove = 0;
+const TIPS = [
+  ['👈 Drag the left side to move', 'Move with W A S D'],
+  ['Get close to a red enemy. You shoot by yourself!', 'Point with the mouse and click to shoot'],
+  ['Tap DASH to zoom out of danger', 'Press Shift to dash out of danger'],
+  ['Tap 💣 to throw a grenade', 'Press E to throw a grenade'],
+  ['Tap your ability button to use it', 'Press F to use your ability'],
+  ['You\'ve got it. Now win this! 🔥', 'You\'ve got it. Now win this! 🔥']
+];
+const TIP_BTN = { 2: 'dashBtn', 3: 'nadeBtn', 4: 'abBtn' };
+function hideTip(){ tut = -1; document.getElementById('tip').classList.add('hidden'); document.querySelectorAll('.hudbtn.pulse').forEach(b => b.classList.remove('pulse')); }
+function setTip(n){
+  tut = n; tutT = 0; const el = document.getElementById('tip');
+  document.querySelectorAll('.hudbtn.pulse').forEach(b => b.classList.remove('pulse'));
+  if (n >= TIPS.length){ hideTip(); return; }
+  el.textContent = TIPS[n][isTouch ? 0 : 1]; el.classList.remove('hidden');
+  const b = TIP_BTN[n] && document.getElementById(TIP_BTN[n]);
+  if (b && isTouch){ b.classList.remove('hidden'); b.classList.add('pulse'); }
+}
+const btnHeld = id => firstRun && tut >= 0 && tut < { dashBtn: 2, nadeBtn: 3, abBtn: 4 }[id];
+function updateTutorial(dt){
+  const el = document.getElementById('tip');
+  if (tut < 0 || !me) return;
+  const on = state === 'play' && me.alive && countdown <= 0 && tut < TIPS.length;
+  el.classList.toggle('hidden', !on); if (!on) return;
+  tutT += dt; if (Math.hypot(me.inX || 0, me.inY || 0) > .2) tutMove += dt;
+  const done = [tutMove > 1, hitMarker > 0, me.dashCd > 0, me.nadeCd > 3, me.abCd > 0, tutT > 2][tut];
+  if ((done && tutT > .8) || tutT > (tut === 0 ? 30 : 15)) setTip(tut + 1);
 }
 function updateLevelUI(){
   const box = document.getElementById('lvlBox'); if (!box) return;
@@ -1465,12 +1639,13 @@ const MISSION_POOL = [
 ];
 function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 let missions = null;
+const MIS_NEEDS = [['hill', 'mode', 'koth'], ['tp', 'map', 'portal'], ['gglvl', 'mode', 'gun'], ['pad', 'map', 'bounce'], ['mutkill', 'mut', 'big'], ['icekill', 'map', 'ice'], ['gem', 'mode', 'gem'], ['drone', 'mode', 'surv'], ['crate', 'map', 'yard']];
 function loadMissions(){
   try { missions = JSON.parse(localStorage.getItem('nc_missions') || 'null'); } catch(e){ missions = null; }
   const key = todayKey();
   if (!missions || missions.date !== key){
     let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
-    const R = mulberryM(h), pool = MISSION_POOL.slice(), list = [];
+    const R = mulberryM(h), pool = MISSION_POOL.filter(m => (!m.gun || !WEAPONS[m.gun] || isOpen('gun', m.gun)) && MIS_NEEDS.every(([ev, k, id]) => m.ev !== ev || isOpen(k, id))), list = [];
     while (list.length < 3){ const m = pool.splice(Math.floor(R() * pool.length), 1)[0]; list.push({ id: m.id, prog: 0, done: false }); }
     missions = { date: key, list }; saveMissions();
   }
@@ -1504,6 +1679,7 @@ function zoneR(){ return (gameMode !== 'rounds' || roundClock < ZONE_START) ? ZO
 let round = 1, countdown = 0, roundWinner = null, difficulty = 'normal', slowmo = 0, lastKillPos = null, zoomMul = 1;
 try { difficulty = localStorage.getItem('neonclash_diff') || 'normal'; } catch(e){}
 const DIFF = {
+  starter: { react: 2.6, err: 3.4, turn: 3, dash: 0, lead: 0, nade: 0 },   // a new player's very first match
   easy:   { react: 1.7, err: 2.2, turn: 4,  dash: .12, lead: 0, nade: .25 },
   normal: { react: 1,   err: 1,   turn: 7,  dash: .45, lead: .4, nade: .55 },
   hard:   { react: .55, err: .45, turn: 11, dash: .75, lead: 1, nade: 1 }
@@ -1551,14 +1727,18 @@ function newMatch(){
   for (let i = 0; i < size; i++) fighters.push(makeFighter(foes[i][0], foes[i][1], 'ar', true, 'red'));
   if (gameMode === 'surv') fighters = fighters.filter(f => f.team === 'blue');
   goal = gameMode === 'rounds' ? 5 : gameMode === 'koth' ? 100 : gameMode === 'surv' ? 999 : gameMode === 'gun' ? GG_ORDER.length : gameMode === 'gem' ? GEM_GOAL : (size === 1 ? 10 : 15);
+  if (quick && gameMode === 'rounds') goal = 3;
+  if (firstRun) goal = 8;
+  newOpen = [];
   for (const f of fighters) f.gg = 0;
   surv = { wave: 0, breakT: 0 }; me.lifeKills = 0; stats.maps[mapId] = 1;
   teamScore = { blue: 0, red: 0 }; round = 1; matchCoins = 0; matchXP = 0; levelUps = 0; matchClock = 0; hill = { owner: null, cap: 0, capTeam: null, contested: false, pts: 0 };
   activeMut = mutPick === 'rand' ? MUT_POOL[Math.floor(Math.random() * MUT_POOL.length)] : mutPick;
   loadMissions(); loadMap(mapId); buildArena();
-  openWeaponPick();
+  if (quick){ startRound(); if (firstRun){ tutMove = 0; setTip(0); setState('play'); } } else openWeaponPick();
 }
 function openWeaponPick(){
+  buildWeaponCards(); loadoutOnly = false; document.getElementById('abRow').classList.remove('hidden');
   { const gg = gameMode === 'gun'; document.getElementById('wcards').classList.toggle('hidden', gg); document.getElementById('ggBox').classList.toggle('hidden', !gg); document.getElementById('wtitle').textContent = gg ? '🔫 GUN GAME' : 'CHOOSE YOUR PRIMARY'; if (gg) renderGGLadder(); }
   if (gameMode !== 'rounds'){ document.getElementById('wsub').innerHTML = GAME_MODES[gameMode].name + ' · ' + MAPS[mapId].name + (gameMode === 'surv' ? ' · best wave ' + bestWave : ''); document.getElementById('wback').textContent = 'Back'; renderPerks(); setState('weapons'); show('weapons'); return; }
   document.getElementById('wsub').innerHTML = 'Round ' + round + ' · <b style="color:#3d8bff">Blue ' + teamScore.blue + '</b> – <b style="color:#ff3b4e">' + teamScore.red + ' Red</b>';
@@ -1568,7 +1748,7 @@ function openWeaponPick(){
 { const o0 = openWeaponPick; openWeaponPick = function(){ o0(); if (activeMut !== 'none'){ const m = MUTATORS[activeMut]; document.getElementById('wsub').innerHTML += ' · <b style="color:#ffd166">' + m.icon + ' ' + m.name.toUpperCase() + '</b>'; } }; }
 function startRound(){
   bullets = []; parts = []; texts = []; tracers = []; casings = []; smoke = []; rings = []; lights = []; uavT = 0; strikes = []; sentries = []; slowmo = 0; zoomMul = 1; nades = []; hitDirs = []; banner = null; roundClock = 0; firstBlood = false; powerups = []; puTimer = 12;
-  const wk = Object.keys(WEAPONS), sp = ROUND_SPAWNS[matchMode], idx = { blue: 0, red: 0 };
+  const wk = Object.keys(WEAPONS).filter(k => isOpen('gun', k)), sp = ROUND_SPAWNS[matchMode], idx = { blue: 0, red: 0 };
   for (const f of fighters){
     f.weapon = gameMode === 'gun' ? GG_ORDER[Math.min(GG_ORDER.length - 1, f.gg || 0)] : f === me ? myWeapon : wk[Math.floor(Math.random() * wk.length)];
     const [x, y] = sp[f.team][idx[f.team]++];
@@ -1582,10 +1762,12 @@ function startRound(){
   airdrops = []; dropTimer = rand(24, 32); for (const f of fighters) f.prevWeapon = null;
   camX = me.x; camY = me.y;
   countdown = 3; pinata = null; pinTimer = rand(9, 13); resetCrates(); barriersAb = []; gems = []; gemMineT = 2; gemCd = { team: null, t: 0 }; specTarget = null; me.abCd = 0; me.cloak = 0; me.rage = 0; resetBarrels();
+  if (firstRun){ pinTimer = dropTimer = 9999; }   // keep the very first match simple
   document.getElementById('abBtn').textContent = abOf(myAbility).icon;
   if (gameMode === 'surv'){ surv.breakT = 1; teamScore.blue = 0; teamScore.red = 0; }
   setState('play');
   if (activeMut !== 'none' && gameMode !== 'online' && round === 1){ const m = MUTATORS[activeMut]; showBanner(m.icon + ' ' + m.name.toUpperCase(), '#ffd166', m.desc); }
+  else if (quick && round === 1) showBanner(GAME_MODES[gameMode].name.toUpperCase(), '#ffd166', QUICK_SUB[gameMode]());
   else if (isWeekend() && round === 1 && gameMode !== 'online') showBanner('🎉 NEON WEEKEND', '#ffc93d', '2× coins all weekend · grab the 💰 coin drops!');
 }
 function endRound(t){
@@ -1599,7 +1781,7 @@ function endRound(t){
 function afterRound(){
   if (gameMode !== 'rounds'){ showResults(); return; }
   if (teamScore[roundWinner] >= goal){ winner = roundWinner; showResults(); }
-  else { round++; openWeaponPick(); }
+  else { round++; if (quick) startRound(); else openWeaponPick(); }
 }
 function endMatch(w){
   winner = w; endTimer = 2.2; setState('end');
@@ -1636,11 +1818,19 @@ function showResults(){
   const newRank = rankOf(rp);
   addCoins(winner === me.team ? 100 : 30);
   addXP(winner === me.team ? 150 : 50);
+  if (firstRun && level < 2) addXP(xpNeed(1) - xp);   // the first match always reaches level 2
   if (winner === me.team) missionEvent('win', 1);
   checkAch();
   document.getElementById('results').innerHTML = tableHtml() + '<tr><td colspan="5" style="text-align:center;color:#ffd166;font-weight:900">+' + matchCoins + ' 🪙 earned' + (isWeekend() ? ' (🎉 2× weekend!)' : '') + ' · total 🪙 ' + coins + '</td></tr>' +
     '<tr><td colspan="5" style="text-align:center;font-weight:900;color:' + newRank.col + '">' + newRank.icon + ' ' + newRank.name + ' · ' + rp + ' RP (' + (rpDelta >= 0 ? '+' : '') + rpDelta + ')' + (newRank !== oldRank ? (RANKS.indexOf(newRank) > RANKS.indexOf(oldRank) ? ' · RANK UP! 🎉' : ' · rank down') : '') + '</td></tr>' +
     '<tr><td colspan="5" style="text-align:center;color:#3dffb0;font-weight:900">+' + Math.round(matchXP) + ' XP · Level ' + level + (levelUps ? ' (⬆ ' + levelUps + ' level' + (levelUps > 1 ? 's' : '') + ' up!)' : '') + ' · ' + Math.floor(xp) + ' / ' + xpNeed(level) + '</td></tr>';
+  { const nx = nextOpen(), row = (t, c) => '<tr><td colspan="5" style="text-align:center;font-weight:900;color:' + c + '">' + t + '</td></tr>', tb = document.getElementById('results');
+    if (newOpen.length) tb.innerHTML += row('🔓 Unlocked: ' + newOpen.map(o => o.ic + ' ' + o.name).join(' · '), '#fff');
+    if (nx) tb.innerHTML += row('Level ' + nx.l + ' opens ' + nx.o.slice(0, 3).map(o => o.name).join(', '), '#9fb0e8');
+    const g = newOpen.filter(o => o.kind === 'gun').pop(), tr = document.getElementById('tryBtn');
+    tr.classList.toggle('hidden', !g); if (g){ tr.textContent = '🔫 Try the ' + g.name; tr.dataset.w = g.id; }
+    document.getElementById('againBtn').textContent = quick ? '▶ Next match' : 'Play again'; }
+  hideTip(); firstRun = false;
   setState('over'); show('over');
 }
 
@@ -1649,7 +1839,7 @@ function respawnFighter(f){
   const list = RESPAWNS[f.team]; let best = list[0], bd = -1;
   for (const s of list){ let md = 1e9; for (const o of fighters) if (o.alive && o.team !== f.team) md = Math.min(md, Math.hypot(o.x - s[0], o.y - s[1])); md += Math.random() * 150; if (md > bd){ bd = md; best = s; } }
   if (gameMode === 'gun') f.weapon = GG_ORDER[Math.min(GG_ORDER.length - 1, f.gg || 0)];
-  else if (f.bot){ const wk = Object.keys(WEAPONS); f.weapon = wk[Math.floor(Math.random() * wk.length)]; }
+  else if (f.bot){ const wk = Object.keys(WEAPONS).filter(k => isOpen('gun', k)); f.weapon = wk[Math.floor(Math.random() * wk.length)]; }
   setMaxHp(f); f.x = best[0]; f.y = best[1]; f.vx = f.vy = 0; f.hp = f.maxHp; f.alive = true; f.prot = 1.6; f.killer = null;
   f.ammo = WEAPONS[f.weapon].mag; f.reload = 0; f.cool = 0; f.burstLeft = 0; f.buffSpeed = 0; f.buffDmg = 0; f.shield = 0; f.dashT = 0; f.dashCd = 0; f.streak = 0;
   f.a = f.team === 'blue' ? 0 : Math.PI;
@@ -2346,6 +2536,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { cv.setPointerCapture(e.pointerId); } catch(_){}
   if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.down = true; return; }
+  tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
   const s = e.clientX < W / 2 ? sticks.move : sticks.aim;
   if (s.id !== null) return;
   s.id = e.pointerId; s.ox = e.clientX; s.oy = e.clientY; s.dx = s.dy = s.mag = 0;
@@ -2364,8 +2555,18 @@ cv.addEventListener('pointermove', e => {
     s.dx = dx; s.dy = dy; s.mag = Math.min(1, l / STICK_R);
   }
 });
+let tap = null;
+/** A quick tap on the score opens the table; a quick tap on the ammo bar reloads. Drags still work as sticks. */
+function quickTap(e){
+  const p = tap; if (!p || p.id !== e.pointerId) return; tap = null;
+  if (e.type !== 'pointerup' || !me || performance.now() - p.t > 280 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return;
+  const x = p.x - W / 2, bw = Math.min(240, W * .52) / 2 + 10;
+  if (p.y < 74 && Math.abs(x) < 105 && (state === 'play' || state === 'end')) openTable();
+  else if (state === 'play' && p.y > H - 74 && Math.abs(x) < bw) startReload(me);
+}
 function pointerEnd(e){
   if (e.pointerType === 'mouse'){ mouse.down = false; return; }
+  quickTap(e);
   if (sticks.aim.id === e.pointerId){
     sticks.aim.id = null; sticks.aim.mag = 0;
   }
@@ -2395,6 +2596,7 @@ function updateDashBtn(){
 }
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
+  if (k === 'escape' && state === 'menu' && document.getElementById('menu').classList.contains('hidden')){ show('menu'); updateSummary(); return; }
   if (['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)) e.preventDefault();
   if (k === 'r' && state === 'play' && me) startReload(me);
   if (state === 'play' && me && !me.alive){ if (k === 'arrowleft' || k === 'a') cycleSpec(-1); if (k === 'arrowright' || k === 'd') cycleSpec(1); }
@@ -3728,7 +3930,7 @@ function panel(x, y, w, h, r, border){
 }
 function drawStick(s, hx, hy, label, col){
   const active = s.id !== null, ox = active ? s.ox : hx, oy = active ? s.oy : hy;
-  cx.globalAlpha = active ? 1 : .45;
+  cx.globalAlpha = active ? 1 : s === sticks.aim ? .2 : .45;
   const bg = cx.createRadialGradient(ox, oy, STICK_R * .2, ox, oy, STICK_R);
   bg.addColorStop(0, 'rgba(20,26,56,.25)'); bg.addColorStop(1, 'rgba(20,26,56,.6)');
   circle(ox, oy, STICK_R); cx.fillStyle = bg; cx.fill();
@@ -3739,7 +3941,7 @@ function drawStick(s, hx, hy, label, col){
   if (active){ cx.globalCompositeOperation = 'lighter'; glow(kx, ky, 50, col, .5); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
   const kg = cx.createRadialGradient(kx - 6, ky - 8, 2, kx, ky, 26); kg.addColorStop(0, '#ffffff'); kg.addColorStop(.25, col); kg.addColorStop(1, hexA(col, .55));
   circle(kx, ky, 25); cx.fillStyle = kg; cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 1.5; cx.stroke();
-  if (!active){ cx.font = '800 11px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#e8ecff'; cx.fillText(label, ox, oy - STICK_R - 12); }
+  if (!active && (s === sticks.move || stats.matches < 3)){ if (s === sticks.aim) cx.globalAlpha = .5; cx.font = '800 11px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#e8ecff'; cx.fillText(label, ox, oy - STICK_R - 12); }
   cx.globalAlpha = 1;
 }
 function drawHud(){
@@ -3760,7 +3962,7 @@ function drawHud(){
     cx.font = '800 11px system-ui,sans-serif'; cx.fillStyle = 'rgba(232,236,255,.6)'; cx.fillText(gameMode === 'koth' ? 'HILL' : gameMode === 'gem' ? '💎 GEMS' : gameMode === 'gun' ? 'GUN GAME' : gameMode === 'online' ? 'ONLINE' : 'TEAM DM', W / 2, 22);
     cx.font = '900 17px system-ui,sans-serif'; cx.fillStyle = left <= 30 && gameMode !== 'online' ? '#ffd166' : '#fff'; cx.fillText(gameMode === 'online' ? 'TO ' + goal : mm + ':' + String(ss).padStart(2, '0'), W / 2, 42);
   } else {
-  cx.font = '800 11px system-ui,sans-serif'; cx.fillStyle = 'rgba(232,236,255,.6)'; cx.fillText('ROUND ' + round, W / 2, 22);
+  cx.font = '800 11px system-ui,sans-serif'; cx.fillStyle = 'rgba(232,236,255,.6)'; cx.fillText('ROUND ' + round + (isTouch ? ' ▾' : ''), W / 2, 22);
   { const left = ZONE_START - roundClock;
     if (left > 0){ const sec = Math.ceil(left); cx.font = '900 17px system-ui,sans-serif'; cx.fillStyle = sec <= 10 ? '#c77dff' : '#fff'; cx.fillText('0:' + String(sec).padStart(2, '0'), W / 2, 42); }
     else { cx.font = '900 12px system-ui,sans-serif'; cx.fillStyle = Math.sin(time * 8) > 0 ? '#e0b3ff' : '#c77dff'; cx.fillText('ZONE', W / 2, 42); } }
@@ -3784,10 +3986,11 @@ function drawHud(){
   if (gameMode === 'gem') drawGemHud();
   if (countdown > 0 && state === 'play'){
     const c = Math.ceil(countdown), f = countdown - Math.floor(countdown), s = 1 + f * .5;
-    cx.save(); cx.translate(W / 2, H / 2 - 90); cx.scale(s, s);
+    const cdy = H < 520 ? 42 : 0;
+    cx.save(); cx.translate(W / 2, H / 2 - 90 + cdy); cx.scale(s, s);
     cx.font = '900 76px system-ui,sans-serif'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.strokeText(c, 0, 0);
     cx.fillStyle = '#fff'; cx.globalAlpha = .4 + .6 * f; cx.fillText(c, 0, 0); cx.restore(); cx.globalAlpha = 1;
-    cx.font = '800 16px system-ui,sans-serif'; cx.fillStyle = WEAPONS[me.weapon].col; cx.fillText(WEAPONS[me.weapon].name.toUpperCase(), W / 2, H / 2 - 30);
+    cx.font = '800 16px system-ui,sans-serif'; cx.fillStyle = WEAPONS[me.weapon].col; cx.fillText(WEAPONS[me.weapon].name.toUpperCase(), W / 2, H / 2 - 30 + cdy);
   }
   // loadouts under the scoreboard: who is holding what
   const blues = fighters.filter(f => f.team === 'blue'), reds = gameMode === 'surv' ? [] : fighters.filter(f => f.team === 'red');
@@ -3905,7 +4108,7 @@ function drawHud(){
   // HP + ammo panel
   const w = WEAPONS[me.weapon], bw = Math.min(240, W * .52), bx = W / 2 - bw / 2, by = H - (isTouch ? 30 : 46);
   panel(bx - 10, by - 40, bw + 20, 58, 12);
-  cx.textAlign = 'left'; cx.font = '900 14px system-ui,sans-serif'; cx.fillStyle = w.col; cx.fillText(w.name.toUpperCase(), bx, by - 24);
+  cx.textAlign = 'left'; cx.font = '900 14px system-ui,sans-serif'; cx.fillStyle = w.col; cx.fillText(w.name.toUpperCase() + (isTouch && me.reload <= 0 && me.ammo < w.mag ? ' ↻' : ''), bx, by - 24);
   cx.textAlign = 'right';
   if (me.reload > 0){ cx.font = '800 13px system-ui,sans-serif'; cx.fillStyle = '#ffd166'; cx.fillText('RELOADING', bx + bw, by - 24); }
   else { cx.font = '900 18px system-ui,sans-serif'; cx.fillStyle = '#fff'; const mt = ' / ' + w.mag; cx.font = '700 12px system-ui,sans-serif'; const mw = cx.measureText(mt).width; cx.fillStyle = 'rgba(232,236,255,.6)'; cx.fillText(mt, bx + bw, by - 23); cx.font = '900 18px system-ui,sans-serif'; cx.fillStyle = me.ammo <= w.mag * .25 ? '#ff6b78' : '#fff'; cx.fillText(me.ammo, bx + bw - mw, by - 24); }
@@ -3966,9 +4169,10 @@ function drawHud(){
   }
   // big announcer banner
   if (banner){
-    const k = banner.t / banner.max, pop = k > .85 ? 1 + (k - .85) * 3 : 1, y = H * .3;
+    const k = banner.t / banner.max, pop = k > .85 ? 1 + (k - .85) * 3 : 1, y = H < 520 ? 88 : H * .3;
     cx.save(); cx.translate(W / 2, y); cx.scale(pop, pop); cx.globalAlpha = Math.min(1, banner.t * 2);
     cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = '900 ' + Math.min(52, W / 9) + 'px system-ui,sans-serif';
+    { const bw = cx.measureText(banner.txt).width; if (bw > W - 28) cx.font = '900 ' + Math.floor(Math.min(52, W / 9) * (W - 28) / bw) + 'px system-ui,sans-serif'; }
     cx.lineWidth = 7; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(banner.txt, 0, 0);
     cx.globalCompositeOperation = 'lighter'; glow(0, 0, 160, banner.col, .25); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = Math.min(1, banner.t * 2);
     cx.fillStyle = banner.col; cx.fillText(banner.txt, 0, 0);
@@ -4092,7 +4296,7 @@ function draw(){
 }
 
 /* ---------- screens ---------- */
-const screens = ['menu', 'weapons', 'help', 'pause', 'table', 'over', 'shop', 'missions', 'profile', 'settings', 'pass', 'online'];
+const screens = ['menu', 'custom', 'weapons', 'help', 'pause', 'table', 'over', 'shop', 'missions', 'profile', 'settings', 'pass', 'online'];
 function show(id){ screens.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id)); }
 function setState(s){
   state = s; releaseAll();
@@ -4101,16 +4305,17 @@ function setState(s){
   document.getElementById('pauseBtn').classList.toggle('hidden', !inGame);
   document.getElementById('tableBtn').classList.toggle('hidden', !inGame);
   document.getElementById('reloadBtn').classList.toggle('hidden', !(inGame && isTouch));
-  document.getElementById('dashBtn').classList.toggle('hidden', !(inGame && isTouch));
-  document.getElementById('nadeBtn').classList.toggle('hidden', !(inGame && isTouch));
-  document.getElementById('abBtn').classList.toggle('hidden', !(inGame && isTouch && gameMode !== 'online'));
-  document.getElementById('chatBtn').classList.toggle('hidden', !inGame);
+  document.getElementById('dashBtn').classList.toggle('hidden', !(inGame && isTouch) || btnHeld('dashBtn'));
+  document.getElementById('nadeBtn').classList.toggle('hidden', !(inGame && isTouch) || btnHeld('nadeBtn'));
+  document.getElementById('abBtn').classList.toggle('hidden', !(inGame && isTouch && gameMode !== 'online') || btnHeld('abBtn'));
+  if (!inGame) document.getElementById('tip').classList.add('hidden');
+  document.getElementById('chatBtn').classList.toggle('hidden', !inGame || firstRun);
   if (!inGame) document.getElementById('chatPanel').classList.add('hidden');
 }
 let pausedFrom = 'play';
 function pauseGame(){ pausedFrom = state; setState('paused'); show('pause'); }
 function resumeGame(){ setState(pausedFrom); }
-function goMenu(){ leaveOnline(); if (gameMode === 'online') gameMode = 'rounds'; me = null; fighters = []; setState('menu'); show('menu'); updateLevelUI(); updateMisBadge(); updateWeekendUI(); }
+function goMenu(){ endQuick(); leaveOnline(); if (gameMode === 'online') gameMode = 'rounds'; me = null; fighters = []; setState('menu'); show('menu'); updateLevelUI(); updateMisBadge(); updateWeekendUI(); updateSummary(); }
 function syncMode(){ document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x.dataset.g === gameMode)); document.getElementById('modeDesc').textContent = GAME_MODES[gameMode].desc + (gameMode === 'surv' ? ' Your best: wave ' + bestWave + '.' : ''); }
 const GUN_SHAPES = {
   ar: [[20,18,120,12],[140,21,40,6],[60,30,12,16],[90,30,10,12],[0,16,24,18]],
@@ -4156,19 +4361,56 @@ function gunSvg(k){
 }
 function buildWeaponCards(){
   const box = document.getElementById('wcards'); box.innerHTML = '';
-  for (const k of ['sg', 'sr', 'ar', 'br', 'smg', 'rl', 'fz', 'lmg', 'hc', 'db', 'rg']){
-    const w = WEAPONS[k], b = document.createElement('button');
-    b.className = 'wcard'; b.style.setProperty('--c', w.col); b.dataset.act = 'weapon'; b.dataset.w = k;
+  for (const k of Object.keys(WEAPONS).sort((a, b) => lvlOf('gun', a) - lvlOf('gun', b))){
+    const w = WEAPONS[k], b = document.createElement('button'), open = isOpen('gun', k);
+    b.className = 'wcard' + (k === myWeapon ? ' cur' : '') + (open ? '' : ' lock'); b.style.setProperty('--c', w.col); b.dataset.act = 'weapon'; b.dataset.w = k;
+    if (!open){ b.disabled = true; b.innerHTML = gunSvg(k) + '<b>' + w.name + '</b><span class="lk">🔒 Level ' + lvlOf('gun', k) + '</span>'; box.appendChild(b); continue; }
     b.innerHTML = gunSvg(k) + '<b>' + w.name + '</b><small>' + w.tag + '</small>' +
       w.stats.map((v, i) => '<div class="stat"><span>' + STAT_NAMES[i] + '</span><div class="bar"><i style="width:' + v * 20 + '%"></i></div></div>').join('');
     box.appendChild(b);
   }
 }
 buildWeaponCards();
+/** Pick your Quick Play gun, perk and ability from the menu. */
+function openLoadout(){
+  buildWeaponCards(); renderPerks(); loadoutOnly = true;
+  document.getElementById('wcards').classList.remove('hidden'); document.getElementById('ggBox').classList.add('hidden');
+  document.getElementById('wtitle').textContent = 'CHOOSE YOUR GUN'; document.getElementById('wsub').textContent = 'Tap a gun to equip it for Quick Play'; document.getElementById('wback').textContent = 'Back';
+  show('weapons');
+}
+/** Padlocks on Custom Match options that open at a later level. */
+function syncLocks(){
+  for (const [seg, key, kind] of [['modeSeg', 'g', 'mode'], ['mapSeg', 'm', 'map'], ['mutSeg', 'u', 'mut']]) document.querySelectorAll('#' + seg + ' button').forEach(b => {
+    if (!b.dataset.label) b.dataset.label = b.textContent;
+    const open = isOpen(kind, b.dataset[key]); b.classList.toggle('lock', !open);
+    b.textContent = open ? b.dataset.label : '🔒 ' + b.dataset.label.replace(/^[^A-Za-z]+/, '') + ' · Lv ' + lvlOf(kind, b.dataset[key]);
+  });
+}
+function lockedPick(b, kind, id, desc){ if (isOpen(kind, id)) return false; document.getElementById(desc).textContent = '🔒 ' + nameOf[kind](id) + ' opens at level ' + lvlOf(kind, id) + '. You are level ' + level + '.'; return true; }
 function syncDiff(){ document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('on', x.dataset.d === difficulty)); }
 syncDiff();
 function syncMap(){ document.querySelectorAll('#mapSeg button').forEach(x => x.classList.toggle('on', x.dataset.m === mapId)); document.getElementById('mapDesc').textContent = MAPS[mapId].desc; }
 syncMap(); updateCoinUI();
+let sizePick = '1v1'; try { const sz = localStorage.getItem('nc_size'); if (sz === '1v1' || sz === '2v2' || sz === '3v3') sizePick = sz; } catch(e){}
+const SHORT_MODE = { rounds: 'Rounds', tdm: 'Team DM', koth: 'Hill', surv: 'Survival', gun: 'Gun Game', gem: 'Gem Grab' };
+const DIFF_DESC = { easy: 'Slower, less accurate bots. Good for learning.', normal: 'A fair fight.', hard: 'Fast, sharp-eyed bots that dodge a lot.' };
+function updateSummary(){
+  syncLocks();
+  const fresh = !unlockAll && stats.matches === 0, nx = nextOpen();
+  document.getElementById('loadPill').classList.toggle('hidden', fresh); document.getElementById('custPill').classList.toggle('hidden', fresh);
+  document.getElementById('quickSub').textContent = fresh ? 'No setup. Just fight!' : 'Straight into a fight';
+  document.getElementById('nextUn').innerHTML = !nx ? '' : fresh ? '🔓 Level up to open new guns, maps and modes' : '🔓 <b>Level ' + nx.l + '</b> opens ' + nx.o.slice(0, 3).map(o => o.name).join(', ');
+  document.getElementById('lpGun').innerHTML = gunSvg(myWeapon);
+  document.getElementById('lpSum').textContent = WEAPONS[myWeapon].name + ' · ' + (PERKS.find(p => p.id === myPerk) || PERKS[0]).icon + ' ' + abOf(myAbility).icon;
+  document.querySelectorAll('#sizeSeg .pbtn').forEach(x => { const on = x.dataset.s === sizePick; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const ps = document.getElementById('playSize'); if (ps) ps.textContent = sizePick;
+  const dd = document.getElementById('diffDesc'); if (dd) dd.textContent = DIFF_DESC[difficulty] || '';
+  const el = document.getElementById('cmSummary'); if (!el) return;
+  const mb = document.querySelector('#mapSeg button[data-m="' + mapId + '"]'), mapN = mb ? (mb.dataset.label || mb.textContent).replace(/^[^A-Za-z]+/, '').trim() : MAPS[mapId].name;
+  const size = +sizePick[0], n = gameMode === 'surv' ? size - 1 : size * 2 - 1, bots = n > 0 ? n + (n > 1 ? ' Bots' : ' Bot') : 'Solo';
+  const mu = mutPick !== 'none' && MUTATORS[mutPick] ? ' · ' + MUTATORS[mutPick].icon + ' ' + MUTATORS[mutPick].name : '';
+  el.textContent = (SHORT_MODE[gameMode] || GAME_MODES[gameMode].name) + ' · ' + mapN + ' · ' + difficulty.charAt(0).toUpperCase() + difficulty.slice(1) + ' · ' + bots + mu;
+}
 function renderShop(msg){
   updateCoinUI(); document.getElementById('shopMsg').textContent = msg || '';
   const box = document.getElementById('skinCards'); box.innerHTML = '';
@@ -4219,11 +4461,17 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act !== 'sound' && act !== 'reload' && act !== 'dash' && act !== 'nade' && act !== 'ability' && act !== 'say') sfx(500, .05, 'square', .03);
-  if (act === 'm1v1' || act === 'm2v2' || act === 'm3v3'){ matchMode = act.slice(1); newMatch(); }
-  else if (act === 'diff'){ difficulty = b.dataset.d; try { localStorage.setItem('neonclash_diff', difficulty); } catch(e){} syncDiff(); }
+  if (act === 'size'){ sizePick = b.dataset.s === '2v2' || b.dataset.s === '3v3' ? b.dataset.s : '1v1'; try { localStorage.setItem('nc_size', sizePick); } catch(e){} updateSummary(); }
+  else if (act === 'quick') quickPlay();
+  else if (act === 'tryGun'){ if (setGun(b.dataset.w)){ if (quick) quickPlay(); else newMatch(); } }
+  else if (act === 'loadout') openLoadout();
+  else if (act === 'play'){ matchMode = sizePick; newMatch(); }
+  else if (act === 'custom'){ updateSummary(); show('custom'); const cb = document.querySelector('#custom .cBody'); if (cb) cb.scrollTop = 0; }
+  else if (act === 'customDone'){ show('menu'); updateSummary(); }
+  else if (act === 'diff'){ difficulty = b.dataset.d; try { localStorage.setItem('neonclash_diff', difficulty); } catch(e){} syncDiff(); updateSummary(); }
   else if (act === 'table') openTable();
-  else if (act === 'mut'){ mutPick = b.dataset.u in MUTATORS ? b.dataset.u : 'none'; try { localStorage.setItem('nc_mut', mutPick); } catch(e){} syncMut(); }
-  else if (act === 'mode'){ gameMode = b.dataset.g; try { localStorage.setItem('nc_mode', gameMode); } catch(e){} syncMode(); }
+  else if (act === 'mut'){ if (lockedPick(b, 'mut', b.dataset.u, 'mutDesc')) return; mutPick = b.dataset.u in MUTATORS ? b.dataset.u : 'none'; try { localStorage.setItem('nc_mut', mutPick); } catch(e){} syncMut(); updateSummary(); }
+  else if (act === 'mode'){ if (lockedPick(b, 'mode', b.dataset.g, 'modeDesc')) return; gameMode = b.dataset.g; try { localStorage.setItem('nc_mode', gameMode); } catch(e){} syncMode(); updateSummary(); }
   else if (act === 'missions'){ renderMissions(); show('missions'); }
   else if (act === 'redeem'){
     const inp = document.getElementById('codeIn'), code = (inp.value || '').trim().toUpperCase();
@@ -4245,7 +4493,7 @@ document.addEventListener('click', e => {
   else if (act === 'set'){ const k = b.dataset.k, v = b.dataset.v; settings[k] = v === 'true' ? true : v === 'false' ? false : v; saveSettings(); applyStick(); renderSettings(); }
   else if (act === 'profile'){ renderProfile(); show('profile'); }
   else if (act === 'perk'){ const pk = PERKS.find(x => x.id === b.dataset.p); if (pk && level >= pk.lvl){ myPerk = pk.id; try { localStorage.setItem('nc_perk', myPerk); } catch(e){} } renderPerks(); }
-  else if (act === 'map'){ mapId = b.dataset.m; try { localStorage.setItem('neonclash_map', mapId); } catch(e){} syncMap(); }
+  else if (act === 'map'){ if (lockedPick(b, 'map', b.dataset.m, 'mapDesc')) return; mapId = b.dataset.m; try { localStorage.setItem('neonclash_map', mapId); } catch(e){} syncMap(); updateSummary(); }
   else if (act === 'shop'){ renderShop(); show('shop'); }
   else if (act === 'skin'){
     const sk = skinOf(b.dataset.id);
@@ -4263,7 +4511,7 @@ document.addEventListener('click', e => {
   }
   else if (act === 'gfx'){ gfxHigh = !gfxHigh; try { localStorage.setItem('neonclash_gfx', gfxHigh ? 'high' : 'low'); } catch(e){} syncGfx(); }
   else if (act === 'closeTable') resumeGame();
-  else if (act === 'weapon'){ myWeapon = b.dataset.w; startRound(); }
+  else if (act === 'weapon'){ if (!setGun(b.dataset.w)) return; if (loadoutOnly) goMenu(); else startRound(); }
   else if (act === 'ggstart') startRound();
   else if (act === 'help') show('help');
   else if (act === 'menu') goMenu();
@@ -4280,7 +4528,7 @@ document.addEventListener('click', e => {
   else if (act === 'pass'){ renderPass(); show('pass'); }
   else if (act === 'wkgift') claimWeekendGift();
   else if (act === 'abil'){ const ab = ABILITIES.find(x => x.id === b.dataset.a); if (ab && level >= ab.lvl){ myAbility = ab.id; try { localStorage.setItem('nc_ability', myAbility); } catch(e){} } renderPerks(); }
-  else if (act === 'again'){ if (net && gameMode === 'online') onlineRematch(); else newMatch(); }
+  else if (act === 'again'){ if (net && gameMode === 'online') onlineRematch(); else if (quick) quickPlay(); else newMatch(); }
   else if (act === 'online'){ setState('online'); show('online'); renderOnline(); onStatus(roomApi ? 'Fight a friend on their own phone. First to 7 kills wins!' : 'Fight a friend on their own phone. (Online works on the published game page on claude.ai.)'); }
   else if (act === 'onGun'){ saveNick(); myWeapon = b.dataset.w; renderOnline(); }
   else if (act === 'onCreate'){ const L = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[Math.floor(Math.random() * L.length)]; joinOnline(c); }
@@ -4303,6 +4551,7 @@ function loop(now){
     if (state === 'end'){ endTimer -= dt; if (endTimer <= 0) afterRound(); }
   }
   if (net) netTick(dt);
+  updateTutorial(dt);
   draw(); if (isTouch) updateDashBtn(); updateSpecBar();
   // auto-drop bloom if the device can't keep up
   if (state === 'play' && bloomOk && gfxHigh){ perfT += (now - lastPerf) / 1000; perfN++; if (perfT > 4){ if (perfN / perfT < 42) bloomOk = false; perfT = 0; perfN = 0; } }
