@@ -88,27 +88,6 @@
   #guide dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:11px 14px;font-size:12px;line-height:1.5}
   #guide dt{color:#7deeff}
   #guide dd{margin:0;color:#ece8ff;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4}
-  /* More games: same layout, icons and wording as Split & Slice and Nocturne Grid */
-  #games{position:fixed;inset:0;z-index:20;display:flex;overflow-y:auto;touch-action:pan-y;padding:16px;background:rgba(4,6,16,.72);font-family:system-ui,-apple-system,sans-serif}
-  #games .box{box-sizing:border-box;margin:auto;width:min(400px,100%);padding:18px;border-radius:22px;background:#1b2338;border:1px solid #2e3b58;color:#f3f6ff}
-  #games .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  #games h2{margin:0;font-size:23px;font-weight:700}
-  #games button{width:44px;height:44px;padding:0;border-radius:12px;background:none;border:1px solid #2e3b58;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  #games button:hover{background:#26304a}
-  #games ul{list-style:none;margin:0;padding:0}
-  #games li{display:flex;align-items:center;gap:14px;padding:12px 0}
-  #games li+li{border-top:1px solid #2e3b58}
-  #games li svg{flex:none;width:56px;height:56px;border-radius:14px}
-  #games li div{flex:1;min-width:0}
-  #games b{font-size:17px}
-  #games p{margin:1px 0 0;font-size:14px;color:#a3aec8}
-  #games em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:#a3aec8}
-  #games li a{flex:none;padding:13px 16px;border-radius:12px;background:#ffcf4a;color:#1b1400;font-size:14px;font-weight:700;text-decoration:none}
-  #games .all{display:block;margin:6px auto 0;width:fit-content;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;color:#a3aec8;text-decoration:none}
-  #games .all:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
-  #games :focus-visible{outline:2px solid #fff;outline-offset:2px}
-  @media (max-width:360px){#games li{flex-wrap:wrap;gap:4px 12px}#games li div{flex:1 0 calc(100% - 68px)}#games em{margin-left:68px}}
-  @media (max-height:520px){#games{padding:8px}#games .box{padding:10px 18px 6px}#games .top{margin-bottom:0}#games li{padding:7px 0}#games .all{margin-top:0}}
   @media (max-height:520px){
     #logo{top:calc(10px + env(safe-area-inset-top));font-size:clamp(19px,3.8vw,34px)}
     #play,#garage{height:50px} #more{margin-top:2px;padding:7px 14px}
@@ -209,14 +188,6 @@
   </div>
 </div>
 
-<div id="games" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gamesTitle">
-  <div class="box">
-    <div class="top"><h2 id="gamesTitle">More games</h2><button id="closeGames" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <ul id="gameList"></ul>
-    <a class="all" href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a>
-  </div>
-</div>
-
 <div id="guide" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
   <div class="box">
     <div class="dh"><span>HOW TO PLAY</span><button class="round" id="closeGuide" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
@@ -251,6 +222,7 @@
 <div id="toast"></div>
 <div id="zone"></div>
 
+<script src="more-games.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1108,7 +1080,7 @@ function setPlayerMesh(){ player.mesh = carMesh(rideId); player.T = VT[rideId]; 
 // ---------- home showcase: display only, it never touches rideId or saved data ----------
 const SHOW_T=3.5, OUT_T=0.17, IN_T=0.42;
 let showId=null, showIdx=0, showT=0, swapT=-1, showK=1, showYaw=0, showFlash=0, showY=-1;
-const menuDialog = () => !$('guide').classList.contains('hidden') || !$('games').classList.contains('hidden');
+const menuDialog = () => !$('guide').classList.contains('hidden') || !!(window.MoreGames && MoreGames.isOpen());
 const wantId = () => garageOpen() ? rideId : RIDES[showIdx].id;
 function labelShow(){ const r=RIDES[showIdx]; $('showName').innerHTML=r.name+(owned.includes(r.id)?'':LOCK); [...$('showDots').children].forEach((d,i)=>d.classList.toggle('on',i===showIdx)); }
 function applyShow(){ showId=wantId(); player.mesh=carMesh(showId); player.T=VT[showId]; labelShow(); $('show').classList.remove('swap'); }
@@ -1661,19 +1633,8 @@ function placeShow(){ const p=project(player.x+Math.sin(menuAng)*2.5,0,Math.cos(
   const y=Math.round(Math.min(p[1]+10,$('home').offsetTop-$('show').offsetHeight-8)); if (y!==showY){ showY=y; $('show').style.transform='translateY('+y+'px)'; } }
 function setGarage(on){ $('menu').classList.toggle('garage',on);
   { showIdx=RIDES.findIndex(r=>r.id===rideId); showT=0; if (showId!==rideId) beginSwap(); else if (swapT<0 || swapT>=OUT_T) labelShow(); } $('garage').setAttribute('aria-expanded',on); frameCar(); }
-// Paste a Microsoft Store link into `url` and that row gets a Get button; while it is empty the row shows `status`.
-const MORE_GAMES = [
-  {name:'Geo Blitz', about:'Fast jump-and-dodge levels', status:'Microsoft Store', url:'',
-   art:'<rect width="56" height="56" fill="#123c4a"/><path d="M0 44h56v12H0z" fill="#1f7f86"/><path d="m29 44 8-15 8 15z" fill="#ff8a5c"/><rect x="11" y="17" width="14" height="14" rx="2" fill="#7df0d0" transform="rotate(18 18 24)"/>'},
-  {name:'Split &amp; Slice', about:'Shape-cutting puzzles', status:'Coming soon', url:'',
-   art:'<rect width="56" height="56" fill="#0e1626"/><path d="M10 15h21L19 42h-9z" fill="#eef2fb"/><path d="M37 15h9v27H25z" fill="#ffc83d"/><path d="M40 7 20 50" stroke="#fff3c4" stroke-width="2.5" stroke-linecap="round"/>'},
-  {name:'Nocturne Grid', about:'Light-beam puzzles', status:'Coming soon', url:'',
-   art:'<rect width="56" height="56" fill="#101a3c"/><path d="M14 0v56M28 0v56M42 0v56M0 14h56M0 28h56M0 42h56" stroke="#2b3b73" stroke-width="1.5"/><path d="M0 42h28V14h28" fill="none" stroke="#ffe48a" stroke-width="3"/><path d="m23 47 10-10M23 9l10 10" stroke="#b9c8ff" stroke-width="3" stroke-linecap="round"/>'}
-];
-$('gameList').innerHTML=MORE_GAMES.map(g=>'<li><svg viewBox="0 0 56 56" aria-hidden="true">'+g.art+'</svg><div><b>'+g.name+'</b><p>'+g.about+'</p></div>'+(g.url?'<a href="'+g.url+'" target="_blank" rel="noopener" aria-label="Get '+g.name+'">Get</a>':'<em>'+g.status+'</em>')+'</li>').join('');
-function setGames(on){ $('games').classList.toggle('hidden',!on); $('menu').inert=on; (on?$('closeGames'):$('more')).focus({preventScroll:true}); }
-$('more').onclick=()=>setGames(true); $('closeGames').onclick=()=>setGames(false);
-$('games').addEventListener('click',e=>{ if (e.target===$('games')) setGames(false); });
+// The pop-up lives in more-games.js, shared by all the games; if it did not load, open the arcade page instead.
+$('more').onclick=()=>{ if (window.MoreGames) MoreGames.open({current:'neon-rush-3d', opener:$('more')}); else window.open('https://samar-1402.github.io/','_blank','noopener'); };
 function setGuide(on){ $('guide').classList.toggle('hidden',!on); (on?$('closeGuide'):$('help')).focus({preventScroll:true}); }
 $('guideList').innerHTML=[['STEER',TOUCH?'Hold ◀ ▶, or drag the screen':'Hold ← → or A D'],['NITRO',TOUCH?'Tap NITRO when it is half full or more':'Press SPACE when it is half full or more'],['CHARGE','Near-misses and coins fill your nitro'],['RAMPS','Hit yellow ramps to fly over traffic'],['SIDE HITS','Bumping the side of a car only slows you down. Running into the back of one is a crash'],['POLICE','Near-misses, side hits and smashes add heat. Full heat brings the cops: dodge their rams until you escape. 3 hits and you are busted'],['PAUSE',TOUCH?'Tap ⏸ at the top':'Press P']].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
 $('garage').onclick=()=>{ setGarage(true); $('closeGarage').focus({preventScroll:true}); };
@@ -1699,9 +1660,9 @@ document.addEventListener('visibilitychange',()=>{ if (document.hidden) pauseGam
 
 // =============== INPUT ===============
 addEventListener('keydown',e=>{
-  if (state==='menu'){ const guide=!$('guide').classList.contains('hidden'), games=!$('games').classList.contains('hidden');
-    if (e.code==='Escape'){ if (games) setGames(false); else if (guide) setGuide(false); else if (garageOpen()) $('closeGarage').onclick(); return; }
-    if (games || guide || garageOpen() || e.target.closest&&e.target.closest('button,a')) return; }
+  if (state==='menu'){ const guide=!$('guide').classList.contains('hidden');
+    if (e.code==='Escape'){ if (guide) setGuide(false); else if (garageOpen()) $('closeGarage').onclick(); return; }
+    if (guide || garageOpen() || e.target.closest&&e.target.closest('button,a')) return; }
   if (e.code==='ArrowLeft'||e.code==='KeyA'){ keys.l=true; e.preventDefault(); }
   else if (e.code==='ArrowRight'||e.code==='KeyD'){ keys.r=true; e.preventDefault(); }
   else if ((e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'||e.code==='ShiftLeft') && state==='play'){ useNitro(); e.preventDefault(); }
@@ -1721,7 +1682,7 @@ cv.addEventListener('pointerdown',e=>{ if (state==='menu'){ spinX=e.clientX; try
 cv.addEventListener('pointermove',e=>{ if (spinX!==null){ menuAng-=(e.clientX-spinX)*0.009; spinX=e.clientX; return; } if (!drag||e.pointerId!==drag.id) return; const dx=e.clientX-drag.x0; drag.v=clamp(dx/55,-1,1); if (Math.abs(dx)>110) drag.x0=e.clientX-Math.sign(dx)*110; });
 const endDrag=e=>{ spinX=null; if (drag && e.pointerId===drag.id) drag=null; };
 cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
-document.addEventListener('touchmove',e=>{ if (!e.target.closest('.ov,#guide,#games')) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>{ if (!e.target.closest('.ov,#guide')) e.preventDefault(); },{passive:false});
 
 // =============== BOOT ===============
 setWorld(0,true); initScenery(); for (let i=0;i<16;i++) clouds.push({x:rand(-1200,1200), y:rand(150,280), z:rand(-1000,-760), s:rand(80,170)}); setPlayerMesh(); $('showDots').innerHTML='<i></i>'.repeat(RIDES.length); applyShow(); buildMenu(); speed=9;
