@@ -1,3 +1,4 @@
+/* © 2026 Samar (github.com/Samar-1402). All rights reserved. Do not copy, republish or sell this code or game without permission. Third-party parts keep their own licences. */
 /* More games pop-up, shared by every game on the arcade.
    To add a game: add one entry to GAMES. The first five (minus the game being played) are shown.
    A game with an empty url shows "Coming soon".
