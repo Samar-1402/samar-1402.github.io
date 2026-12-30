@@ -1290,6 +1290,22 @@ body.ingame #emoBtn,body.inlobby #emoBtn{display:block}
 .stat b{font-family:var(--display);font-weight:400;font-size:19px;font-variant-numeric:tabular-nums}
 .stat span{font-size:9px;letter-spacing:.12em;color:var(--dim)}
 .btns{display:grid;gap:8px}
+/* quick match, first-match coaching, simple phone buttons */
+.howBox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--dim);font-size:14px;font-weight:700}.howBox summary::before{content:'▸ ';white-space:pre}.howBox[open] summary::before{content:'▾ '}
+.rot{display:none;color:var(--gold);font-size:14px}@media (orientation:portrait){body.touch .rot{display:block}}
+@media (max-height:520px){#scrMain{gap:10px!important}#scrMain .logo{font-size:40px}#scrMain .tag{font-size:14px}}
+#coach{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translateX(-50%);z-index:7;pointer-events:none;width:max-content;max-width:min(52vw,440px);padding:10px 18px;border-radius:14px;background:rgba(8,12,24,.9);border:2px solid var(--you);color:#fff;font-weight:700;font-size:17px;line-height:1.3;text-align:center}
+@media (orientation:portrait){#coach{top:26%;max-width:88vw}}
+.tbtn.pulse{animation:dzPulse .7s ease-in-out infinite alternate}@keyframes dzPulse{to{box-shadow:0 0 0 9px rgba(55,226,255,.45)}}
+#btnSet{display:none}body.touch #btnSet{display:block}
+body.touch.simple #bSlide,body.touch.simple #bInsp,body.touch.simple #bQM,body.touch.simple #bRel,body.touch.simple #auto,body.touch.simple #bTab,body.touch.simple #view{display:none}
+body.touch.simple #pause{top:calc(env(safe-area-inset-top,0px) + 86px)}
+body.touch.simple.ingame .tbtn.slide2{width:60px;height:60px;right:calc(max(18px,env(safe-area-inset-right,0px)) + 118px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
+body.touch.simple.ingame .tbtn.qu{right:calc(max(18px,env(safe-area-inset-right,0px)) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 172px)}
+body.touch.simple.ingame .tbtn.ab{right:calc(max(18px,env(safe-area-inset-right,0px)) + 192px);bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
+@media (max-height:520px){#scrEnd{gap:10px!important}#scrEnd .logo{font-size:36px}#scrEnd #endStats{order:2}#scrEnd .btns{order:1;grid-template-columns:1.2fr 1fr 1fr}#scrEnd .play{font-size:14px;padding:12px 6px;letter-spacing:.03em}}
+body.learn #emoBtn,body.learn #pwHud{display:none!important}
+.tbtn.held{display:none!important}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:20;background:var(--bg)}
 @media (max-width:420px){.score{gap:10px;padding:7px 12px}.stats{grid-template-columns:repeat(2,1fr)}.modes{grid-template-columns:1fr}.wgrid{grid-template-columns:1fr 1fr}#mini{width:96px;height:64px}}
 @media (prefers-reduced-motion:reduce){#hpChip{transition:none}}
@@ -1347,6 +1363,7 @@ body.ingame #emoBtn,body.inlobby #emoBtn{display:block}
 <div id="reddot" class="hud"></div>
 <div id="nums" class="hud"></div>
 <div id="tip" class="hud" hidden></div>
+<div id="coach" class="hud" role="status" hidden></div>
 
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="armory" hidden>
@@ -1398,20 +1415,22 @@ body.ingame #emoBtn,body.inlobby #emoBtn{display:block}
   <div class="card">
     <section id="scrMain" style="display:flex">
       <h1 class="logo"><span>DUEL</span> <i>ZONE</i></h1>
-      <p class="tag">First-person arena battles. Explore the cave hub, step on the green duel pad or press Play. Earn coins, unlock weapons, finish daily tasks. First team to 5 rounds wins.</p>
-      <button class="play" id="enter" type="button">ENTER LOBBY</button>
+      <p class="tag" id="mainTag">First-person arena battles against bots.</p>
+      <p class="tag rot">📱 Turn your phone sideways for the best view</p>
+      <button class="play" id="quickBtn" type="button">▶ PLAY NOW</button>
+      <button class="play alt" id="enter" type="button">LOBBY · all modes, weapons and shop</button>
       <button type="button" id="moreGames" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;margin:-6px 0;justify-self:center;align-self:center;color:#b9c4e6;font-size:14px;font-weight:600">More Games</button>
-      <div style="display:grid;gap:8px"><div class="lbl">Bot difficulty</div>
+      <div id="diffBox" style="display:grid;gap:8px"><div class="lbl">Bot difficulty</div>
         <div class="seg" id="seg">
           <button type="button" data-d="chill">Chill</button>
           <button type="button" data-d="normal" class="on">Normal</button>
           <button type="button" data-d="sweaty">Sweaty</button>
         </div>
       </div>
-      <div class="how">
+      <details class="howBox"><summary>Controls</summary><div class="how">
         <div><b>Phone:</b> turn your phone sideways. Left thumb moves, drag the right side to look. Hold FIRE to shoot (drag it to aim too), tap SCOPE to zoom, JUMP, CROUCH and SLIDE. Tap 😀 EMOTE to dance!</div>
         <div><b>Computer:</b> click the game to lock your mouse. WASD move, mouse look, left click shoot, right click scope, Space jump, C crouch, X slide, V view, F quick melee, G quick utility, T inspect, Shift or Z scope, 1 2 3 swap, 4 utility, E ability, R reload, B emote, hold Tab for the scoreboard.</div>
-      </div>
+      </div></details>
     </section>
 
     <section id="scrMode" hidden>
@@ -1442,6 +1461,7 @@ body.ingame #emoBtn,body.inlobby #emoBtn{display:block}
       <div class="btns">
         <button class="play" id="resume" type="button">RESUME</button>
         <button class="play alt" id="pracLoad" type="button" hidden>CHANGE WEAPONS</button>
+        <button class="play alt" id="btnSet" type="button">SHOW ALL BUTTONS</button>
         <button class="play alt" id="quit" type="button">BACK TO LOBBY</button>
       </div>
     </section>
@@ -1473,7 +1493,8 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
 const FONT_D="'Russo One','Arial Black',sans-serif",FONT_B="'Chakra Petch','Trebuchet MS',sans-serif";
 
-const HP=150,T=30,RAD=20,FIRST_TO=5,ROUND_TIME=120,EYE=80,HEIGHT=96,HEADZ=72,BOTZ=58,STEP=18,CHEST=52,HEADC=84;
+let FIRST_TO=5;                       // rounds to win: 5, or 3 in Quick Match
+const HP=150,T=30,RAD=20,ROUND_TIME=120,EYE=80,HEIGHT=96,HEADZ=72,BOTZ=58,STEP=18,CHEST=52,HEADC=84;
 const eyeOf=f=>f.z+(f.crouch?52:EYE),topOf=f=>f.crouch?68:(f.tall||HEIGHT),chestZ=f=>f.z+(f.crouch?36:(f.tall?f.tall*.54:CHEST)),headZ=f=>f.z+(f.crouch?57:(f.tall?f.tall-12:HEADC));
 const WALLH={border:170,wall:140,bld:240,crate:60,car:58,rock:72,tree:320,pine:300,ice:110,stone:150,container:110,tower:260,tank:170,block:320,panel:150,hangbox:110,tube:20,pipe:20,beam:16,bridge:18,mast:500,lamp:260,cone:40,pillar:210,barrier:70,post:120,swing:160,grave:55,lantern:70,dtree:260,sakura:280,crystal:200,barrel:50,lolli:300,cane:230,gumdrop:55,cupcake:120,choco:150};
 
@@ -1637,6 +1658,7 @@ const GROUPS=[['p','Primary',PRIM],['s','Secondary',SEC],['m','Melee',MELEE],['u
 const byId=(list,id)=>list.find(w=>w.id===id)||list[0];
 
 const DIFF={
+ starter:{react:1.1,jitter:.34,turn:2.6,lead:0,dash:0,util:0},   // a new player's very first match
  chill: {react:.65,jitter:.2, turn:4, lead:0, dash:.1, util:.3},
  normal:{react:.38,jitter:.09,turn:7, lead:.6,dash:.35,util:.6},
  sweaty:{react:.18,jitter:.035,turn:12,lead:1,dash:.75,util:1}
@@ -1916,6 +1938,7 @@ const CMODS={moon:{em:'🌙',name:'Moon Gravity',txt:'super floaty high jumps'},
 const CFUN=['moon','bighead','turbo','vamp','power'],CWPN=['snipers','shotguns','rockets'];
 const CMODES=[{mode:2,ffa:false,name:'2v2'},{mode:3,ffa:false,name:'3v3'},{mode:1,ffa:true,name:'Free For All'},{mode:1,ffa:false,name:'1v1'},{mode:2,ffa:false,name:'2v2'}];
 const CHAL_REWARD=400;
+let quick=false,learn=false,keepDiff=null;
 let chal=null,MODV={spd:1,dmg:1,grav:1500,big:false,vamp:0,prim:null};
 function dailyChal(d){d=d||new Date().toISOString().slice(0,10);let h=7;for(const c of 'duelzone'+d)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
   const r=()=>{h=(Math.imul(h,1103515245)+12345)>>>0;return((h>>>8)&65535)/65536};
@@ -1952,7 +1975,7 @@ const wep=f=>f.slot===0?f.load.p:f.slot===1?f.load.s:f.slot===2?f.load.m:uw(f.lo
 const wpn=(f,s)=>s===0?f.load.p:s===1?f.load.s:s===2?f.load.m:uw(f.load.u);
 const THROWN={grenade:1,flash:1,molotov:1,satchel:1};
 const chalLoad=L=>{if(chal&&MODV.prim)L.p=byId(PRIM,MODV.prim);return L};
-const randLoad=()=>chalLoad({p:pick(PRIM),s:pick(SEC),m:pick(MELEE),u:pick(UTIL)});
+const randLoad=()=>learn?{p:byId(PRIM,'ar'),s:byId(SEC,'handgun'),m:byId(MELEE,'fists'),u:byId(UTIL,'flash')}:chalLoad({p:pick(PRIM),s:pick(SEC),m:pick(MELEE),u:pick(UTIL)});
 const myLoad=()=>chalLoad({p:byId(PRIM,owns(sel.p)?sel.p:'ar'),s:byId(SEC,owns(sel.s)?sel.s:'handgun'),m:byId(MELEE,owns(sel.m)?sel.m:'katana'),u:byId(UTIL,owns(sel.u)?sel.u:'grenade')});
 const FREE={m4:1,ar:1,shotgun:1,handgun:1,katana:1,fists:1,grenade:1,quickmed:1,flash:1};
 const PRICE={bubble:240,tesla:250,freeze:220,spear:180,smoke:200,grapple:350,warp:350,sniper:150,burst:120,minigun:200,flame:180,rpg:250,bow:120,crossbow:160,gl:220,erifle:180,paintball:100,railgun:300,disc:200,
@@ -3736,7 +3759,7 @@ function setAuto(v){auto=v;$('auto').textContent='AUTO SHOOT '+(v?'ON':'OFF');$(
 setAuto(true);$('auto').addEventListener('click',()=>setAuto(!auto));
 const live=()=>state==='play'||state==='count'||state==='roundEnd';
 const canLook=()=>live()||state==='lobby';
-function lookBy(dx,dy,sens){if(!P||!P.alive)return;const z=camera.fov/72*(SAVE.sens||1);P.aim+=dx*sens*z;P.pitch=clamp(P.pitch-dy*sens*z,-1.25,1.25)}
+function lookBy(dx,dy,sens){if(!P||!P.alive)return;coachLook+=Math.abs(dx)+Math.abs(dy);const z=camera.fov/72*(SAVE.sens||1);P.aim+=dx*sens*z;P.pitch=clamp(P.pitch-dy*sens*z,-1.25,1.25)}
 addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)&&live())e.preventDefault();
   keys[e.code]=true;
@@ -4279,6 +4302,48 @@ function addMapPads(){if(!MAP||!MAP.jpAll)return;for(const [x,y,ty] of MAP.jpAll
   for(let k=0;k<3;k++){const ch=new THREE.Mesh(new THREE.TorusGeometry(20-k*5,2.2,6,3),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7}));ch.rotation.x=Math.PI/2;ch.position.y=16+k*6;g.add(ch)}
   g.position.set(x,z,y);scene.add(g);jpads.push({x,y,z,team:-1,mesh:g,perm:true,beam})}}
 function clearWorldObjects(){for(const o of pups)if(scene)scene.remove(o.mesh);pups=[];pupT=4;pupSP=null;for(const f of F)f.pw=null;if(hillG){if(scene)scene.remove(hillG);hillG=null}hill=null;for(const s of shards){if(scene){for(const k of ['m','ring','soul','line','fade','ghost','hole','hring','grow','bolt'])if(s[k])scene.remove(s[k]);if(s.objs)for(const o of s.objs)scene.remove(o)}}shards=[];fxq=[];for(const s of smokes)for(const sp of s.sprites)if(scene)scene.remove(sp);smokes=[];for(const d of decals)if(scene)scene.remove(d.m);decals=[];for(const f of F){if(f.m&&f.m.blob&&scene)scene.remove(f.m.blob);if(f.m&&f.m.bub&&scene){scene.remove(f.m.bub);f.m.bub.visible=false}}for(const t of throws)scene.remove(t.mesh);for(const m of mines)scene.remove(m.mesh);for(const f of fires)scene.remove(f.mesh);for(const j of jpads)scene.remove(j.mesh);for(const r of shields){scene.remove(r.mesh);const ix=walls.indexOf(r);if(ix>=0)walls.splice(ix,1)}fires=[];jpads=[];shields=[];projs=[];throws=[];mines=[];zaps=[];rings=[];parts=[];flashes=[]}
+/* Quick Match: straight into a fight with your current weapons. The very first one teaches the controls as you play. */
+const isFresh=()=>!SAVE.tut&&!SAVE.last&&!SAVE.wins&&!SAVE.kills&&!(SAVE.xp>0);
+function quickMatch(){
+  initAudio();clearChal();if(P&&P.inRange)leaveRange();
+  practice=zomb=ffa=gungame=koth=false;padT=0;
+  if(keepDiff===null)keepDiff=diff;
+  learn=isFresh();quick=true;
+  if(learn){mode=1;mapIdx=MAPS.findIndex(m=>m.id==='cyber');diff='starter';SAVE.simple=true;applySimple()}
+  else{
+    diff=(SAVE.mt||0)<3&&SAVE.tut?'chill':keepDiff;
+    const k=pick(['duel','duel','team','team','ffa','koth']);
+    if(k==='ffa'){ffa=true;mode=1}else if(k==='koth'){koth=true;mode=KOTH_SIZE}else mode=k==='duel'?1:pick([2,3]);
+    let m;do m=Math.floor(Math.random()*MAPS.length);while(m===mapIdx);mapIdx=m;
+  }
+  selMode=mode;document.body.classList.toggle('learn',learn);
+  if(!isTouch)try{const q=cv.requestPointerLock();if(q&&q.catch)q.catch(()=>{})}catch(_){}
+  if(MAP!==MAPS[mapIdx]){for(const f of F)if(f.m&&scene)scene.remove(f.m.g);F=[];P=null;buildWorld(MAPS[mapIdx])}
+  startMatch();
+}
+function endQuick(){quick=learn=false;if(keepDiff!==null){diff=keepDiff;keepDiff=null}document.body.classList.remove('learn');coachStop()}
+function applySimple(){document.body.classList.toggle('simple',!!SAVE.simple);$('btnSet').textContent=SAVE.simple?'SHOW ALL BUTTONS':'FEWER BUTTONS'}
+let coachN=-1,coachT=0,coachWalk=0,coachLook=0;
+const COACH=[
+  ['👈 Drag the left side to walk','Walk with W A S D'],
+  ['Drag the right side to look around 👉','Move the mouse to look around'],
+  ['Point at the enemy. Your gun shoots by itself!','Point at the enemy. Your gun shoots by itself, or left click'],
+  ['Tap JUMP','Press Space to jump'],
+  ['Tap SLIDE to zoom away from shots','Press X to slide away from shots'],
+  ['Tap Q·UTIL to throw a grenade','Press G to throw a grenade'],
+  ['You know it all. Win this! 🏆','You know it all. Win this! 🏆']];
+const COACHB={3:'bJump',4:'bSlide2',5:'bQU'};
+function coachShow(n){coachN=n;coachT=0;document.querySelectorAll('.tbtn.pulse').forEach(b=>b.classList.remove('pulse'));
+  if(n>=COACH.length){coachStop();return}
+  $('coach').textContent=COACH[n][isTouch?0:1];const b=COACHB[n]&&$(COACHB[n]);if(b){b.classList.remove('held');b.classList.add('pulse')}}
+function coachStart(){coachWalk=coachLook=0;['bJump','bSlide2','bQU','bScope','bAb'].forEach(q=>$(q).classList.add('held'));coachShow(0)}
+function coachStop(){coachN=-1;$('coach').hidden=true;document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('held','pulse'))}
+function coachUpdate(dt){
+  if(coachN<0)return;const on=state==='play'&&P&&P.alive;$('coach').hidden=!on;if(!on)return;
+  coachT+=dt;coachWalk+=Math.hypot(P.vx,P.vy)*dt;
+  const ok=[coachWalk>110,coachLook>140,stats.hits>0,P.vz>0,P.slideT>0,P.uCharges<P.load.u.charges,coachT>2.4][coachN];
+  if((ok&&coachT>.8)||coachT>(coachN<3?20:12))coachShow(coachN+1);
+}
 function startMatch(){
   if(MAP!==MAPS[mapIdx])buildWorld(MAPS[mapIdx]);
   for(const f of F)if(f.m)scene.remove(f.m.g);
@@ -4291,11 +4356,12 @@ function startMatch(){
   for(const f of F){if(!f.isPlayer)f.dist=new Int16Array(GW*GH);makeAvatar(f)}
   $('chalHud').hidden=!chal;if(chal)$('chalHud').textContent='⭐ DAILY CHALLENGE · '+chalModsTxt(chal);
   $('nA').textContent=mode===1?'YOU':'BLUE';$('nB').textContent=practice?'DUMMIES':ffa?'LEADER':mode===1?'VEX':'RED';
+  FIRST_TO=quick&&!ffa&&!koth?3:5;
   score=[0,0];round=1;matchEarn=0;stats={fired:0,hits:0};updateScore();
   $('feed').innerHTML='';
   document.body.classList.remove('inlobby');document.body.classList.add('ingame');$('ov').hidden=true;
   newRound();
-  if(!isTouch)tip('Click the game to lock your mouse');
+  if(learn)coachStart();else if(!isTouch&&!document.pointerLockElement)tip('Click the game to lock your mouse');
 }
 function practiceDummies(){const sp=MAP.spawn,sx=(sp[0][0]+sp[1][0])/2,sy=(sp[0][1]+sp[1][1])/2,out=[];
   const kinds=[['red',260,-110],['yellow',300,0],['purple',260,110],['red',420,-60],['yellow',420,60]];
@@ -4620,7 +4686,9 @@ function endMatch(){
       chalH='<div class="chalres ok">⭐ DAILY CHALLENGE COMPLETE! ⭐<small>+'+bonus+' coins · +150 XP · 🔥 streak '+c.streak+(newW?' · 🎁 Comet Trail wrap unlocked!':'')+'</small></div>';setTimeout(()=>announce('⭐ CHALLENGE COMPLETE!',true),300)}
     else if(ok)chalH='<div class="chalres ok">⭐ Challenge beaten again!<small>Already claimed today · new challenge in '+chalLeft()+'</small></div>';
     else chalH='<div class="chalres no">Challenge not beaten yet<small>Goal: '+chalGoal(chal)+' · tap TRY AGAIN!</small></div>'}
-  $('again').textContent=chal?'TRY AGAIN':'PLAY AGAIN';
+  SAVE.mt=(SAVE.mt||0)+1;const first=learn;if(learn){SAVE.tut=1;learn=false;document.body.classList.remove('learn');coachStop()}
+  if(first)setTimeout(()=>{$('endTag').textContent=(won?'You won your first match! 🎉':'Good first fight! You will get them next time.')+' +'+matchEarn+' coins earned.'},0);
+  $('again').textContent=chal?'TRY AGAIN':quick?'▶ NEXT MATCH':'PLAY AGAIN';$('toMain').textContent=first?'VISIT THE LOBBY':'BACK TO LOBBY';
   if(won&&P&&P.load){for(const q of ['p','s','m','u'])trackStat(P.load[q].id,'w',1)}
   if(won){gain+=25;SAVE.wins++;SAVE.streak++;SAVE.best=Math.max(SAVE.best,SAVE.streak);addTask('wins',1)}else SAVE.streak=0;
   SAVE.coins+=gain;matchEarn+=gain;
@@ -4651,6 +4719,7 @@ function update(dt){
   if(state==='paused')return;
   updateEmotes(dt);
   if(state==='lobby')updateLobby(dt);
+  coachUpdate(dt);
   if(state==='count'){
     cd-=dt;const n=Math.ceil(cd);
     if(n!==lastBeep&&n>0){lastBeep=n;banner(String(n),'#eef3ff',chal&&round===1?'⭐ daily challenge · '+chalModsTxt(chal).toLowerCase():zomb?'survive the 🧟 zombie waves!':koth?'hold the 👑 hill · first to '+KOTH_GOAL:ffa?(gungame?'kill with every gun · knife wins':'first to '+FFA_GOAL+' eliminations'):practice?'practice · no enemies':round===1?'first to '+FIRST_TO:'round '+round,2);tone(660,660,.1,.1,'square')}
@@ -4673,7 +4742,7 @@ function update(dt){
   for(const f of F)tick(f,dt);
   pupHud();
   if(koth&&hillG&&(state==='play'||state==='count'||state==='roundEnd'))kothVisual(dt);
-  if(state==='roundEnd'){rt-=dt;if(rt<=0){if(score[0]>=FIRST_TO||score[1]>=FIRST_TO)endMatch();else{round++;betweenRounds()}}}
+  if(state==='roundEnd'){rt-=dt;if(rt<=0){if(score[0]>=FIRST_TO||score[1]>=FIRST_TO)endMatch();else{round++;if(quick)newRound();else betweenRounds()}}}
   if(bannerT<99){bannerT-=dt;if(bannerT<=0){bannerEl.hidden=true;bannerT=99}}
   if(tipT>0){tipT-=dt;if(tipT<=0)$('tip').hidden=true}
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.g)q.vz-=500*dt;q.vx*=.96;q.vy*=.96;if(q.z<1){q.z=1;q.vz*=-.3}q.life-=dt}parts=parts.filter(q=>q.life>0);
@@ -4923,7 +4992,7 @@ const ov=$('ov');
 function show(id){['scrMain','scrMode','scrMap','scrLoad','scrPause','scrEnd','scrPanel'].forEach(s=>{const el=$(s);el.hidden=s!==id;el.style.display=s===id?'flex':'none'});ov.hidden=false;ov.scrollTop=0}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 
-$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setDiff(b.dataset.d)});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setDiff(b.dataset.d);SAVE.diff=diff;saveGame()});
 MAPS.map((m,i)=>[m,i]).sort((a,b)=>(b[0].isNew?1:0)-(a[0].isNew?1:0)).forEach(([m,i])=>{
   const b=document.createElement('button');b.type='button';b.className='mapc';
   const c=document.createElement('canvas');c.width=400;c.height=260;drawMapPreview(c.getContext('2d'),m,400,260);
@@ -4972,9 +5041,12 @@ function shareScore(text,btn){
 }
 $('shareBtn').addEventListener('click',()=>{const t=$('endTitle').textContent.trim(),k=P.k+(P.k===1?' kill':' kills');
   shareScore(/^WAVE/.test(t)?'I reached wave '+zWave+' and took down '+zKills+' zombies in Duel Zone. Can you last longer?':(t==='VICTORY'?'I won in Duel Zone with '+k:'I got '+k+' in Duel Zone')+'. Come and fight!',$('shareBtn'))});
-$('again').addEventListener('click',()=>{initAudio();startMatch()});
+$('again').addEventListener('click',()=>{initAudio();if(quick)quickMatch();else startMatch()});
+$('quickBtn').addEventListener('click',quickMatch);
+$('btnSet').addEventListener('click',()=>{SAVE.simple=!SAVE.simple;saveGame();applySimple()});
 let padT=0,lastPad=null;
 function goLobby(){
+  endQuick();
   releaseLock();showBoard(false);clearChal();zomb=false;
   if(MAP!==LOBBY)buildWorld(LOBBY);else{for(const f of F)if(f.m)scene.remove(f.m.g);clearWorldObjects()}
   P=mkFighter('YOU',0,true,myLoad(),COLS[0][0]);Object.assign(P,{x:1900,y:1050,aim:-Math.PI/2,z:0,pitch:0});
@@ -4992,6 +5064,7 @@ function goLobby(){
   ov.hidden=true;bannerEl.hidden=true;$('feed').innerHTML='';
   drawLobbyScreens();refreshLobbyUI();
   $('emoNew').hidden=!!SAVE.seenEmo2;closeWheel();
+  if(SAVE.tut&&!SAVE.seenLobby){SAVE.seenLobby=1;saveGame();tip('👋 This is the lobby. Press Play for all the modes, or open Weapons to unlock new guns');tipT=7}else
   if(XMAS&&!SAVE.seenXmas){SAVE.seenXmas=1;saveGame();tip('🎄 WINTER IS HERE! Find the 8 hidden 🎁 gifts for coins + a big bonus!');tipT=6}else
   if(!SAVE.seenEmo2&&SAVE.seenEmo){tip('🆕 2 NEW EMOTES! 🤖 Robot Dance + 🎉 Party Time · press B or tap 😀 EMOTE');tipT=6}else
   if(!SAVE.seenKs){tip('🆕 KILL STREAKS! 🔥 Get 3, 5, 7 & 10 kills in a row for free HP, power-ups and coins');tipT=6}else
@@ -5091,6 +5164,7 @@ $('coinPlus').addEventListener('click',()=>openPanel('shop'));
 $('playBtn').addEventListener('click',()=>{initAudio();openModes()});
 function openModes(){if(P&&P.inRange)leaveRange();padT=0;state='menu';releaseLock();ls=look=fireTouch=null;document.body.classList.remove('inlobby');
   const box=$('modes');box.innerHTML='';clearChal();zomb=false;
+  {const b=document.createElement('button');b.type='button';b.className='modec';b.innerHTML='<b>▶ Quick Match</b><small>We pick the mode and map · fight with your current weapons</small>';b.onclick=quickMatch;box.appendChild(b)}
   {const {ch,c}=chalState(),b=document.createElement('button');b.type='button';b.className='modec chal';
     b.innerHTML='<span class="newb">NEW!</span><b>⭐ Daily Challenge</b><span class="dots" style="font-size:22px">'+ch.mods.map(k=>CMODS[k].em).join(' ')+'</span><small>'+MAPS[ch.map].name+' · '+ch.modeName+' · '+(c.done?'✓ done today':'+'+CHAL_REWARD+' coins')+'</small>';
     b.onclick=()=>{SAVE.seenChal=1;saveGame();startChallenge()};box.appendChild(b)}
@@ -5235,7 +5309,8 @@ function openPanel(k){
     $('panelTitle').textContent='Settings';
     const row=(name,opts,cur,fn)=>{const d=document.createElement('div');d.className='setrow';d.innerHTML='<div class="lbl">'+name+'</div>';const sg=document.createElement('div');sg.className='seg';
       opts.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(v===cur)b.className='on';b.onclick=()=>{fn(v);saveGame();openPanel('settings')};sg.appendChild(b)});d.appendChild(sg);body.appendChild(d);d.style.marginBottom='12px'};
-    row('Bot difficulty',[['chill','Chill'],['normal','Normal'],['sweaty','Sweaty']],diff,v=>setDiff(v));
+    row('Bot difficulty',[['chill','Chill'],['normal','Normal'],['sweaty','Sweaty']],diff,v=>{setDiff(v);SAVE.diff=diff});
+    if(isTouch)row('Buttons on screen',[[true,'Fewer'],[false,'All']],!!SAVE.simple,v=>{SAVE.simple=v;applySimple()});
     row('Graphics',[['high','High (glow)'],['fast','Fast']],SAVE.gfx||'high',v=>SAVE.gfx=v);
     row('Field of view',[[-10,'Normal'],[0,'Wide'],[12,'Extra wide']],SAVE.fovAdd,v=>SAVE.fovAdd=v);
     row('Look sensitivity',[[.75,'Low'],[1,'Medium'],[1.3,'High']],SAVE.sens,v=>SAVE.sens=v);
@@ -5255,6 +5330,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&live())pau
 
 buildWheel();
 buildWorld(LOBBY);
+{const fr=isFresh();$('enter').hidden=fr;$('diffBox').style.display=fr?'none':'grid';$('quickBtn').textContent=fr?'▶ PLAY NOW':'▶ QUICK MATCH';
+ $('mainTag').textContent=fr?'A quick first fight. You learn the controls as you play.':'Quick Match drops you straight into a fight with your current weapons.'}
+if(SAVE.diff&&DIFF[SAVE.diff])setDiff(SAVE.diff);applySimple();
 show('scrMain');updateScore();
 
 let last=performance.now();
