@@ -4,9 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nocturne Grid</title>
-  <meta name="claude:search" content="Nocturne Grid is a dark-mode musical puzzle game. Place mirrors, splitters and chimes so a light beam reaches every receiver at once, while a soft pentatonic synth plays. Stone walls block the beam and force detours. Some levels need the lights to arrive in a set order, and some cap how many tiles you may place. Sandbox boards can be saved as shareable level links. Achievement badges and a colour-blind shapes mode are included. Also known as a light-beam puzzle, laser-routing puzzle or obstacle puzzle game." />
+  <meta name="claude:search" content="Nocturne Grid is a dark-mode musical puzzle game. It includes the Loom chapter: 12 mirror, splitter and prism boards where you turn the pieces and mix coloured light. Place mirrors, splitters and chimes so a light beam reaches every receiver at once, while a soft pentatonic synth plays. Stone walls block the beam and force detours. Some levels need the lights to arrive in a set order, and some cap how many tiles you may place. Sandbox boards can be saved as shareable level links. Achievement badges and a colour-blind shapes mode are included. Also known as a light-beam puzzle, laser-routing puzzle or obstacle puzzle game." />
 <script src="more-games.js" data-game="nocturne-grid" data-button="#more-btn"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -211,6 +210,31 @@
     }
     #shapes-btn[aria-pressed="true"] { border-color: rgba(253, 230, 138, 0.7); color: #fde68a; }
 
+    /* Tool bar: icon over label in equal columns, so every tool fits without squashing */
+    footer .tool-btn { flex-shrink: 0; }
+    footer .tool-btn svg { flex: none; }
+    @media (max-width: 900px) {
+      footer > div:first-child { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; width: 100%; padding: 0; overflow: visible; }
+      footer > div:first-child > div { display: none; }
+      footer .tool-btn:not(.hidden) { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; min-height: 56px; padding: 8px 2px !important; font-size: 12px; line-height: 1; }
+      footer .tool-btn svg { width: 20px; height: 20px; }
+      body.sandbox footer > div:first-child { grid-auto-flow: row; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      footer { padding: 8px !important; }
+      body.sandbox footer > div:first-child { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      body.sandbox footer .tool-btn { min-height: 50px; }
+      body.sandbox footer [data-tool="eraser"] { grid-column: span 2; }
+      /* Header in two tidy rows: name, share, settings / play controls */
+      header > div:last-child { display: contents; }
+      header > div:first-child { flex: 1 1 calc(100% - 100px); }
+      header #level-subtitle { max-width: none; }
+      header button:not(.hidden) { display: inline-flex; align-items: center; justify-content: center; }
+      header > div:last-child > button { order: 2; flex: 1 1 auto; }
+      body.sandbox header #notes-pill, body.sandbox header #save-level-btn { padding-inline: 6px; }
+      header > div:last-child > #share-btn, header > div:last-child > #settings-btn { order: 1; flex: 0 0 44px; padding-inline: 0; }
+    }
+
     /* Home: opaque title screen and Levels view. applyTheme sets the --home-* colours. */
     body.home-open > header, body.home-open > main, body.home-open > footer { visibility: hidden; }
     body.home-open #show-ui-btn { display: none; }
@@ -292,7 +316,7 @@
     .home-actions .home-chip { height: 48px; padding: 0 20px; font-size: 15px; }
     #daily-btn { color: #fde68a; }
     #home-levels { position: relative; max-width: 56rem; margin: 0 auto; padding: 0 16px 40px; }
-    .levels-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px -8px; padding: 14px 16px 12px; background: var(--home-bg, #0b1120); }
+    .levels-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px -24px; padding: 14px 16px 12px; background: var(--home-bg, #0b1120); }
     /* Modals (Shop, Daily, More Games): opaque panel, blurred near-solid backdrop, fast fade and slight scale */
     .modal {
       position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -370,8 +394,60 @@
     .all-games:hover { color: #e2e8f0; }
     .game-art { flex: none; width: 48px; height: 48px; border-radius: 14px; background: #0a1020; display: grid; place-items: center; }
     .game-art svg { width: 30px; height: 30px; }
+    /* Level map: every tile is a miniature of its real board; solved boards light up with their beam */
+    #home-levels section { margin: 0; }
+    .chap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .chap h3 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 300; letter-spacing: -0.025em; color: #f1f5f9; }
+    .chap span { font-size: 14px; color: #9aa8bc; }
+    .chap-beam { position: relative; height: 2px; margin: 12px 0 20px; border-radius: 2px; background: rgba(148, 163, 184, 0.16); }
+    .chap-beam i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), #7dd3fc); }
+    .chap-beam i::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 3px rgba(56, 189, 248, 0.8); }
+    .maps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
+    .map { display: block; min-width: 0; text-align: left; }
+    .mini {
+      display: block; width: 100%; aspect-ratio: 1; padding: 5%; border-radius: 16px; border: 1px solid rgba(148, 163, 184, 0.16);
+      background: radial-gradient(circle, rgba(148, 163, 184, 0.3) 0.7px, transparent 1.1px) 0 0 / 10% 10% content-box, #0a0f1c;
+      transition: transform 0.18s ease-out, border-color 0.18s, box-shadow 0.18s;
+    }
+    .map:hover .mini { transform: translateY(-2px); border-color: rgba(125, 211, 252, 0.5); }
+    .map:active .mini { transform: scale(0.97); }
+    .map.solved .mini { border-color: rgba(252, 211, 77, 0.35); box-shadow: 0 0 22px -6px rgba(252, 211, 77, 0.4); }
+    .map.next .mini { border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.14), 0 0 26px -4px rgba(56, 189, 248, 0.6); }
+    .map b { display: block; margin-top: 8px; font-size: 14px; line-height: 1.25; font-weight: 500; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map small { display: flex; justify-content: space-between; min-height: 18px; font-size: 13px; color: #8493a8; }
+    .map small em { font-style: normal; color: #fcd34d; letter-spacing: 1px; }
+    #loom-chapter { scroll-margin-top: 84px; }
+    body.loom-open #toast { top: 72px; bottom: auto; }
+    .home-actions { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .home-actions #home-play { grid-column: 1 / -1; }
+    .home-actions .home-chip { width: 100%; min-width: 0; justify-content: center; }
+    @media (max-width: 360px) { header #notes-pill { display: none !important; } }
+    @media (max-height: 480px) { body > header { margin-top: 4px; padding-block: 4px; } body > footer { margin-bottom: 4px; padding: 4px 8px !important; } footer .tool-btn:not(.hidden) { flex-direction: row !important; min-height: 38px !important; padding-block: 4px !important; } main { padding-block: 2px !important; } }
+    .map.shut { opacity: 0.45; }
+    .chap-note { margin: -8px 0 18px; font-size: 14px; line-height: 1.45; color: #9aa8bc; }
+    .map.next small em { color: #7dd3fc; letter-spacing: 0; }
+    .chap-locked { display: flex; align-items: center; gap: 14px; padding: 16px 2px; border-top: 1px solid rgba(148, 163, 184, 0.12); color: #8493a8; font-size: 14px; }
+    .chap-locked b { flex: 1; font-size: 18px; font-weight: 300; color: #a9b6c9; }
+    .chap-locked svg { width: 18px; height: 18px; flex: none; }
+    .build { display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px; text-align: left; border-radius: 22px; border: 1px solid rgba(148, 163, 184, 0.16); background: #0f172a; transition: border-color 0.18s; }
+    .build:hover { border-color: rgba(125, 211, 252, 0.5); }
+    .build .mini { width: 92px; padding: 5px; flex: none; }
+    .build b { display: block; font-size: 18px; font-weight: 500; color: #f1f5f9; }
+    .build span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: #9aa8bc; }
+    #badge-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; margin-top: 18px; }
+    .badge { display: flex; gap: 12px; align-items: flex-start; color: #64748b; }
+    .badge > i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #34425a; }
+    .badge svg { width: 20px; height: 20px; }
+    .badge b { display: block; font-size: 14px; font-weight: 500; color: #a9b6c9; }
+    .badge span { display: block; font-size: 13px; line-height: 1.35; color: #8493a8; }
+    .badge.on > i { border-color: #fcd34d; color: #fcd34d; box-shadow: 0 0 18px -2px rgba(252, 211, 77, 0.5); }
+    .badge.on b { color: #fde68a; }
+    @media (max-width: 639px) { .map b { font-size: 13px; letter-spacing: -0.01em; } }
+    @media (min-width: 640px) { .maps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; } #badge-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .levels-bar h2 { margin: 0; font-size: 20px; font-weight: 600; color: #f1f5f9; }
   </style>
+  <!-- Tailwind classes used on this page, built in so the game works offline -->
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.\!fixed{position:fixed!important}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-1{bottom:.25rem}.bottom-20{bottom:5rem}.left-1\/2{left:50%}.right-3{right:.75rem}.top-20{top:5rem}.top-3{top:.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.mx-0\.5{margin-left:.125rem;margin-right:.125rem}.mx-3{margin-left:.75rem;margin-right:.75rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.block{display:block}.flex{display:flex}.\!grid{display:grid!important}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-full{height:100%}.min-h-\[1rem\]{min-height:1rem}.w-2\.5{width:.625rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-7{width:1.75rem}.w-72{width:18rem}.w-\[1px\]{width:1px}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[140px\]{max-width:140px}.max-w-\[92\%\]{max-width:92%}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.resize{resize:both}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:.375rem}.gap-10{gap:2.5rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-t{border-top-width:1px}.border-amber-300\/40{border-color:rgba(252,211,77,.4)}.border-amber-300\/60{border-color:rgba(252,211,77,.6)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-emerald-400\/50{border-color:rgba(52,211,153,.5)}.border-fuchsia-400\/50{border-color:rgba(232,121,249,.5)}.border-rose-400\/40{border-color:rgba(251,113,133,.4)}.border-sky-400\/40{border-color:rgba(56,189,248,.4)}.border-sky-400\/50{border-color:rgba(56,189,248,.5)}.border-slate-700\/40{border-color:rgba(51,65,85,.4)}.border-slate-700\/50{border-color:rgba(51,65,85,.5)}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77/var(--tw-bg-opacity,1))}.bg-amber-400\/10{background-color:rgba(251,191,36,.1)}.bg-amber-400\/20{background-color:rgba(251,191,36,.2)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-fuchsia-500\/20{background-color:rgba(217,70,239,.2)}.bg-rose-500\/15{background-color:rgba(244,63,94,.15)}.bg-sky-500\/20{background-color:rgba(14,165,233,.2)}.bg-slate-700\/50{background-color:rgba(51,65,85,.5)}.bg-slate-800\/60{background-color:rgba(30,41,59,.6)}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.p-2{padding:.5rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-fuchsia-200{--tw-text-opacity:1;color:rgb(245 208 254/var(--tw-text-opacity,1))}.text-fuchsia-400{--tw-text-opacity:1;color:rgb(232 121 249/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254/var(--tw-text-opacity,1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.opacity-0{opacity:0}.shadow-\[0_0_10px_\#fbbf24\]{--tw-shadow:0 0 10px #fbbf24;--tw-shadow-colored:0 0 10px var(--tw-shadow-color)}.shadow-\[0_0_10px_\#fbbf24\],.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-rose-400\/50:hover{border-color:rgba(251,113,133,.5)}.hover\:bg-amber-400\/20:hover{background-color:rgba(251,191,36,.2)}.hover\:bg-amber-400\/35:hover{background-color:rgba(251,191,36,.35)}.hover\:bg-emerald-500\/30:hover{background-color:rgba(16,185,129,.3)}.hover\:bg-fuchsia-500\/30:hover{background-color:rgba(217,70,239,.3)}.hover\:bg-rose-500\/20:hover{background-color:rgba(244,63,94,.2)}.hover\:bg-rose-500\/25:hover{background-color:rgba(244,63,94,.25)}.hover\:bg-sky-500\/30:hover{background-color:rgba(14,165,233,.3)}.hover\:bg-slate-700\/60:hover{background-color:rgba(51,65,85,.6)}.hover\:text-rose-200:hover{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.focus\:border-sky-400\/70:focus{border-color:rgba(56,189,248,.7)}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:max-w-\[260px\]{max-width:260px}.sm\:gap-2{gap:.5rem}.sm\:gap-3{gap:.75rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:text-\[11px\]{font-size:11px}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:1024px){.lg\:flex{display:flex}}</style>
 </head>
 <body class="home-open">
 
@@ -409,9 +485,6 @@
       <!-- Hint: costs notes, highlights one tile to check (G) -->
       <button id="hint-btn" title="Hint: 25 notes. Highlights one tile to check (G)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-medium transition active:scale-95">Hint · 25</button>
 
-      <!-- AI solver: 5-second countdown, then places the answer (A) -->
-      <button id="solver-btn" title="AI solver: starts after a 5-second countdown (A)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-medium transition active:scale-95">AI Solve</button>
-
       <!-- Notes balance: opens the shop -->
       <button id="notes-pill" title="Your notes. Open the Studio Synth Shop (B)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/40 text-amber-100 text-xs font-medium transition active:scale-95">✦ <span id="notes-count">100</span> notes</button>
 
@@ -427,7 +500,7 @@
       <!-- Receiver tool (Sandbox only) and emitter tool (Sandbox only) are in the tool bar below -->
 
       <!-- Settings -->
-      <button id="settings-btn" type="button" aria-label="Settings" title="Settings" class="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 text-slate-200 transition active:scale-95">⚙</button>
+      <button id="settings-btn" type="button" aria-label="Settings" title="Settings" class="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 text-slate-200 transition active:scale-95"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.6"></circle><circle cx="8" cy="17" r="2.6"></circle></svg></button>
     </div>
   </header>
 
@@ -455,22 +528,23 @@
           <button id="home-play" type="button"><b id="home-play-label">Play</b><span id="home-play-level"></span></button>
           <button id="home-levels-btn" type="button" class="home-chip">Levels</button>
           <button id="daily-btn" type="button" class="home-chip" title="Today's puzzle (D)">Daily</button>
+          <button id="loom-btn" type="button" class="home-chip" title="Loom: turn the glass, mix the colours">Loom</button>
         </div>
       </div>
       <button id="more-btn" type="button">More Games</button>
     </div>
 
-    <div id="home-levels" class="flex flex-col gap-6" hidden>
+    <div id="home-levels" class="flex flex-col gap-10" hidden>
       <div class="levels-bar">
         <button id="levels-back-btn" type="button" class="home-chip" title="Back" aria-label="Back to title screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button>
         <h2>Levels</h2>
       </div>
+      <div id="home-chapters" class="flex flex-col gap-10"></div>
+      <div id="home-extras" class="flex flex-col gap-10"></div>
       <section>
-        <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Badges</p>
-        <div id="badge-row" class="flex items-center gap-2 flex-wrap" aria-label="Badges"></div>
+        <div class="chap"><h3>Badges</h3></div>
+        <div id="badge-row"></div>
       </section>
-      <div id="home-chapters" class="flex flex-col gap-6"></div>
-      <div id="home-extras" class="flex flex-col gap-6"></div>
     </div>
   </div>
 
@@ -499,12 +573,14 @@
     <div>
       <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Recording</p>
       <div class="flex items-center gap-2">
+        <!-- Creator only: hidden from players until "Saved on this device." is tapped 5 times -->
+        <button id="solver-btn" type="button" title="AI solver: starts after a 5-second countdown (A)" class="hidden px-2.5 py-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 text-xs font-medium whitespace-nowrap">AI Solve</button>
         <button id="shorts-btn" title="Shorts recording: 9:16 frame (V)" class="tool-btn flex items-center px-2.5 py-1.5 rounded-xl border border-slate-700/50 bg-slate-800/60 text-slate-200 text-xs font-medium">9:16 frame</button>
         <button id="hide-ui-btn" title="Hide controls for a clean recording (H)" class="tool-btn p-2 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-200 transition active:scale-95"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg></button>
       </div>
     </div>
     <div class="pt-3 border-t border-slate-700/60 flex items-center justify-between gap-3">
-      <span class="text-[11px] text-slate-500">Saved on this device.</span>
+      <span id="creator-tap" class="text-[11px] text-slate-500 py-2">Saved on this device.</span>
       <button id="reset-progress-btn" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-medium transition active:scale-95">Reset Progress</button>
     </div>
   </div>
@@ -1250,8 +1326,11 @@
 
       document.getElementById('level-select').value = String(idx);
       updateSubtitle();
+      syncTools();
 
       // Toggle Emitter tool visibility for Sandbox
+      document.body.classList.toggle('sandbox', lvl.isSandbox);
+      document.getElementById('hint-btn').classList.toggle('hidden', lvl.isSandbox); // hints only work on puzzles
       document.getElementById('save-level-btn').classList.toggle('hidden', !lvl.isSandbox);
       const receiverBtn = document.getElementById('receiver-tool-btn');
       receiverBtn.classList.toggle('hidden', !lvl.isSandbox);
@@ -1315,6 +1394,9 @@
     }
 
     window.addEventListener('resize', resizeCanvas);
+    // The tool bar is taller in Sandbox, so the board refits whenever its space changes
+    const boardObserver = new ResizeObserver(resizeCanvas);
+    boardObserver.observe(wrapper);
 
     // =========================================================================
     // 4. PULSE SIMULATION & AUDIO TRIGGERING
@@ -2054,14 +2136,28 @@
     });
 
     // Toolbar selection
+    // Tools appear when they are taught: mirrors first, then the splitter, then chimes from Chapter 2
+    function toolOpen(tool) {
+      const lvl = LEVELS[currentLevelIdx];
+      if (lvl.isSandbox || lvl.shared) return true;
+      if (tool === 'splitter') return currentLevelIdx !== 0;
+      if (tool === 'chime') return !lvl.tutorial && lvl.chapter !== 1;
+      return true;
+    }
+    function syncTools() {
+      ['splitter', 'chime'].forEach(t => document.querySelector(`footer [data-tool="${t}"]`).classList.toggle('hidden', !toolOpen(t)));
+      if (!toolOpen(selectedTool)) selectTool('mirror_slash');
+    }
+
     function selectTool(tool) {
+      if (!toolOpen(tool)) return;
       selectedTool = tool;
-      document.querySelectorAll('.tool-btn').forEach(btn => {
+      document.querySelectorAll('[data-tool]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tool === tool);
       });
     }
 
-    document.querySelectorAll('.tool-btn').forEach(btn => {
+    document.querySelectorAll('[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         synth.init();
         selectTool(btn.dataset.tool);
@@ -2367,23 +2463,28 @@
       }
     }
 
+    // Phone share sheet where there is one, otherwise the link is copied
+    function shareText(text, url) {
+      const copy = () => {
+        const tempInput = document.createElement('input');
+        tempInput.value = `${text} ${url}`;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        document.body.removeChild(tempInput);
+        showToast(ok ? 'Copied! Paste it to a friend' : 'Could not share here');
+      };
+      if (navigator.share) navigator.share({ title: 'Nocturne Grid', text, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
+      else copy();
+    }
+
     document.getElementById('share-btn').addEventListener('click', () => {
       const hash = encodeGridToHash();
       window.location.hash = hash;
       const fullUrl = window.location.href;
 
-      // Fallback copy using execCommand for iframe compatibility
-      const tempInput = document.createElement('input');
-      tempInput.value = fullUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast('Challenge link copied!');
-      } catch {
-        showToast('URL updated — copy from address bar!');
-      }
-      document.body.removeChild(tempInput);
+      shareText(LEVELS[currentLevelIdx].isSandbox ? 'Listen to my Nocturne Grid loop.' : `Try my ${LEVELS[currentLevelIdx].name} in Nocturne Grid.`, fullUrl);
     });
 
     // =========================================================================
@@ -2405,7 +2506,8 @@
       { id: 'first', name: 'First Light', desc: 'Solve any level' },
       { id: 'pure', name: 'Pure', desc: 'Solve a level with par tiles or fewer, for 3 stars' },
       { id: 'chill', name: 'Chill Listener', desc: 'Solve a level with Chill mode on' },
-      { id: 'daily', name: 'Daily Keeper', desc: "Solve today's daily puzzle" }
+      { id: 'daily', name: 'Daily Keeper', desc: "Solve today's daily puzzle" },
+      { id: 'weaver', name: 'Weaver', desc: 'Solve every Loom level' }
     ];
     let badges = [];
     try { badges = JSON.parse(localStorage.getItem(BADGES_KEY)) || []; } catch { badges = []; }
@@ -2414,9 +2516,17 @@
 
     function renderBadges() {
       const row = document.getElementById('badge-row');
+      const icons = {
+        first: '<circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"></path>',
+        pure: '<path d="M12 3l8 9-8 9-8-9z"></path>',
+        chill: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"></path>',
+        weaver: '<path d="M4 8h16M4 16h16M8 4v16M16 4v16"></path>',
+        daily: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"></rect><path d="M4 10h16M8.5 3v4M15.5 3v4"></path>'
+      };
       row.innerHTML = BADGES.map(b => {
         const on = badges.includes(b.id);
-        return `<span title="${b.name}: ${b.desc}" class="px-2 py-1 rounded-lg text-[11px] border ${on ? 'border-amber-300/60 bg-amber-400/15 text-amber-100' : 'border-slate-700/50 bg-slate-900/40 text-slate-500'}">${on ? '★' : '☆'} ${b.name}</span>`;
+        return `<div class="badge${on ? ' on' : ''}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[b.id]}</svg></i>` +
+          `<div><b>${b.name}</b><span>${on ? 'Earned' : b.desc}</span></div></div>`;
       }).join('');
     }
 
@@ -2932,6 +3042,7 @@
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       if (!confirm('Reset everything? Completed levels, notes and synths will be cleared. This cannot be undone.')) return;
       progress = {};
+      Loom.reset();
       dailyDays = [];
       try { localStorage.removeItem(PROGRESS_KEY); localStorage.removeItem(WALLET_KEY); localStorage.removeItem(DAILY_KEY); } catch { /* storage blocked */ }
       wallet = { notes: START_NOTES, owned: ['chime'], active: 'chime', themesOwned: ['nocturne'], theme: 'nocturne' };
@@ -3340,7 +3451,30 @@
       solverRunning = false;
     }
 
-    document.getElementById('solver-btn').addEventListener('click', runSolver);
+    // Creator mode: AI Solve is for recording, so players never see it. Tap "Saved on this device." 5 times to switch it.
+    const CREATOR_KEY = 'nocturne-grid-creator';
+    let creator = false;
+    try { creator = localStorage.getItem(CREATOR_KEY) === '1'; } catch { creator = false; }
+    function setCreator(on) {
+      creator = on;
+      document.getElementById('solver-btn').classList.toggle('hidden', !on);
+      try { localStorage.setItem(CREATOR_KEY, on ? '1' : '0'); } catch { /* storage blocked: lasts this visit */ }
+    }
+    setCreator(creator);
+    let creatorTaps = [];
+    document.getElementById('creator-tap').addEventListener('click', () => {
+      const now = Date.now();
+      creatorTaps = [...creatorTaps.filter(t => now - t < 3000), now];
+      if (creatorTaps.length < 5) return;
+      creatorTaps = [];
+      setCreator(!creator);
+      showToast(creator ? 'Creator tools on' : 'Creator tools off');
+    });
+    document.getElementById('solver-btn').addEventListener('click', () => {
+      closeSettings();
+      if (homeOpen()) hideHome();
+      runSolver();
+    });
 
     // =========================================================================
     // 7b. UNDO, MOVE COUNTER & KEYBOARD SHORTCUTS
@@ -3424,7 +3558,7 @@
       else if (k === 'd') openDaily();
       else if (k === 'v') toggleShorts(!document.body.classList.contains('shorts-mode'));
       else if (k === 'h') toggleHideUi(!document.body.classList.contains('ui-hidden'));
-      else if (k === 'a') runSolver();
+      else if (k === 'a') { if (creator) runSolver(); }
       else if (k === 'g') { synth.init(); useHint(); }
       else if (k === 'b') openShop();
     });
@@ -3462,19 +3596,80 @@
       return playable[dayOfYear % playable.length];
     }
 
-    function levelTileHtml(i) {
+    // Beam paths for a miniature board, as SVG lines, with the game's own mirror, splitter and wall rules
+    function miniBeams(items) {
+      const tiles = new Map(items.map(t => [`${t.x},${t.y}`, t]));
+      const px = n => n * 10 + 5;
+      let out = '';
+      for (const e of items) {
+        if (e.type !== 'emitter') continue;
+        const stack = [{ x: e.x, y: e.y, d: e.dir, c: e.color || 'cyan', life: 0 }];
+        while (stack.length) {
+          const p = stack.pop();
+          let path = `M${px(p.x)} ${px(p.y)}`;
+          while (true) {
+            p.x += DIRS[p.d].dx;
+            p.y += DIRS[p.d].dy;
+            const t = tiles.get(`${p.x},${p.y}`);
+            if (++p.life > 24 || p.x < 0 || p.x >= GRID_SIZE || p.y < 0 || p.y >= GRID_SIZE || (t && t.type === 'wall')) {
+              path += `L${px(p.x) - DIRS[p.d].dx * 5} ${px(p.y) - DIRS[p.d].dy * 5}`;
+              break;
+            }
+            if (!t) continue;
+            if (t.type.startsWith('mirror')) {
+              path += `L${px(p.x)} ${px(p.y)}`;
+              p.d = reflectDirection(p.d, t.type);
+            } else if (t.type === 'splitter') {
+              path += `L${px(p.x)} ${px(p.y)}`;
+              stack.push({ x: p.x, y: p.y, d: (p.d + 1) % 4, c: 'magenta', life: p.life });
+              stack.push({ x: p.x, y: p.y, d: (p.d + 3) % 4, c: 'cyan', life: p.life });
+              break;
+            }
+          }
+          out += `<path d="${path}" stroke="${PULSE_COLORS[p.c] || PULSE_COLORS.cyan}"/>`;
+        }
+      }
+      return out;
+    }
+
+    // A small picture of a level's board. Unsolved: the bare beam, dim. Solved: the answer, fully lit.
+    function miniBoard(lvl, lit) {
+      const base = [...lvl.fixed, ...lvl.starter];
+      const answer = lit ? (lvl.solution || KNOWN_SOLUTIONS[lvl.name] || []) : [];
+      const all = [...base, ...answer];
+      const marks = all.map(t => {
+        const x = t.x * 10 + 5;
+        const y = t.y * 10 + 5;
+        if (t.type === 'wall') return `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5" fill="#475569"/>`;
+        if (t.type === 'emitter') return `<circle cx="${x}" cy="${y}" r="3.6" fill="#0a0f1c" stroke="${PULSE_COLORS[t.color] || PULSE_COLORS.cyan}" stroke-width="1.6"/>`;
+        if (t.type === 'receiver') return lit
+          ? `<circle cx="${x}" cy="${y}" r="6.5" fill="#fbbf24" opacity="0.22"/><circle cx="${x}" cy="${y}" r="3.4" fill="#fcd34d"/>`
+          : `<circle cx="${x}" cy="${y}" r="3.2" fill="#0a0f1c" stroke="#94a3b8" stroke-width="1.4"/>`;
+        if (t.type === 'chime') return `<path d="M${x} ${y - 3.6}l3.6 3.6-3.6 3.6-3.6-3.6z" fill="#0a0f1c" stroke="#fbbf24" stroke-width="1.2"/>`;
+        if (t.type === 'splitter') return `<path d="M${x - 3} ${y}h6M${x} ${y - 3}v6" stroke="#f5d0fe" stroke-width="1.8" stroke-linecap="round"/>`;
+        const k = t.type === 'mirror_slash' ? 1 : -1;
+        return `<path d="M${x - 3} ${y + 3 * k}L${x + 3} ${y - 3 * k}" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round"/>`;
+      }).join('');
+      return `<svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="1.5" stroke-linejoin="round" opacity="${lit ? 0.9 : 0.35}">${miniBeams(all)}</g>${marks}</svg>`;
+    }
+
+    function levelTileHtml(i, nextIdx) {
       const lvl = LEVELS[i];
-      const locked = !isUnlocked(i);
       const stars = progress[lvl.name]?.stars || 0;
+      const solved = !!progress[lvl.name];
       const parts = lvl.name.split(' · ');
-      const head = parts.length > 1 ? parts[0] : '';
       const title = parts.length > 1 ? parts.slice(1).join(' · ') : lvl.name;
-      const starText = stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '\u00a0';
-      const tone = locked ? 'border-slate-800 bg-slate-900/30 text-slate-600' : 'border-slate-700/60 bg-slate-900/60 hover:bg-slate-800/70 text-slate-200';
-      return `<button type="button" data-idx="${i}" title="${escapeHtml(lvl.name)}" class="flex flex-col items-start gap-0.5 min-h-[64px] px-3 py-2 rounded-xl border ${tone} text-left transition active:scale-95">` +
-        `<span class="text-[10px] text-slate-400">${locked ? '🔒 ' : ''}${escapeHtml(head)}</span>` +
-        `<span class="text-xs font-medium w-full truncate">${escapeHtml(title)}</span>` +
-        `<span class="text-[11px] text-amber-200">${starText}</span></button>`;
+      const head = lvl.bonus || /^Chapter/.test(parts[0]) || parts.length < 2 ? '' : parts[0];
+      const state = solved ? `<em aria-label="${stars} of 3 stars">${'★'.repeat(stars)}</em>` : i === nextIdx ? '<em>Next</em>' : '';
+      return `<button type="button" data-idx="${i}" title="${escapeHtml(lvl.name)}" class="map${solved ? ' solved' : i === nextIdx ? ' next' : ''}">` +
+        `${miniBoard(lvl, solved)}<b>${escapeHtml(title)}</b><small><span>${escapeHtml(head)}</span>${state}</small></button>`;
+    }
+
+    function levelSection(title, idxs, nextIdx) {
+      const solved = idxs.filter(i => progress[LEVELS[i].name]).length;
+      return `<section><div class="chap"><h3>${title}</h3><span>${solved} of ${idxs.length} solved</span></div>` +
+        `<div class="chap-beam">${solved ? `<i style="width:${100 * solved / idxs.length}%"></i>` : ''}</div>` +
+        `<div class="maps">${idxs.map(i => levelTileHtml(i, nextIdx)).join('')}</div></section>`;
     }
 
     let enteredBoard = false; // true once the player has left the title screen this visit
@@ -3494,38 +3689,25 @@
 
       // Chapters: Chapter 1 also lists the tutorials that sit before it
       const maxChapter = Math.max(1, ...LEVELS.map(l => l.chapter || 0));
+      const nextIdx = LEVELS.findIndex((l, i) => (l.chapter || l.tutorial) && isUnlocked(i) && !progress[l.name]);
       let chapters = '';
+      let locked = '';
       for (let c = 1; c <= maxChapter; c++) {
         const idxs = LEVELS.map((_, i) => i).filter(i => LEVELS[i].chapter === c || (c === 1 && LEVELS[i].tutorial));
         if (idxs.length === 0) continue;
-        const solved = idxs.filter(i => progress[LEVELS[i].name]).length;
-        const locked = !isUnlocked(idxs[0]);
-        const pct = Math.round(100 * solved / idxs.length);
-        chapters += `<section>` +
-          `<div class="flex items-baseline justify-between gap-3 mb-2 flex-wrap">` +
-            `<h3 class="text-sm font-semibold text-slate-100">Chapter ${c}</h3>` +
-            `<span class="text-xs text-slate-400">${solved} / ${idxs.length} solved${locked ? ` · finish Chapter ${c - 1} to unlock` : ''}</span>` +
-          `</div>` +
-          `<div class="h-1.5 rounded-full bg-slate-800 mb-3 overflow-hidden"><div class="h-full bg-sky-400/70" style="width:${pct}%"></div></div>` +
-          `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${idxs.map(levelTileHtml).join('')}</div>` +
-        `</section>`;
+        if (isUnlocked(idxs[0])) { chapters += levelSection(`Chapter ${c}`, idxs, nextIdx); if (c === 1) chapters += Loom.sectionHtml(); }
+        else locked += `<div class="chap-locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><b>Chapter ${c}</b><span>Finish Chapter ${c - 1} to open</span></div>`;
       }
+      if (locked) chapters += `<section>${locked}</section>`;
       document.getElementById('home-chapters').innerHTML = chapters;
 
       const bonusIdx = LEVELS.map((_, i) => i).filter(i => LEVELS[i].bonus && !LEVELS[i].chapter);
       const sharedIdx = LEVELS.map((_, i) => i).filter(i => LEVELS[i].shared);
       let extras = '';
-      if (bonusIdx.length) {
-        extras += `<section><h3 class="text-sm font-semibold text-slate-100 mb-2">Bonus levels</h3>` +
-          `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${bonusIdx.map(levelTileHtml).join('')}</div></section>`;
-      }
-      if (sharedIdx.length) {
-        extras += `<section><h3 class="text-sm font-semibold text-slate-100 mb-2">Shared levels</h3>` +
-          `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${sharedIdx.map(levelTileHtml).join('')}</div></section>`;
-      }
-      extras += `<section class="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-4 flex items-center justify-between gap-3 flex-wrap">` +
-        `<div><h3 class="text-sm font-semibold text-slate-100">Build your own</h3><p class="text-xs text-slate-400">Open the Sandbox, place tiles, then Save as level to make a shareable link.</p></div>` +
-        `<button type="button" data-sandbox="1" class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-sm font-medium transition active:scale-95">Open Sandbox</button></section>`;
+      if (bonusIdx.length) extras += levelSection('Bonus levels', bonusIdx);
+      if (sharedIdx.length) extras += levelSection('Shared levels', sharedIdx);
+      extras += `<section><button type="button" data-sandbox="1" class="build">${miniBoard(LEVELS.find(l => l.isSandbox), true)}` +
+        `<div><b>Sandbox</b><span>Place anything, hear it play, then save it as a level to share.</span></div></button></section>`;
       document.getElementById('home-extras').innerHTML = extras;
       renderBadges();
     }
@@ -3557,6 +3739,9 @@
     }
 
     document.getElementById('home-view').addEventListener('click', (e) => {
+      const loomTile = e.target.closest('[data-loom]');
+      if (loomTile) { synth.init(); Loom.open(Number(loomTile.dataset.loom)); return; }
+      if (e.target.closest('#loom-btn')) { synth.init(); Loom.resume(); return; }
       const tile = e.target.closest('[data-idx]');
       if (tile) return playFromHome(Number(tile.dataset.idx));
       if (e.target.closest('#home-play')) { if (grid.length) { synth.init(); hideHome(); } return; }
@@ -3600,10 +3785,847 @@
       const fromLink = loadSharedLevelFromHash() || loadFromHash();
       if (grid.length === 0) loadLevel(lastLevelIndex()); // no shared link: put the last played level behind Continue
       if (fromLink) hideHome(); else showHome();
+      if (location.hash === '#loom') Loom.resume();
       emitFromAllEmitters();
       lastTime = performance.now();
       requestAnimationFrame(gameLoop);
     });
+  </script>
+
+  <!-- Loom: once its own game, now a chapter of Nocturne Grid. It keeps its old save (loom.v1). -->
+  <div id="loom-view" hidden></div>
+  <template id="loom-tpl"><style>
+:host{color-scheme:dark;--bg:var(--home-bg,#0b1120);position:fixed;inset:0;z-index:75;display:block;background:var(--bg);--panel:#121a2d;--line:#26324c;--ink:#e8edf8;--soft:#9fadc8;--cyan:#38e1ff;--amber:#ffb02e;--magenta:#ff4fc3}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+:host{color:var(--ink);font:16px/1.45 Inter,-apple-system,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;outline:none}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;background:none;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.main{min-height:54px;padding:0 34px;border-radius:27px;background:var(--ink);color:#0b1120;font-weight:700;font-size:18px;transition:background .15s,transform .1s}
+.main:hover{background:#fff}.main:active{transform:scale(.97)}
+.ghost{min-height:48px;padding:0 26px;border-radius:24px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;transition:border-color .15s}
+.ghost:hover{border-color:var(--soft)}
+.quiet{min-height:44px;padding:0 16px;color:var(--soft);font-weight:600;border-radius:22px}
+.quiet:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#hud{position:fixed;inset:0 0 auto;height:64px;padding:0 10px;display:flex;align-items:center;gap:2px;max-width:720px;margin:auto}
+#hud .t{flex:1;padding:0 8px;line-height:1.2}
+#hud h2{margin:0;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .t span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--soft);flex:none;transition:background .15s,color .15s}
+.ic:hover{background:var(--panel);color:var(--ink)}
+.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#foot{position:fixed;inset:auto 0 0;height:124px;padding:0 20px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+#msg{margin:0;min-height:44px;display:grid;place-items:center;color:var(--soft);font-size:15px;max-width:38ch;text-wrap:balance}
+#msg.won{min-height:0;color:var(--ink);font-size:18px;font-weight:700}
+#foot .row{display:flex;gap:10px;align-items:center;justify-content:center}
+#foot .main{min-height:48px;font-size:17px}
+
+#foot button{white-space:nowrap}#foot .main{padding:0 24px}
+#hud h2 small{font-weight:500;color:var(--soft);font-size:14px}
+#hud{padding-top:env(safe-area-inset-top)}
+</style>
+<canvas id="stage" tabindex="0" aria-label="Loom board. Arrow keys choose a piece, Space turns it."></canvas>
+
+  <div id="hud">
+    <button class="ic" id="bHome" aria-label="Back to levels"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg></button>
+    <div class="t"><h2 id="title"></h2><span id="moves"></span></div>
+    <button class="ic" id="bHint" aria-label="Hint (H)" title="Hint (H)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15c-1.700-1.200-2.700-3-2.700-5.100a6.200 6.200 0 0 1 12.400 0c0 2.100-1 3.900-2.700 5.100z"/></svg></button>
+    <button class="ic" id="bRestart" aria-label="Restart (R)" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4 9M4 4v5h5"/></svg></button>
+    <button class="ic" id="bMute" aria-label="Mute (M)" title="Mute (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path id="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path id="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  </div>
+  <div id="foot">
+    <p id="msg" aria-live="polite"></p>
+    <div class="row">
+      <button class="quiet" id="bSolve" aria-pressed="false">Watch it solved</button>
+      <button class="quiet" id="bShare" hidden>Share</button>
+      <button class="main" id="bNext" hidden>Next level</button>
+    </div>
+  </div>
+</template>
+  <script>
+const Loom = (() => {
+'use strict';
+/* ---------- Storage: one JSON record, safe when storage is blocked ---------- */
+const Storage = (() => {
+  const KEY = 'loom.v1';
+  const data = { unlocked: 0, best: {}, muted: false, cur: null };
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && typeof d === 'object') {
+      if (Number.isInteger(d.unlocked)) data.unlocked = Math.max(0, d.unlocked);
+      if (d.best && typeof d.best === 'object') data.best = d.best;
+      data.muted = d.muted === true;
+      if (d.cur && Array.isArray(d.cur.rots)) data.cur = d.cur;
+    }
+  } catch (e) { /* play on without saving */ }
+  return {
+    data,
+    save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* ignore */ } }
+  };
+})();
+
+/*CORE*/
+/* ---------- Raycaster: pure light tracing ----------
+   Directions: 0 up, 1 right, 2 down, 3 left.
+   Colours are bit masks: 1 cyan, 2 amber, 4 magenta; mixing is OR.
+   Mirror rot 0 is "/", rot 1 is "\". Prism rot is the direction it emits. */
+const Raycaster = (() => {
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const bounce = (rot, d) => rot % 2 ? 3 - d : d ^ 1;
+
+  // Returns edges (cell*4+dir -> {mask, dist}) and hits (cell -> dist) for lit targets.
+  function trace(level, rots) {
+    const { w, h, cells } = level;
+    const edges = new Map(), queue = [];
+    const emit = (cell, d, mask, dist) => {
+      const k = cell * 4 + d, e = edges.get(k), old = e ? e.mask : 0;
+      if ((old | mask) === old) return;
+      edges.set(k, { mask: old | mask, dist });
+      queue.push([cell, d, old | mask, dist]);
+    };
+    cells.forEach((c, i) => { if (c.type === 'emitter') emit(i, c.dir, c.color, 0); });
+    for (let q = 0; q < queue.length; q++) {
+      const [cell, d, mask, dist] = queue[q];
+      const x = cell % w + DX[d], y = (cell / w | 0) + DY[d];
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const n = y * w + x, c = cells[n], next = dist + 1;
+      if (c.type === 'empty') emit(n, d, mask, next);
+      else if (c.type === 'mirror') emit(n, bounce(rots[n], d), mask, next);
+      else if (c.type === 'splitter') { emit(n, d, mask, next); emit(n, bounce(rots[n], d), mask, next); }
+      else if (c.type === 'prism' && d !== (rots[n] + 2) % 4) emit(n, rots[n], mask, next);
+    }
+    const hits = new Map(), touched = new Map();
+    for (const [k, e] of edges) {
+      const d = k % 4, cell = k >> 2, x = cell % w + DX[d], y = (cell / w | 0) + DY[d];
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const n = y * w + x, c = cells[n];
+      touched.set(n, Math.min(e.dist, touched.has(n) ? touched.get(n) : 1e9));
+      if (c.type === 'target' && c.color === e.mask) hits.set(n, Math.min(e.dist, hits.has(n) ? hits.get(n) : 1e9));
+    }
+    return { edges, hits, touched };
+  }
+  return { trace, DX, DY };
+})();
+
+/* ---------- Levels: 12 boards, each drawn in its solved state ----------
+   F mirror /   B mirror \   f splitter /   b splitter \   ^ > v < prism
+   1-7 target   # block   C> A^ Mv emitters   ? after a piece marks a decoy
+   start: clockwise turns each piece needs, in reading order. */
+const Levels = (() => {
+  const src = [
+    ['First Thread', 'Tap a mirror to turn it. Lead the light to the ring.', '11', `
+      . . . . .
+      C> . . B .
+      . . . . .
+      . . . . .
+      . 1 . F .`],
+    ['Switchback', 'One beam, four turns.', '1011', `
+      . A> . . B
+      . . . . .
+      F . . . F
+      . . . . .
+      B . . . 2`],
+    ['Crossing', 'Beams pass through each other. Each ring wants its own colour.', '1101', `
+      . F . . . 4
+      C> . . . B .
+      . . . . . .
+      . . # . . .
+      . . 1 . F .
+      . B . . . M<`],
+    ['Half Light', 'A splitter sends light both ways: straight on, and off its face.', '1101', `
+      . . 1 . . .
+      . . . . . .
+      C> . f . B .
+      . . . . . .
+      1 . f . F .
+      . . 1 . . .`],
+    ['Three Ways', 'Not every piece is needed.', '101110', `
+      . . . . . .
+      F . B . 2 .
+      . . . # . .
+      . . . . . .
+      . . f . f B
+      2 . . F? . .
+      . . A^ . . 2`],
+    ['First Blend', 'Two colours enter a prism. One leaves, from its point.', '121', `
+      . . . 3 . Av
+      . . . . . .
+      F . . ^ . F
+      . . . . . .
+      . # . . . .
+      C^ . . . . .`],
+    ['Violet Hour', 'The ring shows which colours to mix.', '10311', `
+      C> . b . . 1
+      . . . . . .
+      . # . . . .
+      F . < . f B
+      . . . . . .
+      . . . . 4 .
+      5 . . . . M^`],
+    ['Ember', 'Split a colour after you mix it.', '101131', `
+      . . . . . . .
+      A> . . b . . B
+      . . . . . # .
+      . . F? . . . 2
+      F . . > . b 6
+      . . . . . . .
+      M^ . . . . 6 .`],
+    ['Crosscurrent', 'One cyan beam has to feed both prisms.', '12011301', `
+      Mv . . Cv . 3 .
+      . . . . . . .
+      . . . b . ^ B
+      . F . . . 5 .
+      . . . . # . .
+      B ^ . F 2 . b
+      . . # . . . .
+      . . . . . . A^`],
+    ['White Thread', 'All three colours together make white.', '111012101', `
+      C> . . . B . .
+      . . . . . . 7
+      F . . . v . .
+      . . . 4 . . .
+      f . 2 . . . .
+      . . F . > . F
+      . # . . . . .
+      A^ . B b . . M<`],
+    ['Braid', 'Every colour is needed twice.', '1210310021', `
+      . . . Cv . . .
+      F < . f . F 4
+      . . . . # . .
+      3 . . . . . .
+      5 . . < . b .
+      . . B? . . . .
+      . f . v . b .
+      . . . . . . .
+      . A^ . 6 . M^ .`],
+    ['Loom', 'Every thread at once.', '11102111301210', `
+      C> . b . . B .
+      . . . . 3 . 7
+      . F? . . . . .
+      F . > . f . ^
+      . # . . . . .
+      . . F . . < b
+      f . . . > 6 .
+      . . . . B . b
+      A^ . 5 . . . M^`]
+  ];
+  const COL = { C: 1, A: 2, M: 4 }, DIR = '^>v<', MIR = { F: ['mirror', 0], B: ['mirror', 1], f: ['splitter', 0], b: ['splitter', 1] };
+  return src.map(([name, tip, start, map], index) => {
+    const rows = map.trim().split('\n').map(r => r.trim().split(/\s+/));
+    const w = rows[0].length, h = rows.length, solution = [], initial = [];
+    let s = 0;
+    const cells = rows.flat().map((tok, i) => {
+      solution[i] = initial[i] = 0;
+      if (tok === '.') return { type: 'empty' };
+      if (tok === '#') return { type: 'wall' };
+      if (/^[1-7]$/.test(tok)) return { type: 'target', color: +tok };
+      if (/^[CAM]/.test(tok)) return { type: 'emitter', color: COL[tok[0]], dir: DIR.indexOf(tok[1]) };
+      const prism = DIR.includes(tok[0]);
+      const [type, rot] = prism ? ['prism', DIR.indexOf(tok[0])] : MIR[tok[0]];
+      const mod = prism ? 4 : 2;
+      solution[i] = rot;
+      initial[i] = (rot - +start[s++] + mod * 4) % mod;
+      return { type, mod, decoy: tok[1] === '?' };
+    });
+    const level = { index, name, tip, w, h, cells, solution, initial, pieces: s, startLen: start.length };
+    // Order in which the solved light reaches each piece: used by Hint and AI Solve.
+    const reach = Raycaster.trace(level, solution).touched;
+    level.order = cells.map((c, i) => i).filter(i => cells[i].mod && !cells[i].decoy).sort((a, b) => reach.get(a) - reach.get(b));
+    level.need = (rots, i) => (solution[i] - rots[i] + cells[i].mod) % cells[i].mod;
+    level.par = level.order.reduce((n, i) => n + level.need(initial, i), 0);
+    level.colors = [...new Set(cells.filter(c => c.type === 'target').map(c => c.color))];
+    return level;
+  });
+})();
+/*ENDCORE*/
+
+/* ---------- SoundEngine: Web Audio synth, created on the first gesture ---------- */
+const SoundEngine = (() => {
+  let ctx = null, out = null, muted = false;
+  function unlock() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        ctx = new AC();
+        out = ctx.createGain();
+        out.gain.value = muted ? 0 : 0.8;
+        const lim = ctx.createDynamicsCompressor();
+        out.connect(lim); lim.connect(ctx.destination);
+        const delay = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain(), lp = ctx.createBiquadFilter();
+        delay.delayTime.value = 0.23; fb.gain.value = 0.34; wet.gain.value = 0.26;
+        lp.type = 'lowpass'; lp.frequency.value = 2400;
+        out.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(lim);
+      } catch (e) { ctx = null; return; }
+    }
+    if (ctx.state !== 'running') { const p = ctx.resume(); if (p) p.catch(() => {}); }
+  }
+  function tone(freq, at, len, vol, type = 'sine', attack = 0.006, bend = 1) {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(freq * bend, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + len + 0.03);
+  }
+  const ready = () => ctx && !muted;
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  return {
+    unlock,
+    get muted() { return muted; },
+    setMuted(m, volume = 1) {
+      muted = m;
+      if (ctx) out.gain.setTargetAtTime(m ? 0 : 0.8 * volume, ctx.currentTime, 0.015);
+    },
+    playRotate() {
+      if (!ready()) return;
+      const n = 1 + Math.random() * 0.06;
+      tone(2300 * n, 0, 0.05, 0.07, 'sine', 0.002, 0.6);
+      tone(3650 * n, 0.004, 0.035, 0.03, 'triangle', 0.002, 0.8);
+      tone(190 * n, 0, 0.07, 0.1, 'sine', 0.003, 0.6);
+    },
+    playNodeLit(count) {
+      if (!ready()) return;
+      const f = PENTA[Math.min(count, PENTA.length) - 1];
+      tone(f, 0, 0.9, 0.16); tone(f * 2, 0.01, 0.55, 0.05); tone(f * 3.01, 0, 0.25, 0.018);
+    },
+    playWin() {
+      if (!ready()) return;
+      [130.81, 196, 261.63, 329.63, 392, 493.88, 587.33].forEach((f, i) => {
+        tone(f, 0.12 + i * 0.065, 2.6 - i * 0.12, 0.085, i < 3 ? 'triangle' : 'sine', 0.09);
+        tone(f * 1.004, 0.12 + i * 0.065, 2.4 - i * 0.12, 0.045, 'sine', 0.12);
+      });
+      [1046.5, 1318.5, 1568, 1975.5].forEach((f, i) => tone(f, 0.65 + i * 0.09, 0.9, 0.025));
+    },
+    playHint() {
+      if (!ready()) return;
+      tone(659.25, 0, 0.8, 0.12); tone(1318.5, 0, 0.5, 0.045); tone(987.77, 0.14, 0.9, 0.08);
+    }
+  };
+})();
+
+/* ---------- GameState: board, moves, light timing and AI Solve ---------- */
+const GameState = (() => {
+  const TURN = 0.15, STEP = 0.024, GROW = 0.05, SOLVE_LEN = 5;
+  const s = {
+    time: 0, level: null, rots: [], turns: [], angle: [], moves: 0,
+    edges: new Map(), ghosts: [], lit: new Map(), shown: new Set(),
+    won: false, wonAt: 0, byAI: false, hint: null, solve: null
+  };
+  const on = { change() {}, win() {} };
+
+  function relight(delay) {
+    const res = Raycaster.trace(s.level, s.rots), old = s.edges, next = new Map();
+    let first = Infinity;
+    for (const [k, e] of res.edges) { const o = old.get(k); if (!o || o.mask !== e.mask) first = Math.min(first, e.dist); }
+    for (const [k, e] of res.edges) {
+      const o = old.get(k);
+      next.set(k, o && o.mask === e.mask ? { ...e, at: o.at } : { ...e, at: s.time + delay + (e.dist - first) * STEP });
+    }
+    for (const [k, o] of old) {
+      const n = next.get(k);
+      if ((!n || n.mask !== o.mask) && o.at < s.time) s.ghosts.push({ k, mask: o.mask, t: s.time });
+    }
+    s.edges = next;
+    s.lit = new Map();
+    for (const [cell] of res.hits) {
+      let at = Infinity;
+      for (let d = 0; d < 4; d++) {
+        const x = cell % s.level.w - Raycaster.DX[d], y = (cell / s.level.w | 0) - Raycaster.DY[d];
+        if (x < 0 || y < 0 || x >= s.level.w || y >= s.level.h) continue;
+        const e = next.get((y * s.level.w + x) * 4 + d);
+        if (e && e.mask === s.level.cells[cell].color) at = Math.min(at, e.at + GROW);
+      }
+      s.lit.set(cell, at);
+    }
+    for (const c of s.shown) if (!s.lit.has(c) || s.lit.get(c) > s.time) s.shown.delete(c);
+  }
+  function setBoard(rots, moves) {
+    s.rots = rots.slice(); s.moves = moves;
+    s.turns = rots.slice(); s.angle = rots.slice();
+    s.edges = new Map(); s.ghosts = []; s.shown.clear();
+    s.won = false; s.byAI = false; s.hint = null; s.solve = null;
+    relight(0.25);
+  }
+  function load(level, saved) {
+    s.level = level;
+    const ok = saved && saved.rots.length === level.cells.length &&
+      saved.rots.every((r, i) => Number.isInteger(r) && r >= 0 && r < (level.cells[i].mod || 1));
+    setBoard(ok ? saved.rots : level.initial, ok && Number.isInteger(saved.moves) ? saved.moves : 0);
+    on.change();
+  }
+  function turn(i) {
+    s.rots[i] = (s.rots[i] + 1) % s.level.cells[i].mod;
+    s.turns[i]++;
+    s.moves++;
+    if (s.hint && s.hint.cell === i) s.hint = null;
+    SoundEngine.playRotate();
+    relight(TURN * 0.75);
+    on.change();
+  }
+  const nextNeeded = () => s.level.order.find(i => s.level.need(s.rots, i) > 0);
+
+  function startSolve() {
+    const before = s.won ? { rots: s.level.initial, moves: 0 } : { rots: s.rots.slice(), moves: s.moves };
+    setBoard(s.level.initial, 0);
+    const n = s.level.par, from = 0.75, to = 4.2;
+    s.solve = { start: s.time, before, done: 0, times: Array.from({ length: n }, (_, i) => n < 2 ? from : from + (to - from) * i / (n - 1)) };
+    s.byAI = true;
+    on.change();
+  }
+  function stopSolve() {
+    if (!s.solve) return;
+    const b = s.solve.before;
+    setBoard(b.rots, b.moves);
+    on.change();
+  }
+  return {
+    s, on, TURN, GROW, SOLVE_LEN, load, startSolve, stopSolve,
+    rotate(i) {
+      if (s.won || s.solve || !s.level.cells[i] || !s.level.cells[i].mod) return false;
+      turn(i); return true;
+    },
+    restart() { setBoard(s.level.initial, 0); on.change(); },
+    hint() {
+      if (s.won || s.solve) return;
+      const cell = nextNeeded();
+      if (cell === undefined) return;
+      s.hint = { cell, t: s.time };
+      SoundEngine.playHint();
+    },
+    update(dt) {
+      s.time += dt;
+      if (s.solve) {
+        const v = s.solve;
+        while (v.done < v.times.length && s.time - v.start >= v.times[v.done]) { v.done++; turn(nextNeeded()); }
+      }
+      s.level.cells.forEach((c, i) => { if (c.mod) ease(i, dt); });
+      s.ghosts = s.ghosts.filter(g => s.time - g.t < 0.16);
+      if (s.hint && s.time - s.hint.t > 2.6) s.hint = null;
+      for (const [c, at] of s.lit) if (s.time >= at && !s.shown.has(c)) { s.shown.add(c); SoundEngine.playNodeLit(s.shown.size); }
+      if (!s.won && s.shown.size === targets() && !(s.solve && s.solve.done < s.solve.times.length)) {
+        s.won = true; s.wonAt = s.time; s.solve = null; s.hint = null;
+        SoundEngine.playWin();
+        on.win();
+      }
+    }
+  };
+  function targets() { return s.level.cells.reduce((n, c) => n + (c.type === 'target'), 0); }
+  function ease(i, dt) {
+    const d = s.turns[i] - s.angle[i];
+    if (d) s.angle[i] = Math.abs(d) < 0.004 ? s.turns[i] : s.angle[i] + d * (1 - Math.exp(-dt * 20));
+  }
+})();
+
+/* ---------- Renderer: canvas drawing for the home scene and the board ---------- */
+const Renderer = (() => {
+  const RGB = [null, [56, 225, 255], [255, 176, 46], [110, 255, 130], [255, 79, 195], [150, 112, 255], [255, 92, 58], [240, 245, 255]];
+  const css = (m, a = 1) => `rgba(${RGB[m]},${a})`;
+  const TAU = Math.PI * 2, { DX, DY } = Raycaster;
+  const ground = () => getComputedStyle(document.documentElement).getPropertyValue('--home-bg').trim() || '#0b1120';   // follows the shop theme
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let cv, g, W = 0, H = 0, dpr = 1, box = null, back = null;
+  const glows = {};
+
+  function glow(m) {
+    if (glows[m]) return glows[m];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const k = c.getContext('2d'), r = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, css(m, 0.75)); r.addColorStop(0.25, css(m, 0.3)); r.addColorStop(0.6, css(m, 0.07)); r.addColorStop(1, css(m, 0));
+    k.fillStyle = r; k.fillRect(0, 0, 128, 128);
+    return glows[m] = c;
+  }
+  const bloom = (m, x, y, r, a) => { g.globalAlpha = Math.max(0, Math.min(1, a)); g.drawImage(glow(m), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+  const rrect = (k, x, y, w, h, r) => { k.beginPath(); k.moveTo(x + r, y); k.arcTo(x + w, y, x + w, y + h, r); k.arcTo(x + w, y + h, x, y + h, r); k.arcTo(x, y + h, x, y, r); k.arcTo(x, y, x + w, y, r); k.closePath(); };
+
+  function init(canvas) { cv = canvas; g = cv.getContext('2d'); }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    back = null;
+  }
+  function layout(level, top, bottom) {
+    const pad = 14, size = Math.min((W - pad * 2) / level.w, (H - top - bottom - pad * 2) / level.h, 96);
+    box = { s: size, x: (W - size * level.w) / 2, y: top + (H - top - bottom - size * level.h) / 2, level };
+    back = null;
+  }
+  const cx = i => box.x + (i % box.level.w + 0.5) * box.s;
+  const cy = i => box.y + ((i / box.level.w | 0) + 0.5) * box.s;
+  function pick(px, py) {
+    if (!box) return -1;
+    const x = Math.floor((px - box.x) / box.s), y = Math.floor((py - box.y) / box.s);
+    return x < 0 || y < 0 || x >= box.level.w || y >= box.level.h ? -1 : y * box.level.w + x;
+  }
+
+  /* Static layer: board, warp threads, blocks and emitters */
+  function paintBack() {
+    back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height;
+    const k = back.getContext('2d'), { s, x, y, level } = box, bw = s * level.w, bh = s * level.h;
+    k.scale(dpr, dpr);
+    k.fillStyle = ground(); k.fillRect(0, 0, W, H);
+    rrect(k, x - 6, y - 6, bw + 12, bh + 12, 16);
+    k.fillStyle = '#0e1628'; k.fill();
+    k.strokeStyle = '#223050'; k.lineWidth = 1.5; k.stroke();
+    k.lineWidth = 1;
+    for (let c = 0; c < level.w; c++) for (let j = -1; j <= 1; j++) {
+      k.strokeStyle = j ? 'rgba(130,155,205,.05)' : 'rgba(130,155,205,.11)';
+      const q = x + (c + 0.5) * s + j * s * 0.25;
+      k.beginPath(); k.moveTo(q, y - 6); k.lineTo(q, y + bh + 6); k.stroke();
+    }
+    k.strokeStyle = 'rgba(130,155,205,.11)';
+    for (let r = 0; r < level.h; r++) { const q = y + (r + 0.5) * s; k.beginPath(); k.moveTo(x - 6, q); k.lineTo(x + bw + 6, q); k.stroke(); }
+    level.cells.forEach((c, i) => {
+      const X = cx(i), Y = cy(i);
+      if (c.type === 'wall') {
+        rrect(k, X - s * 0.4, Y - s * 0.4, s * 0.8, s * 0.8, s * 0.16);
+        k.fillStyle = '#1c2740'; k.fill(); k.strokeStyle = '#33415f'; k.lineWidth = 1.5; k.stroke();
+        k.strokeStyle = '#2b3854'; k.lineWidth = s * 0.05; k.lineCap = 'round';
+        for (let j = -1; j <= 1; j++) { k.beginPath(); k.moveTo(X - s * 0.22, Y + j * s * 0.17); k.lineTo(X + s * 0.22, Y + j * s * 0.17); k.stroke(); }
+      } else if (c.type === 'emitter') {
+        k.save(); k.translate(X, Y); k.rotate(c.dir * Math.PI / 2);
+        rrect(k, -s * 0.3, -s * 0.18, s * 0.6, s * 0.52, s * 0.15);
+        k.fillStyle = '#2a3654'; k.fill(); k.strokeStyle = '#55668c'; k.lineWidth = 1.5; k.stroke();
+        rrect(k, -s * 0.15, -s * 0.38, s * 0.3, s * 0.3, s * 0.06);
+        k.fillStyle = '#3a486a'; k.fill(); k.stroke();
+        k.fillStyle = css(c.color); k.beginPath(); k.arc(0, s * 0.07, s * 0.12, 0, TAU); k.fill();
+        k.restore();
+        if (shapesOn) shape(k, c.color, X, Y, s * 0.11);
+      }
+    });
+  }
+
+  function shape(k, bit, x, y, r) {
+    k.beginPath();
+    if (bit === 2) k.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+    else if (bit === 4) { k.moveTo(x, y - r * 1.1); k.lineTo(x + r, y + r * 0.8); k.lineTo(x - r, y + r * 0.8); k.closePath(); }
+    else k.arc(x, y, r, 0, TAU);
+    k.fillStyle = '#f8fafc'; k.fill(); k.strokeStyle = '#0b1120'; k.lineWidth = 1.5; k.stroke();
+  }
+  function drawPiece(c, x, y, s, angle, ghost) {
+    g.save(); g.translate(x, y);
+    if (!ghost) {
+      rrect(g, -s * 0.42, -s * 0.42, s * 0.84, s * 0.84, s * 0.18);
+      g.fillStyle = 'rgba(38,52,84,.62)'; g.fill();
+      g.strokeStyle = 'rgba(120,145,195,.34)'; g.lineWidth = 1.25; g.stroke();
+    }
+    g.rotate(angle * Math.PI / 2);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const L = s * 0.25;
+    const bar = (off, w, col, len = L) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(-len + off, len + off); g.lineTo(len + off, -len + off); g.stroke(); };
+    if (c.type === 'mirror') {
+      if (!ghost) bar(s * 0.022, s * 0.13, '#0a1020');
+      bar(0, s * 0.1, ghost ? '#fff' : '#8b9cc2');
+      bar(-s * 0.017, s * 0.03, '#f1f5ff');
+    } else if (c.type === 'splitter') {
+      g.fillStyle = ghost ? 'rgba(255,255,255,.2)' : 'rgba(150,175,230,.16)'; g.strokeStyle = ghost ? '#fff' : 'rgba(170,190,235,.6)'; g.lineWidth = 1.5;
+      rrect(g, -s * 0.24, -s * 0.24, s * 0.48, s * 0.48, s * 0.04); g.fill(); g.stroke();
+      g.setLineDash([s * 0.09, s * 0.1]);
+      bar(0, s * 0.055, '#eaf0ff', s * 0.23);
+      g.setLineDash([]);
+    } else {
+      const r = s * 0.35;
+      g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.88, r * 0.62); g.lineTo(-r * 0.88, r * 0.62); g.closePath();
+      g.fillStyle = ghost ? 'rgba(255,255,255,.2)' : 'rgba(160,185,240,.2)'; g.fill();
+      g.strokeStyle = ghost ? '#fff' : '#a9badf'; g.lineWidth = s * 0.045; g.stroke();
+      g.fillStyle = '#f1f5ff'; g.beginPath(); g.arc(0, -r, s * 0.06, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawTarget(c, x, y, s, lit, t) {
+    const parts = [1, 2, 4].filter(b => c.color & b), r = s * 0.27, gap = parts.length > 1 ? 0.2 : 0;
+    g.fillStyle = '#0b1120'; g.beginPath(); g.arc(x, y, s * 0.36, 0, TAU); g.fill();
+    g.lineWidth = s * 0.075; g.lineCap = 'butt';
+    parts.forEach((b, j) => {
+      const a = -Math.PI / 2 + j * TAU / parts.length;
+      g.strokeStyle = css(b, lit ? 1 : 0.8);
+      g.beginPath(); g.arc(x, y, r, a + gap, a + TAU / parts.length - gap); g.stroke();
+    });
+    g.fillStyle = css(c.color, lit ? 1 : 0.3);
+    g.beginPath(); g.arc(x, y, s * (lit ? 0.155 + 0.012 * Math.sin(t * 3) : 0.1), 0, TAU); g.fill();
+  }
+
+  // Four additive passes: wide haze to white-hot core. One path per colour, so joins never double up.
+  function strokeLight(m, w, a, trace) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [k, al] of [[6.4, 0.022], [5, 0.03], [3.8, 0.045], [2.8, 0.065], [2, 0.1], [1.15, 0.7]]) {
+      g.strokeStyle = css(m, al * a); g.lineWidth = w * k; g.beginPath(); trace(); g.stroke();
+    }
+    g.strokeStyle = `rgba(255,255,255,${0.6 * a})`; g.lineWidth = w * 0.34; g.beginPath(); trace(); g.stroke();
+  }
+
+  function edgeLine(key, grow) {
+    const { level, s } = box, d = key % 4, i = key >> 2, x = cx(i), y = cy(i);
+    const nx = i % level.w + DX[d], ny = (i / level.w | 0) + DY[d];
+    let from = level.cells[i].type === 'emitter' ? 0.36 : 0, to = 1;
+    if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) to = 0.5 + 6 / s;
+    else { const t = level.cells[ny * level.w + nx].type; if (t === 'wall' || t === 'emitter') to = 0.6; else if (t === 'target') to = 0.72; }
+    to = from + (to - from) * grow;
+    return [x + DX[d] * s * from, y + DY[d] * s * from, x + DX[d] * s * to, y + DY[d] * s * to];
+  }
+
+  function game(cursor) {
+    if (!back) paintBack();
+    const S = GameState.s, t = S.time, { s, level } = box;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.drawImage(back, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    level.cells.forEach((c, i) => {
+      if (c.mod) drawPiece(c, cx(i), cy(i), s, S.angle[i]);
+      else if (c.type === 'target') drawTarget(c, cx(i), cy(i), s, S.shown.has(i), t);
+    });
+
+    const since = S.won ? t - S.wonAt : 9, flare = S.won ? 1 + 0.55 * Math.exp(-since * 1.6) : 1;
+    const by = {}, w = Math.max(3, s * 0.07);
+    for (const [k, e] of S.edges) {
+      const grow = Math.min(1, (t - e.at) / GameState.GROW);
+      if (grow > 0) (by[e.mask] = by[e.mask] || []).push(edgeLine(k, grow));
+    }
+    g.globalCompositeOperation = 'lighter';
+    for (const m in by) {
+      const path = () => by[m].forEach(l => { g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); });
+      strokeLight(m, w * flare, Math.min(1.25, flare), path);
+      if (!calm) {
+        g.setLineDash([s * 0.12, s * 1.88]); g.lineDashOffset = -t * s * 0.9;
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = w * 0.7; g.beginPath(); path(); g.stroke(); g.setLineDash([]);
+      }
+    }
+    for (const q of S.ghosts) {
+      const l = edgeLine(q.k, 1);
+      strokeLight(q.mask, w, 1 - (t - q.t) / 0.16, () => { g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); });
+    }
+    level.cells.forEach((c, i) => {
+      const x = cx(i), y = cy(i);
+      if (c.type === 'emitter') bloom(c.color, x + DX[c.dir] * s * 0.36, y + DY[c.dir] * s * 0.36, s * 0.42, 0.75);
+      if (c.type === 'target' && S.shown.has(i)) {
+        const age = t - S.lit.get(i), pop = Math.exp(-age * 4);
+        bloom(c.color, x, y, s * (0.95 + pop * 0.5 + (flare - 1) * 0.8), 0.72 + pop * 0.28 + Math.sin(t * 2.2 + i) * 0.05);
+        for (const [a, len] of [[age, 0.7], [since - 0.1, 1.4]]) if (a > 0 && a < len && !calm) {
+          g.strokeStyle = css(c.color, 0.55 * (1 - a / len)); g.lineWidth = 2;
+          g.beginPath(); g.arc(x, y, s * (0.36 + a / len * (len > 1 ? 1.15 : 0.6)), 0, TAU); g.stroke();
+        }
+      }
+      if (c.type === 'prism') {
+        const e = S.edges.get(i * 4 + S.rots[i]);
+        if (e && t > e.at) bloom(e.mask, x, y, s * 0.6, 0.55);
+      }
+    });
+    g.globalCompositeOperation = 'source-over';
+
+    if (S.hint) {
+      const i = S.hint.cell, a = t - S.hint.t, x = cx(i), y = cy(i), c = level.cells[i];
+      const fade = Math.min(1, a * 5, (2.6 - a) * 3), beat = 0.5 + 0.5 * Math.sin(a * 6.5);
+      g.globalAlpha = Math.max(0, fade) * (0.35 + 0.5 * beat);
+      const sweep = Math.min(1, a % 1.3 / 0.75), turn = sweep * sweep * (3 - 2 * sweep);
+      drawPiece(c, x, y, s, S.rots[i] + level.need(S.rots, i) * turn, true);
+      g.globalAlpha = Math.max(0, fade);
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineCap = 'round';
+      const R = s * (0.5 + 0.04 * beat), a0 = -2.5 + a * 0.8, a1 = a0 + 1.7;
+      g.beginPath(); g.arc(x, y, R, a0, a1); g.stroke();
+      const ex = x + Math.cos(a1) * R, ey = y + Math.sin(a1) * R, th = a1 + Math.PI / 2 + 0.12, k = s * 0.13;
+      g.beginPath(); g.moveTo(ex - Math.cos(th - 0.6) * k, ey - Math.sin(th - 0.6) * k); g.lineTo(ex, ey); g.lineTo(ex - Math.cos(th + 0.6) * k, ey - Math.sin(th + 0.6) * k); g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (shapesOn) level.cells.forEach((c, i) => {
+      if (c.type !== 'target') return;
+      const bits = [1, 2, 4].filter(b => c.color & b);
+      bits.forEach((b, j) => shape(g, b, cx(i) + (j - (bits.length - 1) / 2) * s * 0.2, cy(i), s * 0.075));
+    });
+    if (cursor >= 0) {
+      rrect(g, cx(cursor) - s * 0.46, cy(cursor) - s * 0.46, s * 0.92, s * 0.92, s * 0.2);
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    }
+  }
+
+  return { init, resize, layout, pick, game, css };
+})();
+
+/* ---------- Engine: the Loom screen, opened from the Levels list ---------- */
+const Engine = (() => {
+  const host = document.getElementById('loom-view'), root = host.attachShadow({ mode: 'open' });
+  root.appendChild(document.getElementById('loom-tpl').content);
+  const $ = id => root.getElementById(id), S = GameState.s, save = Storage.data;
+  let isOpen = false, cursor = -1, last = 0, hints = 0, back = null;
+
+  const stars = i => { const b = save.best[i], p = Levels[i].par; return !b ? 0 : b <= p ? 3 : b <= p + 2 ? 2 : 1; };
+  const solvedCount = () => Levels.filter((_, i) => save.best[i]).length;
+  function fit() { if (!isOpen) return; Renderer.resize(); if (S.level) Renderer.layout(S.level, 64, 124); }
+  function open(i, saved) {
+    i = Math.max(0, Math.min(i, Levels.length - 1));
+    if (i > save.unlocked) { showToast(`Finish Loom ${save.unlocked + 1} to unlock this one`); return; }
+    cursor = -1; hints = 0;
+    if (!isOpen) {
+      isOpen = true; back = document.activeElement;
+      host.hidden = false; document.body.classList.add('loom-open');
+      document.getElementById('home-view').inert = true;
+      requestAnimationFrame(ts => { last = ts; frame(ts); });
+    }
+    SoundEngine.unlock(); SoundEngine.setMuted(synth.muted, synth.volume); drawMute();
+    GameState.load(Levels[i], saved || (save.cur && save.cur.i === i ? save.cur : null));
+    fit();
+    $('stage').focus({ preventScroll: true });
+  }
+  function resume() { const c = save.cur; open(c && Levels[c.i] && c.i <= save.unlocked ? c.i : Math.min(save.unlocked, Levels.length - 1)); }
+  function close() {
+    if (!isOpen) return;
+    GameState.stopSolve();
+    isOpen = false; host.hidden = true; document.body.classList.remove('loom-open');
+    document.getElementById('home-view').inert = false;
+    if (location.hash === '#loom') history.replaceState(null, '', location.pathname + location.search);
+    renderHome();
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  }
+  function persist() {
+    if (!S.byAI) save.cur = { i: S.level.index, rots: S.rots, moves: S.moves };
+    Storage.save();
+  }
+  function refresh() {
+    const L = S.level, solving = !!S.solve;
+    $('title').textContent = L.name;
+    $('moves').textContent = `Loom ${L.index + 1} · ${S.moves} ${S.moves === 1 ? 'move' : 'moves'}`;
+    $('bHint').disabled = solving || S.won;
+    $('bHint').style.opacity = solving || S.won ? 0.35 : 1;
+    $('bSolve').textContent = solving ? 'Stop' : S.won ? (S.byAI ? 'Try it yourself' : 'Play again') : 'Watch it solved';
+    $('bSolve').setAttribute('aria-pressed', solving);
+    $('bNext').hidden = !S.won;
+    $('bShare').hidden = !S.won || S.byAI;
+    $('bNext').textContent = L.index + 1 < Levels.length ? 'Next level' : 'All levels';
+    $('msg').className = S.won ? 'won' : '';
+    const n = S.moves <= L.par ? 3 : S.moves <= L.par + 2 ? 2 : 1;
+    const text = !S.won ? L.tip : S.byAI ? 'That is one way through.' : '★'.repeat(n) + '☆'.repeat(3 - n) + (n === 3 ? ` Perfect weave in ${S.moves} moves` : ` ${S.moves} moves. Best possible is ${L.par}.`);
+    if ($('msg').textContent !== text) $('msg').textContent = text;
+  }
+  function won() {
+    const i = S.level.index;
+    if (!S.byAI) {
+      const first = !save.best[i], parts = [];
+      let earned = first ? REWARDS.firstClear : REWARDS.encore;
+      parts.push(first ? `First clear +${REWARDS.firstClear}` : `Encore +${REWARDS.encore}`);
+      if (first && !hints) { earned += REWARDS.noHint; parts.push(`No-hint +${REWARDS.noHint}`); }
+      save.best[i] = Math.min(save.best[i] || Infinity, S.moves);
+      save.unlocked = Math.max(save.unlocked, Math.min(i + 1, Levels.length - 1));
+      addNotes(earned);
+      showToast(`+${earned} notes · ${parts.join(' · ')}`);
+      earnBadge('first');
+      if (solvedCount() === Levels.length) earnBadge('weaver');
+    } else save.unlocked = Math.max(save.unlocked, Math.min(i + 1, Levels.length - 1));
+    save.cur = i + 1 < Levels.length ? { i: i + 1, rots: Levels[i + 1].initial, moves: 0 } : null;
+    Storage.save();
+    refresh();
+  }
+  function next() { const i = S.level.index + 1; if (i < Levels.length) open(i); else { close(); showLevels(true); } }
+  function mute() { document.getElementById('mute-btn').click(); SoundEngine.setMuted(synth.muted, synth.volume); drawMute(); }
+  function drawMute() {
+    const m = synth.muted;
+    $('bMute').setAttribute('aria-pressed', m);
+    $('wave').style.display = m ? 'none' : ''; $('cross').style.display = m ? '' : 'none';
+  }
+  function share() { shareText(`I wove Loom ${S.level.index + 1} in Nocturne Grid in ${S.moves} moves. Can you do it in fewer?`, 'https://samar-1402.github.io/nocturne-grid.html#loom'); }
+  function solveButton() { S.solve ? GameState.stopSolve() : S.won ? (hints = 0, GameState.restart()) : GameState.startSolve(); }
+  function hint() { hints++; GameState.hint(); }
+  function moveCursor(dir) {
+    const { w, cells } = S.level, list = cells.map((c, i) => i).filter(i => cells[i].mod);
+    if (cursor < 0) { cursor = list[0]; return; }
+    const x = cursor % w, y = cursor / w | 0, { DX, DY } = Raycaster;
+    let best = -1, score = Infinity;
+    for (const i of list) {
+      const ax = i % w - x, ay = (i / w | 0) - y, along = ax * DX[dir] + ay * DY[dir], side = Math.abs(ax * DY[dir]) + Math.abs(ay * DX[dir]);
+      if (along > 0 && along + side * 2 < score) { score = along + side * 2; best = i; }
+    }
+    if (best >= 0) cursor = best;
+  }
+  function key(e) {
+    if (!isOpen) return;
+    e.stopImmediatePropagation();          // the rest of the game gets no keys while Loom is open
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(), a = root.activeElement, onButton = !!a && a.tagName === 'BUTTON';
+    if (k === 'escape') { close(); return; }
+    if (k === 'm' && !e.repeat) { mute(); return; }
+    const dir = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft'].indexOf(k);
+    if (dir >= 0) { e.preventDefault(); $('stage').focus(); moveCursor(dir); }
+    else if ((k === ' ' || k === 'enter') && !onButton) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (S.won) next(); else if (cursor >= 0) GameState.rotate(cursor);
+    } else if (e.repeat) return;
+    else if (k === 'r') GameState.restart();
+    else if (k === 'h' || k === 'g') hint();
+    else if (k === 's') solveButton();
+  }
+  function frame(ts) {
+    if (!isOpen) return;
+    const dt = Math.min(Math.max(0, (ts - last) / 1000), 0.05); last = ts;
+    GameState.update(dt); Renderer.game(cursor);
+    requestAnimationFrame(frame);
+  }
+
+  /* A small picture of a Loom board for the Levels list: dim as it starts, fully lit once solved */
+  function mini(L, lit) {
+    const rots = lit ? L.solution : L.initial, res = Raycaster.trace(L, rots), n = Math.max(L.w, L.h), u = 100 / n;
+    const ox = (100 - L.w * u) / 2, oy = (100 - L.h * u) / 2, X = i => ox + (i % L.w + 0.5) * u, Y = i => oy + ((i / L.w | 0) + 0.5) * u, { DX, DY } = Raycaster;
+    let beams = '', marks = '';
+    for (const [k, e] of res.edges) { const i = k >> 2, d = k % 4; beams += `<path d="M${X(i).toFixed(1)} ${Y(i).toFixed(1)}l${(DX[d] * u).toFixed(1)} ${(DY[d] * u).toFixed(1)}" stroke="${Renderer.css(e.mask)}"/>`; }
+    L.cells.forEach((c, i) => {
+      const x = X(i), y = Y(i), q = u * 0.24, col = Renderer.css(c.color || 7);
+      if (c.type === 'wall') marks += `<rect x="${x - q}" y="${y - q}" width="${q * 2}" height="${q * 2}" rx="1.5" fill="#475569"/>`;
+      else if (c.type === 'emitter') marks += `<rect x="${x - q}" y="${y - q}" width="${q * 2}" height="${q * 2}" rx="2" fill="${col}"/>`;
+      else if (c.type === 'target') marks += (lit ? `<circle cx="${x}" cy="${y}" r="${u * 0.42}" fill="${col}" opacity=".25"/>` : '') + `<circle cx="${x}" cy="${y}" r="${u * 0.24}" fill="${lit ? col : '#0a0f1c'}" stroke="${col}" stroke-width="1.5"/>`;
+      else if (c.type === 'prism') marks += `<path d="M0 ${-q}L${q} ${q * 0.8}L${-q} ${q * 0.8}Z" transform="translate(${x} ${y}) rotate(${rots[i] * 90})" fill="#0a0f1c" stroke="#e2e8f0" stroke-width="1.3"/>`;
+      else if (c.mod) { const s = rots[i] ? -1 : 1; marks += `<path d="M${x - q} ${y + q * s}L${x + q} ${y - q * s}" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"${c.type === 'splitter' ? ' stroke-dasharray="3 2"' : ''}/>`; }
+    });
+    return `<svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="1.6" stroke-linecap="round" opacity="${lit ? 0.9 : 0.4}">${beams}</g>${marks}</svg>`;
+  }
+  /** The Loom chapter for the Levels screen. */
+  function sectionHtml() {
+    const done = solvedCount();
+    return `<section id="loom-chapter"><div class="chap"><h3>Loom</h3><span>${done} of ${Levels.length} solved</span></div>` +
+      `<div class="chap-beam">${done ? `<i style="width:${100 * done / Levels.length}%"></i>` : ''}</div>` +
+      '<p class="chap-note">The pieces are already on the board. Tap to turn them, and mix colours to light every ring.</p>' +
+      `<div class="maps">${Levels.map((L, i) => {
+        const st = stars(i), locked = i > save.unlocked, now = !st && i === save.unlocked;
+        const state = st ? `<em aria-label="${st} of 3 stars">${'★'.repeat(st)}</em>` : now ? '<em>Next</em>' : '';
+        return `<button type="button" data-loom="${i}" class="map${st ? ' solved' : now ? ' next' : ''}${locked ? ' shut' : ''}"${locked ? ' aria-disabled="true"' : ''}>${mini(L, !!st)}<b>${L.name}</b><small><span>${locked ? 'Locked' : 'Loom ' + (i + 1)}</span>${state}</small></button>`;
+      }).join('')}</div></section>`;
+  }
+  function reset() {
+    Object.assign(save, { unlocked: 0, best: {}, cur: null });
+    try { localStorage.removeItem('loom.v1'); } catch (e) { /* storage blocked */ }
+  }
+
+  const stage = $('stage');
+  Renderer.init(stage);
+  GameState.on.change = () => { refresh(); if (!S.won) persist(); };
+  GameState.on.win = won;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    SoundEngine.unlock();
+    cursor = -1;
+    GameState.rotate(Renderer.pick(e.clientX, e.clientY));
+  });
+  stage.addEventListener('pointermove', e => {
+    const i = Renderer.pick(e.clientX, e.clientY);
+    stage.style.cursor = i >= 0 && S.level.cells[i].mod && !S.won && !S.solve ? 'pointer' : 'default';
+  });
+  window.addEventListener('keydown', key, true);
+  window.addEventListener('resize', fit);
+  const click = { bHome: () => { close(); showLevels(true); document.getElementById('loom-chapter').scrollIntoView(); }, bHint: hint, bRestart: () => { hints = 0; GameState.restart(); }, bMute: mute, bSolve: solveButton, bNext: next, bShare: share };
+  for (const id in click) $(id).addEventListener('click', click[id]);
+  return { open, resume, close, sectionHtml, reset, solvedCount, count: Levels.length, get isOpen() { return isOpen; }, _s: S, _g: GameState, _l: Levels, _d: save };
+})();
+
+return Engine;
+})();
   </script>
 <!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
 <script data-goatcounter="https://funonlinegamez.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true}' async src="https://gc.zgo.at/count.js"></script>

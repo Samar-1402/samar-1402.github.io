@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loom</title>
+<meta name="claude:search" content="Loom is a calm light-weaving puzzle game, a laser and mirror puzzle played on a dark grid. You tap mirrors, splitters and prisms to turn them, guide neon cyan, amber and magenta beams, and mix colours to light every ring. It has 12 levels, hints, an auto-solve animation and synthesised sound.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1120">
+<style>
+:root{color-scheme:dark;--bg:#0b1120;--panel:#121a2d;--line:#26324c;--ink:#e8edf8;--soft:#9fadc8;--cyan:#38e1ff;--amber:#ffb02e;--magenta:#ff4fc3}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","Avenir Next",Nunito,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;outline:none}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;background:none;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.main{min-height:54px;padding:0 34px;border-radius:27px;background:var(--ink);color:#0b1120;font-weight:700;font-size:18px;transition:background .15s,transform .1s}
+.main:hover{background:#fff}.main:active{transform:scale(.97)}
+.ghost{min-height:48px;padding:0 26px;border-radius:24px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;transition:border-color .15s}
+.ghost:hover{border-color:var(--soft)}
+.quiet{min-height:44px;padding:0 16px;color:var(--soft);font-weight:600;border-radius:22px}
+.quiet:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:24px;pointer-events:none}
+#home>*{pointer-events:auto}
+#home .mid{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#logo{width:min(250px,62vw);height:auto;overflow:visible;display:block}
+#home h1{margin:0}
+#home p{margin:0 0 22px;color:var(--soft);font-size:17px}
+#home .main{width:210px}#home .ghost{width:210px}
+
+#hud{position:fixed;inset:0 0 auto;height:64px;padding:0 10px;display:flex;align-items:center;gap:2px;max-width:720px;margin:auto}
+#hud .t{flex:1;padding:0 8px;line-height:1.2}
+#hud h2{margin:0;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .t span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--soft);flex:none;transition:background .15s,color .15s}
+.ic:hover{background:var(--panel);color:var(--ink)}
+.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#foot{position:fixed;inset:auto 0 0;height:124px;padding:0 20px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+#msg{margin:0;min-height:44px;display:grid;place-items:center;color:var(--soft);font-size:15px;max-width:38ch;text-wrap:balance}
+#msg.won{min-height:0;color:var(--ink);font-size:18px;font-weight:700}
+#foot .row{display:flex;gap:10px;align-items:center;justify-content:center}
+#foot .main{min-height:48px;font-size:17px}
+
+.sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:0 18px 28px}
+.sheet header{position:sticky;top:0;z-index:1;background:var(--bg);height:64px;display:flex;align-items:center;gap:6px;max-width:560px;margin:auto}
+.sheet h2{margin:0;font-size:22px}
+#grid{max-width:560px;margin:8px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#grid button[data-star]::after{content:attr(data-star);position:absolute;top:12px;right:12px;color:var(--amber);font-size:18px;line-height:1.2}
+#grid button{position:relative;height:118px;border-radius:18px;background:var(--panel);border:1.5px solid var(--line);padding:12px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;transition:border-color .15s}
+#grid button:not(:disabled):hover{border-color:var(--soft)}
+#grid button.now{border-color:var(--cyan)}
+#grid button:disabled{background:none;color:#7282a1}
+#grid b{font-size:24px;line-height:1;font-weight:700}
+#grid span{font-size:14px;line-height:1.2;margin-top:6px}
+#grid i{margin-top:auto;display:flex;gap:5px;align-items:center;font:13px/1 inherit;font-style:normal;color:var(--soft)}
+#grid em{width:11px;height:11px;border-radius:50%;border:2px solid var(--c)}
+#grid .done em{background:var(--c)}
+#grid button:disabled em{opacity:.4}
+
+#more .card{max-width:420px;margin:6vh auto 0}
+#more h2{flex:1}
+.game{display:flex;gap:16px;align-items:center;padding:16px;margin-top:12px;border-radius:20px;background:var(--panel);border:1.5px solid var(--line);text-decoration:none;transition:border-color .15s}
+.game:hover{border-color:var(--soft)}
+.game svg{width:58px;height:58px;flex:none}
+.game b{display:block;font-size:18px}.game span{color:var(--soft);font-size:15px;line-height:1.35;display:block}
+.all{display:flex;min-height:52px;margin-top:20px;align-items:center;justify-content:center;font-weight:700;color:var(--cyan);text-decoration:none}
+.all:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<canvas id="stage" tabindex="0" aria-label="Loom board. Arrow keys choose a piece, Space turns it."></canvas>
+
+<section id="home">
+  <div class="mid">
+    <h1><span class="sr">Loom</span>
+      <svg id="logo" viewBox="0 0 250 84" aria-hidden="true" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 8V74H46" stroke="#38e1ff"/>
+        <circle cx="88" cy="50" r="24" stroke="#ffb02e"/>
+        <path d="M99.450 41.790A24 24 0 0 1 113.790 27.450" stroke="#0b1120" stroke-width="15" stroke-linecap="butt"/>
+        <circle cx="122" cy="50" r="24" stroke="#ff4fc3"/>
+        <path d="M110.550 58.210A24 24 0 0 1 96.210 72.550" stroke="#0b1120" stroke-width="15" stroke-linecap="butt"/>
+        <path d="M111.770 53.340A24 24 0 0 1 91.340 73.770" stroke="#ffb02e" stroke-linecap="butt"/>
+        <path d="M170 74V26L200 58L230 26V74" stroke="#e8edf8"/>
+      </svg>
+    </h1>
+    <p>Turn the glass. Weave the light.</p>
+    <button class="main" id="play">Play</button>
+    <button class="ghost" id="toLevels">Levels</button>
+  </div>
+  <button class="quiet" id="toMore">More Games</button>
+</section>
+
+<section id="game" hidden>
+  <div id="hud">
+    <button class="ic" id="bHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg></button>
+    <div class="t"><h2 id="title"></h2><span id="moves"></span></div>
+    <button class="ic" id="bHint" aria-label="Hint (H)" title="Hint (H)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15c-1.700-1.200-2.700-3-2.700-5.100a6.200 6.200 0 0 1 12.400 0c0 2.100-1 3.900-2.700 5.100z"/></svg></button>
+    <button class="ic" id="bRestart" aria-label="Restart (R)" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4 9M4 4v5h5"/></svg></button>
+    <button class="ic" id="bMute" aria-label="Mute (M)" title="Mute (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path id="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path id="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  </div>
+  <div id="foot">
+    <p id="msg" aria-live="polite"></p>
+    <div class="row">
+      <button class="quiet" id="bSolve" aria-pressed="false">Watch AI solve</button>
+      <button class="main" id="bNext" hidden>Next level</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="levels" hidden>
+  <header><button class="ic" id="lBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Levels</h2></header>
+  <div id="grid"></div>
+</section>
+
+<section class="sheet" id="more" role="dialog" aria-modal="true" aria-labelledby="moreT" hidden>
+  <div class="card">
+    <header><h2 id="moreT">More Games</h2><button class="ic" id="mClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <a class="game" href="https://samar-1402.github.io/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 58 58" aria-hidden="true"><path d="M8 32L15 12L36 9L31 24z" fill="#ffb02e"/><path d="M10 38L34 29L50 22L46 44L24 50z" fill="#38e1ff"/></svg>
+      <div><b>Split &amp; Slice</b><span>Cut shapes to hit the target.</span></div></a>
+    <a class="game" href="https://samar-1402.github.io/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 58 58" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path d="M4 16H38V44" stroke="#ff4fc3"/><path d="M30 8L46 24" stroke="#e8edf8"/><circle cx="38" cy="49" r="5" stroke="#ff4fc3"/></svg>
+      <div><b>Nocturne Grid</b><span>Guide beams through the dark.</span></div></a>
+    <a class="all" href="https://samar-1402.github.io/" target="_blank" rel="noopener">Play all games online →</a>
+  </div>
+</section>
+
+<script src="../more-games.js" data-game="loom" data-button="#toMore"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- Storage: one JSON record, safe when storage is blocked ---------- */
+const Storage = (() => {
+  const KEY = 'loom.v1';
+  const data = { unlocked: 0, best: {}, muted: false, cur: null };
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && typeof d === 'object') {
+      if (Number.isInteger(d.unlocked)) data.unlocked = Math.max(0, d.unlocked);
+      if (d.best && typeof d.best === 'object') data.best = d.best;
+      data.muted = d.muted === true;
+      if (d.cur && Array.isArray(d.cur.rots)) data.cur = d.cur;
+    }
+  } catch (e) { /* play on without saving */ }
+  return {
+    data,
+    save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* ignore */ } }
+  };
+})();
+
+/*CORE*/
+/* ---------- Raycaster: pure light tracing ----------
+   Directions: 0 up, 1 right, 2 down, 3 left.
+   Colours are bit masks: 1 cyan, 2 amber, 4 magenta; mixing is OR.
+   Mirror rot 0 is "/", rot 1 is "\". Prism rot is the direction it emits. */
+const Raycaster = (() => {
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const bounce = (rot, d) => rot % 2 ? 3 - d : d ^ 1;
+
+  // Returns edges (cell*4+dir -> {mask, dist}) and hits (cell -> dist) for lit targets.
+  function trace(level, rots) {
+    const { w, h, cells } = level;
+    const edges = new Map(), queue = [];
+    const emit = (cell, d, mask, dist) => {
+      const k = cell * 4 + d, e = edges.get(k), old = e ? e.mask : 0;
+      if ((old | mask) === old) return;
+      edges.set(k, { mask: old | mask, dist });
+      queue.push([cell, d, old | mask, dist]);
+    };
+    cells.forEach((c, i) => { if (c.type === 'emitter') emit(i, c.dir, c.color, 0); });
+    for (let q = 0; q < queue.length; q++) {
+      const [cell, d, mask, dist] = queue[q];
+      const x = cell % w + DX[d], y = (cell / w | 0) + DY[d];
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const n = y * w + x, c = cells[n], next = dist + 1;
+      if (c.type === 'empty') emit(n, d, mask, next);
+      else if (c.type === 'mirror') emit(n, bounce(rots[n], d), mask, next);
+      else if (c.type === 'splitter') { emit(n, d, mask, next); emit(n, bounce(rots[n], d), mask, next); }
+      else if (c.type === 'prism' && d !== (rots[n] + 2) % 4) emit(n, rots[n], mask, next);
+    }
+    const hits = new Map(), touched = new Map();
+    for (const [k, e] of edges) {
+      const d = k % 4, cell = k >> 2, x = cell % w + DX[d], y = (cell / w | 0) + DY[d];
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const n = y * w + x, c = cells[n];
+      touched.set(n, Math.min(e.dist, touched.has(n) ? touched.get(n) : 1e9));
+      if (c.type === 'target' && c.color === e.mask) hits.set(n, Math.min(e.dist, hits.has(n) ? hits.get(n) : 1e9));
+    }
+    return { edges, hits, touched };
+  }
+  return { trace, DX, DY };
+})();
+
+/* ---------- Levels: 12 boards, each drawn in its solved state ----------
+   F mirror /   B mirror \   f splitter /   b splitter \   ^ > v < prism
+   1-7 target   # block   C> A^ Mv emitters   ? after a piece marks a decoy
+   start: clockwise turns each piece needs, in reading order. */
+const Levels = (() => {
+  const src = [
+    ['First Thread', 'Tap a mirror to turn it. Lead the light to the ring.', '11', `
+      . . . . .
+      C> . . B .
+      . . . . .
+      . . . . .
+      . 1 . F .`],
+    ['Switchback', 'One beam, four turns.', '1011', `
+      . A> . . B
+      . . . . .
+      F . . . F
+      . . . . .
+      B . . . 2`],
+    ['Crossing', 'Beams pass through each other. Each ring wants its own colour.', '1101', `
+      . F . . . 4
+      C> . . . B .
+      . . . . . .
+      . . # . . .
+      . . 1 . F .
+      . B . . . M<`],
+    ['Half Light', 'A splitter sends light both ways: straight on, and off its face.', '1101', `
+      . . 1 . . .
+      . . . . . .
+      C> . f . B .
+      . . . . . .
+      1 . f . F .
+      . . 1 . . .`],
+    ['Three Ways', 'Not every piece is needed.', '101110', `
+      . . . . . .
+      F . B . 2 .
+      . . . # . .
+      . . . . . .
+      . . f . f B
+      2 . . F? . .
+      . . A^ . . 2`],
+    ['First Blend', 'Two colours enter a prism. One leaves, from its point.', '121', `
+      . . . 3 . Av
+      . . . . . .
+      F . . ^ . F
+      . . . . . .
+      . # . . . .
+      C^ . . . . .`],
+    ['Violet Hour', 'The ring shows which colours to mix.', '10311', `
+      C> . b . . 1
+      . . . . . .
+      . # . . . .
+      F . < . f B
+      . . . . . .
+      . . . . 4 .
+      5 . . . . M^`],
+    ['Ember', 'Split a colour after you mix it.', '101131', `
+      . . . . . . .
+      A> . . b . . B
+      . . . . . # .
+      . . F? . . . 2
+      F . . > . b 6
+      . . . . . . .
+      M^ . . . . 6 .`],
+    ['Crosscurrent', 'One cyan beam has to feed both prisms.', '12011301', `
+      Mv . . Cv . 3 .
+      . . . . . . .
+      . . . b . ^ B
+      . F . . . 5 .
+      . . . . # . .
+      B ^ . F 2 . b
+      . . # . . . .
+      . . . . . . A^`],
+    ['White Thread', 'All three colours together make white.', '111012101', `
+      C> . . . B . .
+      . . . . . . 7
+      F . . . v . .
+      . . . 4 . . .
+      f . 2 . . . .
+      . . F . > . F
+      . # . . . . .
+      A^ . B b . . M<`],
+    ['Braid', 'Every colour is needed twice.', '1210310021', `
+      . . . Cv . . .
+      F < . f . F 4
+      . . . . # . .
+      3 . . . . . .
+      5 . . < . b .
+      . . B? . . . .
+      . f . v . b .
+      . . . . . . .
+      . A^ . 6 . M^ .`],
+    ['Loom', 'Every thread at once.', '11102111301210', `
+      C> . b . . B .
+      . . . . 3 . 7
+      . F? . . . . .
+      F . > . f . ^
+      . # . . . . .
+      . . F . . < b
+      f . . . > 6 .
+      . . . . B . b
+      A^ . 5 . . . M^`]
+  ];
+  const COL = { C: 1, A: 2, M: 4 }, DIR = '^>v<', MIR = { F: ['mirror', 0], B: ['mirror', 1], f: ['splitter', 0], b: ['splitter', 1] };
+  return src.map(([name, tip, start, map], index) => {
+    const rows = map.trim().split('\n').map(r => r.trim().split(/\s+/));
+    const w = rows[0].length, h = rows.length, solution = [], initial = [];
+    let s = 0;
+    const cells = rows.flat().map((tok, i) => {
+      solution[i] = initial[i] = 0;
+      if (tok === '.') return { type: 'empty' };
+      if (tok === '#') return { type: 'wall' };
+      if (/^[1-7]$/.test(tok)) return { type: 'target', color: +tok };
+      if (/^[CAM]/.test(tok)) return { type: 'emitter', color: COL[tok[0]], dir: DIR.indexOf(tok[1]) };
+      const prism = DIR.includes(tok[0]);
+      const [type, rot] = prism ? ['prism', DIR.indexOf(tok[0])] : MIR[tok[0]];
+      const mod = prism ? 4 : 2;
+      solution[i] = rot;
+      initial[i] = (rot - +start[s++] + mod * 4) % mod;
+      return { type, mod, decoy: tok[1] === '?' };
+    });
+    const level = { index, name, tip, w, h, cells, solution, initial, pieces: s, startLen: start.length };
+    // Order in which the solved light reaches each piece: used by Hint and AI Solve.
+    const reach = Raycaster.trace(level, solution).touched;
+    level.order = cells.map((c, i) => i).filter(i => cells[i].mod && !cells[i].decoy).sort((a, b) => reach.get(a) - reach.get(b));
+    level.need = (rots, i) => (solution[i] - rots[i] + cells[i].mod) % cells[i].mod;
+    level.par = level.order.reduce((n, i) => n + level.need(initial, i), 0);
+    level.colors = [...new Set(cells.filter(c => c.type === 'target').map(c => c.color))];
+    return level;
+  });
+})();
+/*ENDCORE*/
+
+/* ---------- SoundEngine: Web Audio synth, created on the first gesture ---------- */
+const SoundEngine = (() => {
+  let ctx = null, out = null, muted = Storage.data.muted;
+  function unlock() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        ctx = new AC();
+        out = ctx.createGain();
+        out.gain.value = muted ? 0 : 0.8;
+        const lim = ctx.createDynamicsCompressor();
+        out.connect(lim); lim.connect(ctx.destination);
+        const delay = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain(), lp = ctx.createBiquadFilter();
+        delay.delayTime.value = 0.23; fb.gain.value = 0.34; wet.gain.value = 0.26;
+        lp.type = 'lowpass'; lp.frequency.value = 2400;
+        out.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(lim);
+      } catch (e) { ctx = null; return; }
+    }
+    if (ctx.state !== 'running') { const p = ctx.resume(); if (p) p.catch(() => {}); }
+  }
+  function tone(freq, at, len, vol, type = 'sine', attack = 0.006, bend = 1) {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(freq * bend, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + len + 0.03);
+  }
+  const ready = () => ctx && !muted;
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  return {
+    unlock,
+    get muted() { return muted; },
+    setMuted(m) {
+      muted = m;
+      if (ctx) out.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.015);
+    },
+    playRotate() {
+      if (!ready()) return;
+      const n = 1 + Math.random() * 0.06;
+      tone(2300 * n, 0, 0.05, 0.07, 'sine', 0.002, 0.6);
+      tone(3650 * n, 0.004, 0.035, 0.03, 'triangle', 0.002, 0.8);
+      tone(190 * n, 0, 0.07, 0.1, 'sine', 0.003, 0.6);
+    },
+    playNodeLit(count) {
+      if (!ready()) return;
+      const f = PENTA[Math.min(count, PENTA.length) - 1];
+      tone(f, 0, 0.9, 0.16); tone(f * 2, 0.01, 0.55, 0.05); tone(f * 3.01, 0, 0.25, 0.018);
+    },
+    playWin() {
+      if (!ready()) return;
+      [130.81, 196, 261.63, 329.63, 392, 493.88, 587.33].forEach((f, i) => {
+        tone(f, 0.12 + i * 0.065, 2.6 - i * 0.12, 0.085, i < 3 ? 'triangle' : 'sine', 0.09);
+        tone(f * 1.004, 0.12 + i * 0.065, 2.4 - i * 0.12, 0.045, 'sine', 0.12);
+      });
+      [1046.5, 1318.5, 1568, 1975.5].forEach((f, i) => tone(f, 0.65 + i * 0.09, 0.9, 0.025));
+    },
+    playHint() {
+      if (!ready()) return;
+      tone(659.25, 0, 0.8, 0.12); tone(1318.5, 0, 0.5, 0.045); tone(987.77, 0.14, 0.9, 0.08);
+    }
+  };
+})();
+
+/* ---------- GameState: board, moves, light timing and AI Solve ---------- */
+const GameState = (() => {
+  const TURN = 0.15, STEP = 0.024, GROW = 0.05, SOLVE_LEN = 5;
+  const s = {
+    time: 0, level: null, rots: [], turns: [], angle: [], moves: 0,
+    edges: new Map(), ghosts: [], lit: new Map(), shown: new Set(),
+    won: false, wonAt: 0, byAI: false, hint: null, solve: null
+  };
+  const on = { change() {}, win() {} };
+
+  function relight(delay) {
+    const res = Raycaster.trace(s.level, s.rots), old = s.edges, next = new Map();
+    let first = Infinity;
+    for (const [k, e] of res.edges) { const o = old.get(k); if (!o || o.mask !== e.mask) first = Math.min(first, e.dist); }
+    for (const [k, e] of res.edges) {
+      const o = old.get(k);
+      next.set(k, o && o.mask === e.mask ? { ...e, at: o.at } : { ...e, at: s.time + delay + (e.dist - first) * STEP });
+    }
+    for (const [k, o] of old) {
+      const n = next.get(k);
+      if ((!n || n.mask !== o.mask) && o.at < s.time) s.ghosts.push({ k, mask: o.mask, t: s.time });
+    }
+    s.edges = next;
+    s.lit = new Map();
+    for (const [cell] of res.hits) {
+      let at = Infinity;
+      for (let d = 0; d < 4; d++) {
+        const x = cell % s.level.w - Raycaster.DX[d], y = (cell / s.level.w | 0) - Raycaster.DY[d];
+        if (x < 0 || y < 0 || x >= s.level.w || y >= s.level.h) continue;
+        const e = next.get((y * s.level.w + x) * 4 + d);
+        if (e && e.mask === s.level.cells[cell].color) at = Math.min(at, e.at + GROW);
+      }
+      s.lit.set(cell, at);
+    }
+    for (const c of s.shown) if (!s.lit.has(c) || s.lit.get(c) > s.time) s.shown.delete(c);
+  }
+  function setBoard(rots, moves) {
+    s.rots = rots.slice(); s.moves = moves;
+    s.turns = rots.slice(); s.angle = rots.slice();
+    s.edges = new Map(); s.ghosts = []; s.shown.clear();
+    s.won = false; s.byAI = false; s.hint = null; s.solve = null;
+    relight(0.25);
+  }
+  function load(level, saved) {
+    s.level = level;
+    const ok = saved && saved.rots.length === level.cells.length &&
+      saved.rots.every((r, i) => Number.isInteger(r) && r >= 0 && r < (level.cells[i].mod || 1));
+    setBoard(ok ? saved.rots : level.initial, ok && Number.isInteger(saved.moves) ? saved.moves : 0);
+    on.change();
+  }
+  function turn(i) {
+    s.rots[i] = (s.rots[i] + 1) % s.level.cells[i].mod;
+    s.turns[i]++;
+    s.moves++;
+    if (s.hint && s.hint.cell === i) s.hint = null;
+    SoundEngine.playRotate();
+    relight(TURN * 0.75);
+    on.change();
+  }
+  const nextNeeded = () => s.level.order.find(i => s.level.need(s.rots, i) > 0);
+
+  function startSolve() {
+    const before = s.won ? { rots: s.level.initial, moves: 0 } : { rots: s.rots.slice(), moves: s.moves };
+    setBoard(s.level.initial, 0);
+    const n = s.level.par, from = 0.75, to = 4.2;
+    s.solve = { start: s.time, before, done: 0, times: Array.from({ length: n }, (_, i) => n < 2 ? from : from + (to - from) * i / (n - 1)) };
+    s.byAI = true;
+    on.change();
+  }
+  function stopSolve() {
+    if (!s.solve) return;
+    const b = s.solve.before;
+    setBoard(b.rots, b.moves);
+    on.change();
+  }
+  return {
+    s, on, TURN, GROW, SOLVE_LEN, load, startSolve, stopSolve,
+    rotate(i) {
+      if (s.won || s.solve || !s.level.cells[i] || !s.level.cells[i].mod) return false;
+      turn(i); return true;
+    },
+    restart() { setBoard(s.level.initial, 0); on.change(); },
+    hint() {
+      if (s.won || s.solve) return;
+      const cell = nextNeeded();
+      if (cell === undefined) return;
+      s.hint = { cell, t: s.time };
+      SoundEngine.playHint();
+    },
+    update(dt) {
+      s.time += dt;
+      if (s.solve) {
+        const v = s.solve;
+        while (v.done < v.times.length && s.time - v.start >= v.times[v.done]) { v.done++; turn(nextNeeded()); }
+      }
+      s.level.cells.forEach((c, i) => { if (c.mod) ease(i, dt); });
+      s.ghosts = s.ghosts.filter(g => s.time - g.t < 0.16);
+      if (s.hint && s.time - s.hint.t > 2.6) s.hint = null;
+      for (const [c, at] of s.lit) if (s.time >= at && !s.shown.has(c)) { s.shown.add(c); SoundEngine.playNodeLit(s.shown.size); }
+      if (!s.won && s.shown.size === targets() && !(s.solve && s.solve.done < s.solve.times.length)) {
+        s.won = true; s.wonAt = s.time; s.solve = null; s.hint = null;
+        SoundEngine.playWin();
+        on.win();
+      }
+    }
+  };
+  function targets() { return s.level.cells.reduce((n, c) => n + (c.type === 'target'), 0); }
+  function ease(i, dt) {
+    const d = s.turns[i] - s.angle[i];
+    if (d) s.angle[i] = Math.abs(d) < 0.004 ? s.turns[i] : s.angle[i] + d * (1 - Math.exp(-dt * 20));
+  }
+})();
+
+/* ---------- Renderer: canvas drawing for the home scene and the board ---------- */
+const Renderer = (() => {
+  const RGB = [null, [56, 225, 255], [255, 176, 46], [110, 255, 130], [255, 79, 195], [150, 112, 255], [255, 92, 58], [240, 245, 255]];
+  const css = (m, a = 1) => `rgba(${RGB[m]},${a})`;
+  const TAU = Math.PI * 2, { DX, DY } = Raycaster;
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let cv, g, W = 0, H = 0, dpr = 1, box = null, back = null;
+  const glows = {};
+
+  function glow(m) {
+    if (glows[m]) return glows[m];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const k = c.getContext('2d'), r = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, css(m, 0.75)); r.addColorStop(0.25, css(m, 0.3)); r.addColorStop(0.6, css(m, 0.07)); r.addColorStop(1, css(m, 0));
+    k.fillStyle = r; k.fillRect(0, 0, 128, 128);
+    return glows[m] = c;
+  }
+  const bloom = (m, x, y, r, a) => { g.globalAlpha = Math.max(0, Math.min(1, a)); g.drawImage(glow(m), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+  const rrect = (k, x, y, w, h, r) => { k.beginPath(); k.moveTo(x + r, y); k.arcTo(x + w, y, x + w, y + h, r); k.arcTo(x + w, y + h, x, y + h, r); k.arcTo(x, y + h, x, y, r); k.arcTo(x, y, x + w, y, r); k.closePath(); };
+
+  function init(canvas) { cv = canvas; g = cv.getContext('2d'); }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    back = null;
+  }
+  function layout(level, top, bottom) {
+    const pad = 14, size = Math.min((W - pad * 2) / level.w, (H - top - bottom - pad * 2) / level.h, 96);
+    box = { s: size, x: (W - size * level.w) / 2, y: top + (H - top - bottom - size * level.h) / 2, level };
+    back = null;
+  }
+  const cx = i => box.x + (i % box.level.w + 0.5) * box.s;
+  const cy = i => box.y + ((i / box.level.w | 0) + 0.5) * box.s;
+  function pick(px, py) {
+    if (!box) return -1;
+    const x = Math.floor((px - box.x) / box.s), y = Math.floor((py - box.y) / box.s);
+    return x < 0 || y < 0 || x >= box.level.w || y >= box.level.h ? -1 : y * box.level.w + x;
+  }
+
+  /* Static layer: board, warp threads, blocks and emitters */
+  function paintBack() {
+    back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height;
+    const k = back.getContext('2d'), { s, x, y, level } = box, bw = s * level.w, bh = s * level.h;
+    k.scale(dpr, dpr);
+    k.fillStyle = '#0b1120'; k.fillRect(0, 0, W, H);
+    rrect(k, x - 6, y - 6, bw + 12, bh + 12, 16);
+    k.fillStyle = '#0e1628'; k.fill();
+    k.strokeStyle = '#223050'; k.lineWidth = 1.5; k.stroke();
+    k.lineWidth = 1;
+    for (let c = 0; c < level.w; c++) for (let j = -1; j <= 1; j++) {
+      k.strokeStyle = j ? 'rgba(130,155,205,.05)' : 'rgba(130,155,205,.11)';
+      const q = x + (c + 0.5) * s + j * s * 0.25;
+      k.beginPath(); k.moveTo(q, y - 6); k.lineTo(q, y + bh + 6); k.stroke();
+    }
+    k.strokeStyle = 'rgba(130,155,205,.11)';
+    for (let r = 0; r < level.h; r++) { const q = y + (r + 0.5) * s; k.beginPath(); k.moveTo(x - 6, q); k.lineTo(x + bw + 6, q); k.stroke(); }
+    level.cells.forEach((c, i) => {
+      const X = cx(i), Y = cy(i);
+      if (c.type === 'wall') {
+        rrect(k, X - s * 0.4, Y - s * 0.4, s * 0.8, s * 0.8, s * 0.16);
+        k.fillStyle = '#1c2740'; k.fill(); k.strokeStyle = '#33415f'; k.lineWidth = 1.5; k.stroke();
+        k.strokeStyle = '#2b3854'; k.lineWidth = s * 0.05; k.lineCap = 'round';
+        for (let j = -1; j <= 1; j++) { k.beginPath(); k.moveTo(X - s * 0.22, Y + j * s * 0.17); k.lineTo(X + s * 0.22, Y + j * s * 0.17); k.stroke(); }
+      } else if (c.type === 'emitter') {
+        k.save(); k.translate(X, Y); k.rotate(c.dir * Math.PI / 2);
+        rrect(k, -s * 0.3, -s * 0.18, s * 0.6, s * 0.52, s * 0.15);
+        k.fillStyle = '#2a3654'; k.fill(); k.strokeStyle = '#55668c'; k.lineWidth = 1.5; k.stroke();
+        rrect(k, -s * 0.15, -s * 0.38, s * 0.3, s * 0.3, s * 0.06);
+        k.fillStyle = '#3a486a'; k.fill(); k.stroke();
+        k.fillStyle = css(c.color); k.beginPath(); k.arc(0, s * 0.07, s * 0.12, 0, TAU); k.fill();
+        k.restore();
+      }
+    });
+  }
+
+  function drawPiece(c, x, y, s, angle, ghost) {
+    g.save(); g.translate(x, y);
+    if (!ghost) {
+      rrect(g, -s * 0.42, -s * 0.42, s * 0.84, s * 0.84, s * 0.18);
+      g.fillStyle = 'rgba(38,52,84,.62)'; g.fill();
+      g.strokeStyle = 'rgba(120,145,195,.34)'; g.lineWidth = 1.25; g.stroke();
+    }
+    g.rotate(angle * Math.PI / 2);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const L = s * 0.25;
+    const bar = (off, w, col, len = L) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(-len + off, len + off); g.lineTo(len + off, -len + off); g.stroke(); };
+    if (c.type === 'mirror') {
+      if (!ghost) bar(s * 0.022, s * 0.13, '#0a1020');
+      bar(0, s * 0.1, ghost ? '#fff' : '#8b9cc2');
+      bar(-s * 0.017, s * 0.03, '#f1f5ff');
+    } else if (c.type === 'splitter') {
+      g.fillStyle = ghost ? 'rgba(255,255,255,.2)' : 'rgba(150,175,230,.16)'; g.strokeStyle = ghost ? '#fff' : 'rgba(170,190,235,.6)'; g.lineWidth = 1.5;
+      rrect(g, -s * 0.24, -s * 0.24, s * 0.48, s * 0.48, s * 0.04); g.fill(); g.stroke();
+      g.setLineDash([s * 0.09, s * 0.1]);
+      bar(0, s * 0.055, '#eaf0ff', s * 0.23);
+      g.setLineDash([]);
+    } else {
+      const r = s * 0.35;
+      g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.88, r * 0.62); g.lineTo(-r * 0.88, r * 0.62); g.closePath();
+      g.fillStyle = ghost ? 'rgba(255,255,255,.2)' : 'rgba(160,185,240,.2)'; g.fill();
+      g.strokeStyle = ghost ? '#fff' : '#a9badf'; g.lineWidth = s * 0.045; g.stroke();
+      g.fillStyle = '#f1f5ff'; g.beginPath(); g.arc(0, -r, s * 0.06, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawTarget(c, x, y, s, lit, t) {
+    const parts = [1, 2, 4].filter(b => c.color & b), r = s * 0.27, gap = parts.length > 1 ? 0.2 : 0;
+    g.fillStyle = '#0b1120'; g.beginPath(); g.arc(x, y, s * 0.36, 0, TAU); g.fill();
+    g.lineWidth = s * 0.075; g.lineCap = 'butt';
+    parts.forEach((b, j) => {
+      const a = -Math.PI / 2 + j * TAU / parts.length;
+      g.strokeStyle = css(b, lit ? 1 : 0.8);
+      g.beginPath(); g.arc(x, y, r, a + gap, a + TAU / parts.length - gap); g.stroke();
+    });
+    g.fillStyle = css(c.color, lit ? 1 : 0.3);
+    g.beginPath(); g.arc(x, y, s * (lit ? 0.155 + 0.012 * Math.sin(t * 3) : 0.1), 0, TAU); g.fill();
+  }
+
+  // Four additive passes: wide haze to white-hot core. One path per colour, so joins never double up.
+  function strokeLight(m, w, a, trace) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [k, al] of [[6.4, 0.022], [5, 0.03], [3.8, 0.045], [2.8, 0.065], [2, 0.1], [1.15, 0.7]]) {
+      g.strokeStyle = css(m, al * a); g.lineWidth = w * k; g.beginPath(); trace(); g.stroke();
+    }
+    g.strokeStyle = `rgba(255,255,255,${0.6 * a})`; g.lineWidth = w * 0.34; g.beginPath(); trace(); g.stroke();
+  }
+
+  function edgeLine(key, grow) {
+    const { level, s } = box, d = key % 4, i = key >> 2, x = cx(i), y = cy(i);
+    const nx = i % level.w + DX[d], ny = (i / level.w | 0) + DY[d];
+    let from = level.cells[i].type === 'emitter' ? 0.36 : 0, to = 1;
+    if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) to = 0.5 + 6 / s;
+    else { const t = level.cells[ny * level.w + nx].type; if (t === 'wall' || t === 'emitter') to = 0.6; else if (t === 'target') to = 0.72; }
+    to = from + (to - from) * grow;
+    return [x + DX[d] * s * from, y + DY[d] * s * from, x + DX[d] * s * to, y + DY[d] * s * to];
+  }
+
+  function game(cursor) {
+    if (!back) paintBack();
+    const S = GameState.s, t = S.time, { s, level } = box;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.drawImage(back, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    level.cells.forEach((c, i) => {
+      if (c.mod) drawPiece(c, cx(i), cy(i), s, S.angle[i]);
+      else if (c.type === 'target') drawTarget(c, cx(i), cy(i), s, S.shown.has(i), t);
+    });
+
+    const since = S.won ? t - S.wonAt : 9, flare = S.won ? 1 + 0.55 * Math.exp(-since * 1.6) : 1;
+    const by = {}, w = Math.max(3, s * 0.07);
+    for (const [k, e] of S.edges) {
+      const grow = Math.min(1, (t - e.at) / GameState.GROW);
+      if (grow > 0) (by[e.mask] = by[e.mask] || []).push(edgeLine(k, grow));
+    }
+    g.globalCompositeOperation = 'lighter';
+    for (const m in by) {
+      const path = () => by[m].forEach(l => { g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); });
+      strokeLight(m, w * flare, Math.min(1.25, flare), path);
+      if (!calm) {
+        g.setLineDash([s * 0.12, s * 1.88]); g.lineDashOffset = -t * s * 0.9;
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = w * 0.7; g.beginPath(); path(); g.stroke(); g.setLineDash([]);
+      }
+    }
+    for (const q of S.ghosts) {
+      const l = edgeLine(q.k, 1);
+      strokeLight(q.mask, w, 1 - (t - q.t) / 0.16, () => { g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); });
+    }
+    level.cells.forEach((c, i) => {
+      const x = cx(i), y = cy(i);
+      if (c.type === 'emitter') bloom(c.color, x + DX[c.dir] * s * 0.36, y + DY[c.dir] * s * 0.36, s * 0.42, 0.75);
+      if (c.type === 'target' && S.shown.has(i)) {
+        const age = t - S.lit.get(i), pop = Math.exp(-age * 4);
+        bloom(c.color, x, y, s * (0.95 + pop * 0.5 + (flare - 1) * 0.8), 0.72 + pop * 0.28 + Math.sin(t * 2.2 + i) * 0.05);
+        for (const [a, len] of [[age, 0.7], [since - 0.1, 1.4]]) if (a > 0 && a < len && !calm) {
+          g.strokeStyle = css(c.color, 0.55 * (1 - a / len)); g.lineWidth = 2;
+          g.beginPath(); g.arc(x, y, s * (0.36 + a / len * (len > 1 ? 1.15 : 0.6)), 0, TAU); g.stroke();
+        }
+      }
+      if (c.type === 'prism') {
+        const e = S.edges.get(i * 4 + S.rots[i]);
+        if (e && t > e.at) bloom(e.mask, x, y, s * 0.6, 0.55);
+      }
+    });
+    g.globalCompositeOperation = 'source-over';
+
+    if (S.hint) {
+      const i = S.hint.cell, a = t - S.hint.t, x = cx(i), y = cy(i), c = level.cells[i];
+      const fade = Math.min(1, a * 5, (2.6 - a) * 3), beat = 0.5 + 0.5 * Math.sin(a * 6.5);
+      g.globalAlpha = Math.max(0, fade) * (0.35 + 0.5 * beat);
+      const sweep = Math.min(1, a % 1.3 / 0.75), turn = sweep * sweep * (3 - 2 * sweep);
+      drawPiece(c, x, y, s, S.rots[i] + level.need(S.rots, i) * turn, true);
+      g.globalAlpha = Math.max(0, fade);
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineCap = 'round';
+      const R = s * (0.5 + 0.04 * beat), a0 = -2.5 + a * 0.8, a1 = a0 + 1.7;
+      g.beginPath(); g.arc(x, y, R, a0, a1); g.stroke();
+      const ex = x + Math.cos(a1) * R, ey = y + Math.sin(a1) * R, th = a1 + Math.PI / 2 + 0.12, k = s * 0.13;
+      g.beginPath(); g.moveTo(ex - Math.cos(th - 0.6) * k, ey - Math.sin(th - 0.6) * k); g.lineTo(ex, ey); g.lineTo(ex - Math.cos(th + 0.6) * k, ey - Math.sin(th + 0.6) * k); g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (cursor >= 0) {
+      rrect(g, cx(cursor) - s * 0.46, cy(cursor) - s * 0.46, s * 0.92, s * 0.92, s * 0.2);
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    }
+  }
+
+  // One beam, really reflected off two swaying mirrors that frame the logo and buttons.
+  function home(t, top, bottom) {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#0b1120'; g.fillRect(0, 0, W, H);
+    const cell = 44, ox = W / 2 % cell, oy = H / 2 % cell;
+    g.strokeStyle = 'rgba(130,155,205,.06)'; g.lineWidth = 1; g.beginPath();
+    for (let x = ox; x < W; x += cell) { g.moveTo(x, 0); g.lineTo(x, H); }
+    for (let y = oy; y < H; y += cell) { g.moveTo(0, y); g.lineTo(W, y); }
+    g.stroke();
+    const half = Math.min(W * 0.39, 330), T = calm ? 0 : t;
+    const m = [
+      { x: W / 2 + half, y: top, a: -Math.PI * 0.75 + Math.sin(T * 0.5) * 0.008 },
+      { x: W / 2 + half, y: bottom, a: -Math.PI / 4 + Math.sin(T * 0.37 + 1) * 0.02 }
+    ];
+    let px = -20, py = top + Math.sin(T * 0.6) * 5, dx = 1, dy = 0;
+    const pts = [[px, py]];
+    for (const q of m) {
+      const ux = Math.cos(q.a), uy = Math.sin(q.a), nx = -uy, ny = ux;
+      const k = ((q.x - px) * nx + (q.y - py) * ny) / (dx * nx + dy * ny);
+      px += dx * k; py += dy * k; pts.push([px, py]);
+      const dot = dx * nx + dy * ny; dx -= 2 * dot * nx; dy -= 2 * dot * ny;
+    }
+    const far = W + 100; pts.push([px + dx * far, py + dy * far]);
+    g.lineCap = 'round';
+    for (const q of m) {
+      const ux = Math.cos(q.a) * 22, uy = Math.sin(q.a) * 22;
+      for (const [w, c] of [[9, '#5c6c92'], [3, '#f1f5ff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(q.x - ux, q.y - uy); g.lineTo(q.x + ux, q.y + uy); g.stroke(); }
+    }
+    g.globalCompositeOperation = 'lighter';
+    const ph = T / 9 % 3, a = ph | 0, f = Math.max(0, (ph - a) * 4 - 3), set = [1, 4, 2];
+    const path = () => pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    for (const [mk, v] of [[set[a], 1 - f], [set[(a + 1) % 3], f]]) if (v > 0) {
+      strokeLight(mk, 4, v * 0.9, path);
+      for (const p of pts.slice(1, 3)) bloom(mk, p[0], p[1], 46, v * 0.8);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  return { init, resize, layout, pick, game, home, css };
+})();
+
+/* ---------- Engine: screens, input and the frame loop ---------- */
+const Engine = (() => {
+  const $ = id => document.getElementById(id), S = GameState.s, save = Storage.data;
+  let screen = 'home', from = 'home', cursor = -1, last = 0, clock = 0, homeY = [80, 500];
+
+  function show(name) {
+    screen = name;
+    for (const id of ['home', 'game', 'levels', 'more']) $(id).hidden = id !== name;
+    if (name === 'home') $('play').textContent = save.cur || save.unlocked ? 'Continue' : 'Play';
+    if (name === 'levels') drawLevels();
+    fit();
+  }
+  function fit() {
+    Renderer.resize();
+    if (screen === 'home') {
+      const a = $('logo').getBoundingClientRect(), b = $('toLevels').getBoundingClientRect(), c = $('toMore').getBoundingClientRect();
+      homeY = [Math.max(28, a.top - 56), Math.min((b.bottom + c.top) / 2, b.bottom + 56)];
+    }
+    if (S.level) Renderer.layout(S.level, 64, 124);
+  }
+  function open(i, saved) {
+    cursor = -1;
+    GameState.load(Levels[i], saved);
+    show('game');
+  }
+  function resume() {
+    const c = save.cur;
+    if (c && Levels[c.i]) open(c.i, c);
+    else open(Math.min(save.unlocked, Levels.length - 1));
+  }
+  function persist() {
+    if (!S.byAI) save.cur = { i: S.level.index, rots: S.rots, moves: S.moves };
+    Storage.save();
+  }
+  function refresh() {
+    const L = S.level, solving = !!S.solve;
+    $('title').textContent = `${L.index + 1}. ${L.name}`;
+    $('moves').textContent = `${S.moves} ${S.moves === 1 ? 'move' : 'moves'}`;
+    $('bHint').disabled = solving || S.won;
+    $('bHint').style.opacity = solving || S.won ? 0.35 : 1;
+    $('bSolve').textContent = solving ? 'Stop AI solve' : S.won ? (S.byAI ? 'Try it yourself' : 'Play again') : 'Watch AI solve';
+    $('bSolve').setAttribute('aria-pressed', solving);
+    $('bNext').hidden = !S.won;
+    $('bNext').textContent = L.index + 1 < Levels.length ? 'Next level' : 'All levels';
+    $('msg').className = S.won ? 'won' : '';
+    const text = !S.won ? L.tip : S.byAI ? 'That is one way through.' : S.moves <= L.par ? `Perfect weave: ${S.moves} moves` : `Woven in ${S.moves} moves. Best possible is ${L.par}.`;
+    if ($('msg').textContent !== text) $('msg').textContent = text;
+  }
+  function won() {
+    const i = S.level.index;
+    save.unlocked = Math.max(save.unlocked, Math.min(i + 1, Levels.length - 1));
+    if (!S.byAI) save.best[i] = Math.min(save.best[i] || Infinity, S.moves);
+    save.cur = i + 1 < Levels.length ? { i: i + 1, rots: Levels[i + 1].initial, moves: 0 } : null;
+    Storage.save();
+    refresh();
+  }
+  function next() { const i = S.level.index + 1; i < Levels.length ? open(i) : show('levels'); }
+  function drawLevels() {
+    const grid = $('grid'); grid.textContent = '';
+    Levels.forEach((L, i) => {
+      const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'), d = document.createElement('i');
+      const best = save.best[i], locked = i > save.unlocked;
+      n.textContent = i + 1; t.textContent = L.name;
+      L.colors.forEach(m => { const e = document.createElement('em'); e.style.setProperty('--c', Renderer.css(m)); d.append(e); });
+      if (best && best <= L.par) b.dataset.star = '★';
+      b.disabled = locked;
+      b.className = best ? 'done' : i === save.unlocked ? 'now' : '';
+      b.setAttribute('aria-label', `Level ${i + 1}, ${L.name}${locked ? ', locked' : best ? `, solved in ${best} moves${best <= L.par ? ', perfect' : ''}` : ''}`);
+      b.append(n, t, d);
+      b.onclick = () => open(i, save.cur && save.cur.i === i ? save.cur : null);
+      grid.append(b);
+    });
+  }
+  function mute() {
+    const m = !SoundEngine.muted;
+    SoundEngine.setMuted(m); save.muted = m; Storage.save(); drawMute();
+  }
+  function drawMute() {
+    const m = SoundEngine.muted;
+    $('bMute').setAttribute('aria-pressed', m);
+    $('wave').style.display = m ? 'none' : ''; $('cross').style.display = m ? '' : 'none';
+  }
+  function solveButton() { S.solve ? GameState.stopSolve() : S.won ? GameState.restart() : GameState.startSolve(); }
+  function goHome() { GameState.stopSolve(); show('home'); }
+  function moveCursor(dir) {
+    const { w, cells } = S.level, list = cells.map((c, i) => i).filter(i => cells[i].mod);
+    if (cursor < 0) { cursor = list[0]; return; }
+    const x = cursor % w, y = cursor / w | 0, { DX, DY } = Raycaster;
+    let best = -1, score = Infinity;
+    for (const i of list) {
+      const ax = i % w - x, ay = (i / w | 0) - y, along = ax * DX[dir] + ay * DY[dir], side = Math.abs(ax * DY[dir]) + Math.abs(ay * DX[dir]);
+      if (along > 0 && along + side * 2 < score) { score = along + side * 2; best = i; }
+    }
+    if (best >= 0) cursor = best;
+  }
+  function key(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(), onButton = /^(BUTTON|A)$/.test(document.activeElement.tagName);
+    if (k === 'm' && !e.repeat) return mute();
+    if (k === 'escape') {
+      if (screen === 'more') { show('home'); $('toMore').focus(); } else if (screen !== 'home') goHome();
+      return;
+    }
+    if (screen === 'more' && k === 'tab') {
+      const f = [...$('more').querySelectorAll('a,button')], at = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      return;
+    }
+    if (screen !== 'game') return;
+    const dir = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft'].indexOf(k);
+    if (dir >= 0) { e.preventDefault(); $('stage').focus(); moveCursor(dir); }
+    else if ((k === ' ' || k === 'enter') && !onButton) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (S.won) next(); else if (cursor >= 0) GameState.rotate(cursor);
+    } else if (e.repeat) return;
+    else if (k === 'r') GameState.restart();
+    else if (k === 'h') GameState.hint();
+    else if (k === 's') solveButton();
+  }
+  function frame(ts) {
+    const dt = Math.min(Math.max(0, (ts - last) / 1000), 0.05); last = ts;
+    clock += dt;
+    if (screen === 'home') Renderer.home(clock, homeY[0], homeY[1]);
+    else if (screen === 'game') { GameState.update(dt); Renderer.game(cursor); }
+    requestAnimationFrame(frame);
+  }
+  function start() {
+    const stage = $('stage');
+    Renderer.init(stage);
+    GameState.on.change = () => { refresh(); if (!S.won) persist(); };
+    GameState.on.win = won;
+    for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, SoundEngine.unlock, { capture: true });
+    stage.addEventListener('pointerdown', e => {
+      if (screen !== 'game' || e.button) return;
+      cursor = -1;
+      GameState.rotate(Renderer.pick(e.clientX, e.clientY));
+    });
+    stage.addEventListener('pointermove', e => {
+      const i = screen === 'game' ? Renderer.pick(e.clientX, e.clientY) : -1;
+      stage.style.cursor = i >= 0 && S.level.cells[i].mod && !S.won && !S.solve ? 'pointer' : 'default';
+    });
+    window.addEventListener('keydown', key);
+    window.addEventListener('resize', fit);
+    const click = { play: resume, toLevels() { from = 'home'; show('levels'); }, toMore() { show('more'); $('mClose').focus({ focusVisible: false }); }, mClose() { show('home'); }, lBack() { show(from); }, bHome: goHome, bHint: GameState.hint, bRestart: GameState.restart, bMute: mute, bSolve: solveButton, bNext: next };
+    for (const id in click) $(id).addEventListener('click', click[id]);
+    drawMute();
+    show('home');
+    requestAnimationFrame(ts => { last = ts; frame(ts); });
+  }
+  return { start };
+})();
+
+document.addEventListener('DOMContentLoaded', () => { Engine.start(); });
+})();
+</script>
+<!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
+<script data-goatcounter="https://funonlinegamez.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true}' async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var sent = false;
+  function play() {
+    if (sent || !window.goatcounter || !window.goatcounter.count) return;
+    sent = true;
+    window.goatcounter.count({ path: "play-loom", title: "Loom play", event: true });
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, play, { capture: true, passive: true }); });
+})();
+</script>
+</body>
+</html>
