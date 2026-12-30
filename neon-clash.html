@@ -535,7 +535,7 @@
 <div id="over" class="screen hidden">
   <h2 id="overTitle">VICTORY</h2>
   <table id="results"></table>
-  <div class="overBtns"><button class="btn" id="againBtn" data-act="again">Play again</button><button class="btn small hidden" id="tryBtn" data-act="tryGun"></button><button class="btn small" data-act="menu">Menu</button></div>
+  <div class="overBtns"><button class="btn" id="againBtn" data-act="again">Play again</button><button class="btn small hidden" id="tryBtn" data-act="tryGun"></button><button class="btn small" id="shareBtn" data-act="share">Share</button><button class="btn small" data-act="menu">Menu</button></div>
 </div>
 
 <button id="pauseBtn" class="hudbtn hidden" data-act="pause">II</button>
@@ -4315,6 +4315,17 @@ function setState(s){
 let pausedFrom = 'play';
 function pauseGame(){ pausedFrom = state; setState('paused'); show('pause'); }
 function resumeGame(){ setState(pausedFrom); }
+// Phone share sheet where there is one, otherwise copies the text
+function shareScore(text,btn){
+  const url='https://samar-1402.github.io/neon-clash.html',old=btn.dataset.t||(btn.dataset.t=btn.textContent),say=t=>{btn.textContent=t;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old},1800)};
+  const copy=()=>{try{navigator.clipboard.writeText(text+' '+url).then(()=>say('Copied!'),()=>say('Could not share'))}catch(e){say('Could not share')}};
+  if(navigator.share)navigator.share({title:'Neon Clash',text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();
+}
+function shareResult(){
+  const k = me ? me.kills : 0, w = Math.max(0, surv.wave - 1);
+  shareScore(gameMode === 'surv' ? 'I survived ' + w + ' wave' + (w === 1 ? '' : 's') + ' in Neon Clash. Can you last longer?'
+    : (me && winner === me.team ? 'I won at ' : 'I just played ') + (GAME_MODES[gameMode] ? GAME_MODES[gameMode].name : '1v1') + ' in Neon Clash with ' + k + ' knockout' + (k === 1 ? '' : 's') + '. Can you beat that?', document.getElementById('shareBtn'));
+}
 function goMenu(){ endQuick(); leaveOnline(); if (gameMode === 'online') gameMode = 'rounds'; me = null; fighters = []; setState('menu'); show('menu'); updateLevelUI(); updateMisBadge(); updateWeekendUI(); updateSummary(); }
 function syncMode(){ document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x.dataset.g === gameMode)); document.getElementById('modeDesc').textContent = GAME_MODES[gameMode].desc + (gameMode === 'surv' ? ' Your best: wave ' + bestWave + '.' : ''); }
 const GUN_SHAPES = {
@@ -4513,6 +4524,7 @@ document.addEventListener('click', e => {
   else if (act === 'closeTable') resumeGame();
   else if (act === 'weapon'){ if (!setGun(b.dataset.w)) return; if (loadoutOnly) goMenu(); else startRound(); }
   else if (act === 'ggstart') startRound();
+  else if (act === 'share') shareResult();
   else if (act === 'help') show('help');
   else if (act === 'menu') goMenu();
   else if (act === 'pause') pauseGame();

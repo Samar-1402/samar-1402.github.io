@@ -1452,6 +1452,7 @@ body.ingame #emoBtn,body.inlobby #emoBtn{display:block}
       <div id="endStats"></div>
       <div class="btns">
         <button class="play" id="again" type="button">PLAY AGAIN</button>
+        <button class="play alt" id="shareBtn" type="button">SHARE RESULT</button>
         <button class="play alt" id="toMain" type="button">BACK TO LOBBY</button>
       </div>
     </section>
@@ -4963,6 +4964,14 @@ function renderStep(){
 $('steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b||+b.dataset.step>reached)return;step=+b.dataset.step;renderStep()});
 $('loadBack').addEventListener('click',()=>{if(step>0){step--;renderStep()}else if(editOnly){editOnly=false;closePanel()}else if(chal&&!between){clearChal();backToLobby()}else if(!between)show('scrMap')});
 function goFight(){initAudio();if(between){$('ov').hidden=true;newRound()}else startMatch()}
+// Phone share sheet where there is one, otherwise copies the text
+function shareScore(text,btn){
+  const url='https://samar-1402.github.io/duel-zone.html',old=btn.dataset.t||(btn.dataset.t=btn.textContent),say=t=>{btn.textContent=t;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old},1800)};
+  const copy=()=>{try{navigator.clipboard.writeText(text+' '+url).then(()=>say('Copied!'),()=>say('Could not share'))}catch(e){say('Could not share')}};
+  if(navigator.share)navigator.share({title:'Duel Zone',text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();
+}
+$('shareBtn').addEventListener('click',()=>{const t=$('endTitle').textContent.trim(),k=P.k+(P.k===1?' kill':' kills');
+  shareScore(/^WAVE/.test(t)?'I reached wave '+zWave+' and took down '+zKills+' zombies in Duel Zone. Can you last longer?':(t==='VICTORY'?'I won in Duel Zone with '+k:'I got '+k+' in Duel Zone')+'. Come and fight!',$('shareBtn'))});
 $('again').addEventListener('click',()=>{initAudio();startMatch()});
 let padT=0,lastPad=null;
 function goLobby(){

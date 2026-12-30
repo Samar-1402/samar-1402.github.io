@@ -705,6 +705,7 @@ const Engine = (() => {
   function toast(t, s = 1.8) { $('toast').textContent = t; show('toast', 1); toastT = s; }
   async function share() {
     const t = shareText(); let ok = false;
+    if (navigator.share) try { await navigator.share({ title: 'Slipstream', text: t.replace(' · samar-1402.github.io', '') + '. Can you beat my time?', url: 'https://samar-1402.github.io/slipstream.html' }); return; } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch (_) { } a.remove(); }
     ok ? toast('Score copied') : toast(t, 8);
   }

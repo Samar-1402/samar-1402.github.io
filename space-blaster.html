@@ -89,6 +89,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
 .new{color:#ffee00;font-weight:800;font-size:13px;letter-spacing:1px;text-shadow:0 0 8px #ffaa00}
 #pauseOv{z-index:5;background:rgba(5,8,17,.8);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 #giftChip{margin:10px 0 0;font:700 13px system-ui;color:#ffe9a0}
+@media(max-height:480px){#over h1{font-size:36px!important;margin:0}#over button.go{margin-top:7px;padding:7px 30px;font-size:16px}#over p,#over .coins{margin:2px 0}#over .big{margin:0}}
 #over{background:rgba(5,8,17,.88);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .ov.modal{background:rgba(5,8,17,.95);z-index:8}
 #menu{overflow-x:hidden}
@@ -154,6 +155,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
   <p id="best2"></p>
   <div class="coins" id="earned"></div>
   <button class="go" id="again">PLAY AGAIN</button>
+  <button class="go alt" id="shareBtn">📤 SHARE SCORE</button>
   <button class="go alt" id="shopBtn2">🛒 HANGAR</button>
   <button class="go alt" id="homeBtn" style="background:linear-gradient(90deg,#6a3aff,#00ccff);color:#fff">🏠 HOME</button>
 </div>
@@ -812,6 +814,13 @@ function start(){gtClear();
   if(curSec){curSec=0;makeBg()}
   reset();if(save.skin==='phoenix'){S.p.shield=15;S.bombs++}running=true;paused=false;$('menu').classList.add('hide');$('over').classList.add('hide');$('shop').classList.add('hide');showPads(true);updBomb();last=performance.now();
 }
+// Phone share sheet where there is one, otherwise copies the text
+function shareScore(text,btn){
+  const url='https://samar-1402.github.io/space-blaster.html',old=btn.dataset.t||(btn.dataset.t=btn.textContent),say=t=>{btn.textContent=t;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old},1800)};
+  const copy=()=>{try{navigator.clipboard.writeText(text+' '+url).then(()=>say('Copied!'),()=>say('Could not share'))}catch(e){say('Could not share')}};
+  if(navigator.share)navigator.share({title:'Space Blaster',text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();
+}
+$('shareBtn').onclick=()=>shareScore('I scored '+S.score.toLocaleString()+' and reached wave '+S.wave+' in Space Blaster. Can you beat me?',$('shareBtn'));
 $('play').onclick=start;$('again').onclick=start;
 $('homeBtn').onclick=()=>{ensureAudio();$('over').classList.add('hide');$('shop').classList.add('hide');$('menu').classList.remove('hide');showBest();refreshCoins();badgeLabel();snd(700,.12,'triangle',.06,1.5)};
 

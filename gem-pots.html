@@ -217,6 +217,7 @@ button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-
     <p id="winMsg"></p>
     <div class="row">
       <button id="winMap">Map</button>
+      <button id="winShare">Share</button>
       <button id="next" class="primary">Next level →</button>
     </div>
   </div>
@@ -966,6 +967,13 @@ function onWin(){
   $('winTitle').textContent=level===LEVELS?'Map complete!':'Level '+level+' cleared!';
   $('winStars').textContent='★'.repeat(s)+'☆'.repeat(3-s);
   $('winMsg').textContent=`${moves} moves${reward?` · +${reward} 🪙`:''}`;
+// Phone share sheet where there is one, otherwise copies the text
+  function shareScore(text,btn){
+    const url='https://samar-1402.github.io/gem-pots.html',old=btn.dataset.t||(btn.dataset.t=btn.textContent),say=t=>{btn.textContent=t;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old},1800)};
+    const copy=()=>{try{navigator.clipboard.writeText(text+' '+url).then(()=>say('Copied!'),()=>say('Could not share'))}catch(e){say('Could not share')}};
+    if(navigator.share)navigator.share({title:'Gem Pots',text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();
+  }
+  $('winShare').onclick=()=>shareScore(`I cleared level ${level} of Gem Pots in ${moves} moves ${'★'.repeat(s)}${'☆'.repeat(3-s)}. Can you beat that?`,$('winShare'));
   $('next').textContent=level<LEVELS?'Next level →':'Back to map';
   // Wait for the last gem to land and its pot to be corked
   clearTimeout(onWin._t);

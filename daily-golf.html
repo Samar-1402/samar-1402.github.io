@@ -127,7 +127,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offse
   <div id="zWord" class="quiet"></div>
   <table class="score num"><thead id="zHead"></thead><tbody id="zBody"></tbody></table>
   <span id="shareLine" class="num"></span>
-  <button class="btn solid" id="bCopy">Copy Score</button>
+  <button class="btn solid" id="bCopy">Share Score</button>
   <button class="btn soft" id="bReplay">Play again for fun</button>
   <button class="btn quiet" id="bDone">Home</button>
 </div></div>
@@ -999,11 +999,12 @@ const Engine = (() => {
     $('zHead').replaceChildren(row('Hole', [...pars.map((_, i) => i + 1), 'Total']));
     $('zBody').replaceChildren(row('Par', [...pars, sum(pars)]), row('You', [...r.scores.map((s, i) => tint(s.s, pars[i], s.sunk ? '' : s.s + '*')), tint(sum(mine), sum(pars))], 'you'));
     $('shareLine').textContent = shareText(r);
-    $('bCopy').textContent = 'Copy Score';
+    $('bCopy').textContent = 'Share Score';
     show('sheet', false); open('summary', 'bCopy');
   };
   const copyScore = async () => {
     const text = shareText(summaryRound); let ok = false;
+    if (navigator.share) try { await navigator.share({ title: 'Daily Golf', text: text + '. Can you beat it?', url: 'https://samar-1402.github.io/daily-golf.html' }); return; } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
       const ta = document.createElement('textarea');
       ta.value = text; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
@@ -1013,7 +1014,7 @@ const Engine = (() => {
       if (!ok) { const g = getSelection(); g.removeAllRanges(); const q = document.createRange(); q.selectNodeContents($('shareLine')); g.addRange(q); }
     }
     $('bCopy').textContent = ok ? 'Copied' : 'Selected above, copy it from there';
-    clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('bCopy').textContent = 'Copy Score'; }, 2200);
+    clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('bCopy').textContent = 'Share Score'; }, 2200);
   };
 
   const showPractice = () => {

@@ -86,6 +86,7 @@ body.locked .orb, body.locked .float { animation-play-state: paused; }
   white-space: nowrap; height: 40px; padding: 0 15px; border-radius: 999px; font-weight: 500; font-size: .9rem;
   background: rgba(255, 255, 255, .05); border: 1px solid var(--edge); box-shadow: var(--shine); transition: background .2s, box-shadow .25s, border-color .2s;
 }
+.pill small { font-size: .78em; opacity: .65; margin-left: 2px; }
 .pill:hover { background: rgba(255, 255, 255, .12); border-color: rgba(34, 228, 255, .5); }
 .pill[aria-pressed="true"] {
   background: linear-gradient(110deg, rgba(34, 228, 255, .38), rgba(139, 92, 246, .55)); border-color: rgba(160, 230, 255, .75); font-weight: 700;
@@ -213,7 +214,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1240px) {
+@media (max-width: 1400px) {
   .nav { flex-wrap: wrap; border-radius: 30px; padding: 12px 14px; row-gap: 10px; }
   .brand { padding-left: 6px; }
   .search { flex-basis: 260px; }
@@ -303,7 +304,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
     <section class="hero glass" id="hero" aria-labelledby="hero-title">
       <div class="hero-art">
         <a href="https://samar-1402.github.io/geo-blitz/" data-play="geo-blitz" tabindex="-1" aria-hidden="true">
-          <img src="thumbs/geo-blitz.png" width="1280" height="720" alt="" fetchpriority="high">
+          <img src="thumbs/small/geo-blitz-960.webp" width="1280" height="720" alt="" fetchpriority="high">
         </a>
         <div class="status">
           <span class="chip glass live float">FEATURED</span>
@@ -357,24 +358,27 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   const CATEGORIES = [
     { id: "all",    name: "All" },
     { id: "action", name: "Action & Shooters" },
-    { id: "arcade", name: "Arcade & Racing" },
+    { id: "puzzle", name: "Puzzle" },
+    { id: "racing", name: "Racing" },
+    { id: "arcade", name: "Arcade & Sports" },
     { id: "apps",   name: "Smart Apps" }
   ];
 
-  // To add a project: add an entry here and a 16:9 screenshot at thumbs/<id>.png
+  // To add a project: add an entry here and a 16:9 screenshot at thumbs/<id>.png,
+  // plus small copies thumbs/small/<id>-480.webp and <id>-960.webp (without them the page falls back to the png)
   // pos = which part of the screenshot stays visible when the card crops its sides
   const PROJECTS = [
-    { id: "slipstream", title: "Slipstream", cat: "arcade", genre: "Drift Racer", color: "#35e0ff", pos: "50% 50%",
+    { id: "slipstream", title: "Slipstream", cat: "racing", genre: "Drift Racer", color: "#35e0ff", pos: "50% 50%",
       url: "./slipstream.html", keywords: "cars drift time trial ghost lap circuit daily racing" },
-    { id: "ricochet-zero", title: "Ricochet Zero", cat: "arcade", genre: "Bank-Shot Puzzle", color: "#ff7a5c", pos: "50% 50%",
+    { id: "ricochet-zero", title: "Ricochet Zero", cat: "puzzle", genre: "Bank-Shot Puzzle", color: "#ff7a5c", pos: "50% 50%",
       url: "./ricochet-zero.html", keywords: "laser aim bounce one shot rooms puzzle" },
-    { id: "bug-catcher-lab", title: "Bug Catcher Lab", cat: "arcade", genre: "Hidden Objects", color: "#9be15d", pos: "50% 50%",
+    { id: "bug-catcher-lab", title: "Bug Catcher Lab", cat: "puzzle", genre: "Hidden Objects", color: "#9be15d", pos: "50% 50%",
       url: "./bug-catcher-lab.html", keywords: "kids i spy bugs insects find learn facts" },
-    { id: "beacon-drift", title: "Beacon Drift", cat: "arcade", genre: "Gravity Puzzle", color: "#a99bff", pos: "50% 50%",
+    { id: "beacon-drift", title: "Beacon Drift", cat: "puzzle", genre: "Gravity Puzzle", color: "#a99bff", pos: "50% 50%",
       url: "./beacon-drift.html", keywords: "space orbit slingshot gravity planets levels" },
-    { id: "echo-maze", title: "Echo Maze", cat: "arcade", genre: "Sonar Puzzle", color: "#4ae3f5", pos: "50% 50%",
+    { id: "echo-maze", title: "Echo Maze", cat: "puzzle", genre: "Sonar Puzzle", color: "#4ae3f5", pos: "50% 50%",
       url: "./echo-maze.html", keywords: "sonar ping dark maze puzzle" },
-    { id: "split-and-slice", title: "Split & Slice", cat: "arcade", genre: "Slicing Puzzle", color: "#ffc53d", pos: "50% 50%",
+    { id: "split-and-slice", title: "Split & Slice", cat: "puzzle", genre: "Slicing Puzzle", color: "#ffc53d", pos: "50% 50%",
       url: "./split-and-slice.html", keywords: "cut shapes geometry puzzle levels" },
     { id: "daily-golf", title: "Daily Golf", cat: "arcade", genre: "Mini Golf", color: "#5fd3a0", pos: "50% 50%",
       url: "./daily-golf.html", keywords: "daily golf putt holes" },
@@ -382,7 +386,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
       url: "./arcade-12.html", keywords: "12 micro games circle bubble stack memory" },
     { id: "bacteri-swarm", title: "Bacteri-Swarm", cat: "arcade", genre: "Survival Arcade", color: "#4df0df", pos: "50% 50%",
       url: "./bacteri-swarm.html", keywords: "microbe cell grow petri dish" },
-    { id: "loom", title: "Loom", cat: "arcade", genre: "Light Puzzle", color: "#ff5ccd", pos: "50% 50%",
+    { id: "loom", title: "Loom", cat: "puzzle", genre: "Light Puzzle", color: "#ff5ccd", pos: "50% 50%",
       url: "./loom.html", keywords: "laser mirror prism puzzle" },
     { id: "kick-clash-fc", title: "Kick Clash FC", cat: "arcade", genre: "Football Cards", color: "#f2c53d", pos: "50% 50%",
       url: "./kick-clash-fc.html", keywords: "soccer football cards squad match" },
@@ -392,9 +396,9 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
       url: "./duel-zone.html", keywords: "first person arena zombies gun game" },
     { id: "neon-clash", title: "Neon Clash", cat: "action", genre: "Arena Shooter", color: "#82b4ff", pos: "18% 50%",
       url: "./neon-clash.html", keywords: "top down team battle duel brawl" },
-    { id: "neon-rush-3d", title: "Neon Rush 3D", cat: "arcade", genre: "3D Racer", color: "#ff5c5c", pos: "50% 50%",
+    { id: "neon-rush-3d", title: "Neon Rush 3D", cat: "racing", genre: "3D Racer", color: "#ff5c5c", pos: "50% 50%",
       url: "./neon-rush-3d.html", keywords: "cars highway dodge coins 3d driving police chase nitro sky" },
-    { id: "taxi-rush-v2", title: "Taxi Rush", cat: "arcade", genre: "Taxi Driver", color: "#ffd23f", pos: "50% 50%",
+    { id: "taxi-rush-v2", title: "Taxi Rush", cat: "racing", genre: "Taxi Driver", color: "#ffd23f", pos: "50% 50%",
       url: "./taxi_rush_v2.html", keywords: "taxi cab city passengers coins traffic day tasks perks" },
     { id: "meteor-dodge-v3", title: "Meteor Dodge", cat: "arcade", genre: "Dodge Arcade", color: "#7ad7ff", pos: "50% 50%",
       url: "./meteor-dodge-v3.html", keywords: "meteor space rocket dodge score levels" },
@@ -402,9 +406,9 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
       url: "./space-blaster.html", keywords: "aliens jet power-ups hangar" },
     { id: "neon-tag", title: "Neon Tag", cat: "arcade", genre: "Tag Party", color: "#ffd95c", pos: "50% 50%",
       url: "./neon-tag.html", keywords: "2 players bots jump 3d" },
-    { id: "gem-pots", title: "Gem Pots", cat: "arcade", genre: "Sorting Puzzle", color: "#ffd166", pos: "50% 50%",
+    { id: "gem-pots", title: "Gem Pots", cat: "puzzle", genre: "Sorting Puzzle", color: "#ffd166", pos: "50% 50%",
       url: "./gem-pots.html", keywords: "puzzle sort gems pots levels coins hidden candy" },
-    { id: "nocturne-grid", title: "Nocturne Grid", cat: "arcade", genre: "Light Puzzle", color: "#38bdf8", pos: "50% 50%",
+    { id: "nocturne-grid", title: "Nocturne Grid", cat: "puzzle", genre: "Light Puzzle", color: "#38bdf8", pos: "50% 50%",
       url: "./nocturne-grid.html", keywords: "light beam mirrors splitters music synth puzzle" },
     { id: "whisk-recipes", title: "Whisk Recipes", cat: "apps", genre: "Cooking", color: "#ffad6b", pos: "50% 50%",
       url: "./whisk-recipes.html", keywords: "food meal planner shopping list indian" },
@@ -421,12 +425,22 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   const grid = $("grid"), search = $("q");
   let category = "all";
 
-  $("pills").innerHTML = CATEGORIES.map(c => `<button class="pill" type="button" data-cat="${c.id}" aria-pressed="false">${c.name}</button>`).join("");
+  $("pills").innerHTML = CATEGORIES.map(c => `<button class="pill" type="button" data-cat="${c.id}" aria-pressed="false">${c.name} <small>${c.id === "all" ? PROJECTS.length : PROJECTS.filter(p => p.cat === c.id).length}</small></button>`).join("");
+
+  // A new game without small copies yet still gets its picture
+  document.addEventListener("error", e => {
+    const img = e.target;
+    if (img.tagName !== "IMG" || !img.dataset.png) return;
+    const png = img.dataset.png;
+    delete img.dataset.png;
+    img.removeAttribute("srcset");
+    img.src = png;
+  }, true);
 
   grid.innerHTML = PROJECTS.map(p => `
     <li class="tile" data-id="${p.id}">
       <a class="card" href="${p.url}" data-play="${p.id}" aria-label="Play ${p.title}" style="--c:${p.color};--pos:${p.pos}">
-        <div class="art"><img src="thumbs/${p.id}.png" width="1280" height="720" alt="${p.title} screenshot" decoding="async"></div>
+        <div class="art"><img src="thumbs/small/${p.id}-480.webp" srcset="thumbs/small/${p.id}-480.webp 480w, thumbs/small/${p.id}-960.webp 960w" sizes="(max-width: 640px) 120vw, (max-width: 1100px) 60vw, 430px" data-png="thumbs/${p.id}.png" width="1280" height="720" alt="${p.title} screenshot" loading="lazy" decoding="async"></div>
         <div class="dock glass">
           <div class="meta"><h3>${p.title}</h3><span class="genre">${p.genre}</span></div>
           <span class="play"><svg class="solid" aria-hidden="true"><use href="#i-play"/></svg>Play</span>
@@ -527,13 +541,13 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
     $("p-genre").textContent = p.genre;
     $("p-tab").href = p.url;
     $("loader-text").textContent = `Launching ${p.title}…`;
-    loader.style.backgroundImage = `url("thumbs/${p.id}.png")`;
+    loader.style.backgroundImage = `url("thumbs/small/${p.id}-480.webp")`;
     loader.classList.remove("done");
 
     // A fresh iframe each time, so closing a game stops its audio and leaves no history entries behind
     frame = document.createElement("iframe");
     frame.title = p.title;
-    frame.allow = "fullscreen; autoplay; gamepad; clipboard-write; microphone";
+    frame.allow = "fullscreen; autoplay; gamepad; clipboard-write; web-share; microphone";
     const mine = frame;
     mine.addEventListener("load", () => {
       if (mine !== frame) return;
