@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Echo Maze</title>
+<!-- ECHO MAZE ROADMAP
+Phase 1 - Balance Chapters 2-5: done 2026-12-30
+Phase 2 - Sound and polish for Chapters 6-10: to do
+Phase 3 - Daily maze, streak, themes: to do
+Phase 4 - Endless mode, 9:16 showcase: to do
+-->
 <meta name="claude:search" content="Echo Maze is an atmospheric browser puzzle game. You steer a glowing orb through a pitch-black maze with invisible walls and send out cyan sonar pings that light the walls for a moment. One hundred levels in ten chapters, limited pings, three-star ratings, silent glass walls, pulsing chime tiles, run playback and synthesised sound. Also described as a sonar maze, echolocation game or dark labyrinth.">
 <meta name="theme-color" content="#070b14">
 <style>
@@ -196,20 +202,21 @@ const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
    gen holds [first level, last level] of the chapter; levels between are blended.
    w h grid   len route length as a share of all cells   river 1 = long halls, 0 = many short branches
    loops extra openings   glass share of inner walls   tiles pulse tiles   hot seconds a tile is dangerous
-   decay glow seconds   glassLife glow seconds on glass   reach ping radius in cells   slack par generosity */
+   decay glow seconds   glassLife glow seconds on glass   reach ping radius in cells   slack par generosity
+   even how much par follows route length instead of the scout's own luck (0 = scout only) */
 const CHAPTERS = [
   { name: 'First Echoes', note: 'Learn to see with sound.' },
   { name: 'Wider Halls', note: 'Bigger mazes, tighter ping budgets.', tip: 'The halls are wider here. Make every ping count.',
-    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.9, .8], loops: [1, 3], slack: [1.25, 1.1] },
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.9, .8], loops: [1, 3], slack: [1.25, 1.2], even: .7 },
     names: 'Long Gallery,Side Doors,High Ceiling,The Atrium,Cross Breeze,Back Stairs,Quiet Wing,Loose Ends,Far Corner,Grand Hall' },
   { name: 'Silent Glass', note: 'Glass glows dimmer and fades sooner.', tip: 'Glass fades fast here. Look for violet lines first.',
-    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [1, 2], glass: [.25, .5], glassLife: [1.6, 1.2], slack: [1.25, 1.2] },
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [1, 2], glass: [.25, .5], glassLife: [1.6, 1.2], slack: [1.25, 1.2], even: .7 },
     names: 'Thin Pane,Frosted,Shop Window,Cold Mirror,Greenhouse,Hairline,Clear Night,Skylight,Paper Walls,Glass Heart' },
   { name: 'Echo Chimes', note: 'Pulse tiles guard the short cuts. A safe way round always exists.', tip: 'There is always a way round the red tiles.',
-    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [0, 1], tiles: [3, 8], hot: [1.3, 1.5], slack: [1.25, 1.15] },
+    gen: { w: [8, 10], h: [11, 14], len: [.32, .42], river: [.85, .8], loops: [0, 1], tiles: [3, 8], hot: [1.3, 1.5], slack: [1.25, 1.15], even: .7 },
     names: 'First Chime,Doorbell,Wind Chime,Music Box,Red Bells,Side Step,Off Beat,Quarter Past,Carillon,Bell Tower' },
   { name: 'Twin Forks', note: 'More branches, deeper dead ends.', tip: 'Many branches ahead. Ping where the paths split.',
-    gen: { w: [9, 10], h: [12, 15], len: [.28, .36], river: [.6, .45], loops: [0, 1], slack: [1.25, 1.2] },
+    gen: { w: [9, 10], h: [12, 15], len: [.28, .36], river: [.6, .45], loops: [0, 1], slack: [1.25, 1.2], even: .7 },
     names: 'Either Or,Left Hand,Second Guess,Split Road,Wrong Turn,Branch Line,River Delta,Two Minds,Antlers,The Thicket' },
   { name: 'Dimming Pulse', note: 'The light fades faster every level.', tip: 'The light dies sooner now. Look, then move.',
     gen: { w: [8, 10], h: [11, 14], len: [.3, .4], river: [.85, .75], loops: [1, 2], decay: [1.9, 1.15], slack: [1.25, 1.3] },
@@ -324,11 +331,15 @@ const Generator = {
     return { ...par, map: rows.map(q => q.join('')).join('\n'), safe: true, decay: o.decay, reach: o.reach, glassLife: o.glassLife, hot: o.hot, steps: g.path.length - 1 };
   },
   /* par: the fewest pings that light the whole shortest route, checked against a scout
-     that explores blind. Three stars is a little above what the scout needed first time. */
+     that explores blind. Three stars is a little above what the scout needed first time.
+     One scout can be lucky or unlucky, so `even` blends in the usual pings for a route this long
+     (PACE per step). The target always stays at least 2 above what the scout really used. */
+  PACE: .29,
   par(g, o) {
     const see = (o.reach || Sonar.REACH) * .73; let cover = 0;
     for (let i = 0; i < g.path.length; cover++) { let j = i; while (j < g.path.length && g.dist2(g.path[i], g.path[j]) <= see * see) j++; i = j; }
-    const scout = this.scout(g, o), three = Math.max(cover + 2, Math.ceil(scout * o.slack));
+    const scout = this.scout(g, o), even = o.even || 0, effort = scout * (1 - even) + (g.path.length - 1) * this.PACE * even;
+    const three = Math.max(cover + 2, even ? scout + 2 : 0, Math.ceil(effort * o.slack));
     return { cover, scout, three, budget: Math.ceil(three * 1.6) };
   },
   /* walks the maze knowing only what its own pings lit: heads for the exit by the shortest
@@ -1197,6 +1208,12 @@ const Engine = {
     addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space' && GameState.mode === 'play') e.preventDefault(); });
     addEventListener('blur', () => this.release());
     document.addEventListener('visibilitychange', () => { this.release(); const c = SoundEngine.ctx; if (c) (document.hidden ? c.suspend() : c.resume()).catch(() => {}); });
+    // #test typed into an open page: switch at once, and reload the real save when leaving so test stars never stick
+    addEventListener('hashchange', () => {
+      const t = location.hash === '#test'; if (t === Storage.test) return;
+      Storage.test = t; Storage.data = { stars: {}, unlocked: 0, last: 0, muted: false }; Storage.load();
+      SoundEngine.setMuted(Storage.data.muted); UI.muteIcon(); this.release(); UI.home();
+    });
     const fit = () => { Renderer.resize(); if (GameState.mode === 'win') Renderer.map($('map')); };
     addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
 

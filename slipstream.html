@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Slipstream</title>
-<meta name="claude:search" content="Slipstream is a top-down neon drift time-trial racer. Hold a side of the screen or use the arrow keys to slide a small car around tight hairpin circuits, race a glowing ghost of your best lap, and win bronze, silver and gold medals. It has a new daily circuit plus eight handmade tracks, each with its own neon colour and trackside city, trees and lamps, and a pause screen.">
+<meta name="claude:search" content="Slipstream is a top-down neon drift time-trial racer. Hold a side of the screen or use the arrow keys to slide a small car around tight hairpin circuits, race a glowing ghost of your best lap, and win bronze, silver and gold medals. It has a new daily circuit plus eight handmade tracks, each with its own neon colour and trackside city, trees and lamps, and a pause screen. The view turns with the road, and optional steering help keeps beginners on track.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060913">
 <style>
@@ -44,7 +44,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .sec{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 18px;min-height:54px;font-weight:700;font-size:17px}
 .sec span{color:var(--dim);font-size:14px;font-weight:600}
 .foot{display:flex;justify-content:space-between;align-items:center}
-.quiet{min-height:44px;color:var(--dim);font-size:15px;padding:0 6px;display:flex;align-items:center;gap:9px}
+.quiet{min-height:44px;color:var(--dim);font-size:14px;padding:0 2px;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .sw{width:34px;height:20px;border-radius:10px;background:#2a3852;position:relative;transition:background .15s}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .15s}
 [aria-pressed=true] .sw{background:#1297ab}[aria-pressed=true] .sw::after{transform:translateX(14px)}
@@ -54,7 +54,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
  #home .top{grid-column:2;grid-row:1}#logo{grid-column:1;grid-row:3}#home .tag{grid-column:1;grid-row:4;text-align:left}
  #acts{grid-column:1;grid-row:5}#scene{grid-column:2;grid-row:2/7}
 }
-@media(orientation:landscape) and (max-height:480px){#home{row-gap:6px}.daily{min-height:64px;padding:8px 14px}.sec{min-height:44px}}
+@media(orientation:landscape) and (max-height:480px){#home{row-gap:4px}#home .tag{display:none}#acts{gap:6px}.daily{min-height:64px;padding:8px 14px}.sec{min-height:44px}}
 </style>
 <main id="home" class="screen">
   <div class="top"><button class="ic mute" aria-label="Mute sound"></button></div>
@@ -78,9 +78,11 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
     <button id="bDaily" class="daily"><svg class="map" id="dMap" aria-hidden="true"></svg><span><b>Daily Circuit</b><span id="dInfo" class="num"></span></span><span id="dMedal"></span></button>
     <button id="bTracks" class="sec">Circuits <span id="cInfo"></span></button>
     <div class="foot">
+      <button id="bHelp" class="quiet" aria-pressed="true"><i class="sw"></i>Steer help</button>
+      <button id="bChase" class="quiet" aria-pressed="true"><i class="sw"></i>Turn view</button>
       <button id="bAuto" class="quiet" aria-pressed="true"><i class="sw"></i>Auto gas</button>
-      <button id="bMore" class="quiet">More Games</button>
     </div>
+    <button id="bMore" class="quiet" style="align-self:center;margin-top:-8px">More Games</button>
   </div>
 </main>
 
@@ -400,6 +402,18 @@ const Physics = (() => {
     let v = 999; for (let k = 0; k < 64; k += 2) { const q = T.lk[(c.i + k) % n], vc = Math.min(560, q > 1e-5 ? o.w / Math.sqrt(q) : 560); const a = Math.sqrt(vc * vc + 2 * o.dec * k * T.ds); if (a < v) v = a; }
     return { steer: clamp(err * o.p, -1, 1), gas: c.spd < v, brake: c.spd > v * 1.07, hand: false };
   }
+  // Steering help: taps nudge instead of yanking, the car lines itself up with the road when you let go,
+  // it can't be turned far past the corner, and it eases off before bends that are too tight for its speed.
+  function help(c, T, u) {
+    c.idle = u.steer ? 0 : (c.idle ?? 9) + H; c.hs = c.hs || 0; c.hs += clamp(u.steer - c.hs, -12 * H, 12 * H); if (u.steer && c.hs * u.steer < 0) c.hs = 0;
+    const n = T.n, j = (c.i + Math.round((44 + c.spd * .2) / T.ds)) % n, k = (c.i + Math.round((20 + c.spd * .3) / T.ds)) % n;
+    const aim = wrap(Math.atan2(T.ly[j] - c.y, T.lx[j] - c.x) - c.a), road = wrap(Math.atan2(T.ty[k], T.tx[k]) - c.a);
+    let steer = c.hs;
+    if (!u.steer) { const g = c.idle < 1 ? .85 : .45; steer = Math.abs(aim) < 1.5 ? clamp(aim * 2.6, -g, g) : 0; } // fades if you stop driving
+    else if (road * u.steer < -.45) steer *= clamp(1 - (-road * u.steer - .45) / .5, 0, 1);
+    let v = 999; for (let q = 0; q < 56; q += 2) { const z = T.lk[(c.i + q) % n]; if (z > 1e-5) v = Math.min(v, Math.sqrt(21 * 21 / z + 2 * 380 * q * T.ds)); }
+    return { steer, hand: u.hand, brake: u.brake || (c.spd > v * 1.08 && !u.hand), gas: u.gas && c.spd < v };
+  }
   const styles = []; for (const w of [20, 23, 26, 30, 36]) for (const lead of [.2, .27, .34]) styles.push({ w, look: 46, lead, p: 3.6, dec: 380 });
   function par(T) { // deterministic: same track in, same ghost out
     if (T.par) return T.par; let best = null;
@@ -413,7 +427,7 @@ const Physics = (() => {
   const rec = (g, c) => g.push(Math.round(c.x), Math.round(c.y), Math.round(c.a * 100), c.slide ? 1 : 0);
   const targets = T => { const p = par(T).t, r = v => Math.round(v * 20) / 20; return { gold: r(p * 1.03), silver: r(p * 1.13), bronze: r(p * 1.32) }; };
   const medal = (T, t) => { const g = targets(T); return t <= g.gold ? 'Gold' : t <= g.silver ? 'Silver' : t <= g.bronze ? 'Bronze' : ''; };
-  return { H, TOP, spawn, step, drive, par, rec, targets, medal, locate };
+  return { H, TOP, spawn, help, step, drive, par, rec, targets, medal, locate };
 })();
 
 /* ================= SOUND ================= */
@@ -455,7 +469,7 @@ const SoundEngine = (() => {
 /* ================= GAME STATE ================= */
 const GameState = {
   mode: 'home', T: null, idx: -1, date: '', car: null, t: 0, count: 0, rec: [], recN: 0,
-  ref: null, refKind: '', gi: 0, sector: 0, delta: null, popT: 0, slow: 0, sumT: -1, result: null, auto: Storage.get('auto', true) !== false,
+  ref: null, refKind: '', gi: 0, sector: 0, delta: null, popT: 0, slow: 0, sumT: -1, result: null, auto: Storage.get('auto', true) !== false, help: Storage.get('help', true) !== false, chase: Storage.get('chase', true) !== false,
   // ref = the lap being chased, with its progress round the track worked out for live deltas
   setRef(T, b, kind) {
     const g = b.g, m = g.length / 4, pr = new Float32Array(m), c = { x: g[0], y: g[1], i: 0, whole: 0 };
@@ -511,12 +525,12 @@ const Scenery = (() => {
 /* ================= RENDERER ================= */
 const Renderer = (() => {
   const cv = $('c'), x = cv.getContext('2d', { alpha: false }); let W = 0, HH = 0, D = 1;
-  const cam = { x: 0, y: 0, z: 1, lx: 0, ly: 0, shake: 0 };
+  const cam = { x: 0, y: 0, z: 1, lx: 0, ly: 0, shake: 0, r: -Math.PI / 2 };
   const parts = [], marks = [], conf = []; let mkAcc = 0, prevW = null;
   function size() { D = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; HH = innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(HH * D); }
   const paths = T => { if (T.path) return; T.path = new Path2D(Tracks.svgPath(T)); T.apx = new Path2D(); for (const [a, b, s] of T.apex) for (let i = a; i <= b; i++) { const j = i % T.n, o = (T.half - 4) * s, X = T.x[j] - T.ty[j] * o, Y = T.y[j] + T.tx[j] * o; i === a ? T.apx.moveTo(X, Y) : T.apx.lineTo(X, Y); } };
   const baseZoom = () => clamp(Math.sqrt(W * HH) / 720, .62, 1.6);
-  function reset(c) { parts.length = marks.length = conf.length = 0; prevW = null; cam.x = c.x; cam.y = c.y; cam.lx = cam.ly = 0; cam.z = baseZoom() * 1.16; cam.shake = 0; }
+  function reset(c) { parts.length = marks.length = conf.length = 0; prevW = null; cam.x = c.x; cam.y = c.y; cam.lx = cam.ly = 0; cam.z = baseZoom() * 1.16; cam.shake = 0; cam.r = c.a; }
   function add(p) { if (parts.length > 240) parts.shift(); parts.push(p); }
   const rn = v => (Math.random() - .5) * v;
   function emit(c, dt) { // tyre marks, smoke and exhaust
@@ -534,6 +548,12 @@ const Renderer = (() => {
     cam.shake *= Math.exp(-9 * dt);
   }
   function follow(c, dt) {
+    if (G.chase) {
+      const T = G.T, j = (c.i + Math.round((20 + c.spd * .22) / T.ds)) % T.n, i = c.i, a = Math.atan2(T.ty[i] + T.ty[j], T.tx[i] + T.tx[j]);
+      cam.r = wrap(cam.r + wrap(a - cam.r) * (1 - Math.exp(-4.2 * dt)));
+      const q = 1 - Math.exp(-16 * dt); cam.x += (c.x + c.vx * .05 - cam.x) * q; cam.y += (c.y + c.vy * .05 - cam.y) * q;
+      cam.z += (baseZoom() * (1.08 - .2 * Math.min(1.2, c.spd / 365)) - cam.z) * (1 - Math.exp(-2.2 * dt)); return;
+    }
     const k = 1 - Math.exp(-3.2 * dt), look = Math.min(W, HH) / baseZoom() * .00078; // a closer camera needs to look further ahead
     cam.lx += (c.vx * look - cam.lx) * k; cam.ly += (c.vy * look * (HH > W ? 1.35 : 1) - cam.ly) * k;
     const q = 1 - Math.exp(-14 * dt); cam.x += (c.x + cam.lx - cam.x) * q; cam.y += (c.y + cam.ly - cam.y) * q;
@@ -560,7 +580,7 @@ const Renderer = (() => {
   function grid(x0, y0, x1, y1, col) { const S = 90; x.beginPath(); for (let a = Math.floor(x0 / S) * S; a < x1; a += S) { x.moveTo(a, y0); x.lineTo(a, y1); } for (let b = Math.floor(y0 / S) * S; b < y1; b += S) { x.moveTo(x0, b); x.lineTo(x1, b); } x.strokeStyle = col; x.lineWidth = 1; x.stroke(); }
   // Things with height lean away from the middle of the view, which gives a flat map some depth.
   function scenery(sc, X, Y, z) {
-    const th = sc.th, vx0 = cam.x - X / z - 90, vy0 = cam.y - Y / z - 90, vx1 = cam.x + (W - X) / z + 90, vy1 = cam.y + (HH - Y) / z + 90, inView = o => o.x > vx0 && o.x < vx1 && o.y > vy0 && o.y < vy1;
+    const th = sc.th, cr = G.chase ? Math.cos(-cam.r - Math.PI / 2) : 1, sr = G.chase ? Math.sin(-cam.r - Math.PI / 2) : 0, inView = o => { const a = o.x - cam.x, b = o.y - cam.y, u = X + (a * cr - b * sr) * z, v = Y + (a * sr + b * cr) * z, m = 90 * z; return u > -m && u < W + m && v > -m && v < HH + m; };
     x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); for (const o of sc.items) if (o.k === 't' && inView(o)) { x.moveTo(o.x + 4 + o.r, o.y + 5); x.arc(o.x + 4, o.y + 5, o.r, 0, TAU); } x.fill();
     for (const [f, a] of [[1, .55], [.62, .95]]) { x.globalAlpha = a; x.fillStyle = th.t; x.beginPath(); for (const o of sc.items) if (o.k === 't' && inView(o)) { const lx = o.x + (o.x - cam.x) * o.z * (2 - f), ly = o.y + (o.y - cam.y) * o.z * (2 - f); x.moveTo(lx + o.r * f, ly); x.arc(lx, ly, o.r * f, 0, TAU); } x.fill(); }
     x.globalAlpha = 1;
@@ -580,15 +600,20 @@ const Renderer = (() => {
   function world(T, X, Y, z, race, c, cs, gh) {
     const th = Scenery.theme(T), sc = race ? Scenery.make(T) : null;
     x.setTransform(D, 0, 0, D, 0, 0); x.fillStyle = th.bg; x.fillRect(0, 0, W, HH);
-    x.save(); x.translate(X, Y); x.scale(z, z); x.translate(-cam.x, -cam.y);
-    grid(cam.x - X / z, cam.y - Y / z, cam.x + (W - X) / z, cam.y + (HH - Y) / z, th.grid);
+    x.save(); x.translate(X, Y); x.scale(z, z); const turn = race && G.chase; if (turn) x.rotate(-cam.r - Math.PI / 2); x.translate(-cam.x, -cam.y);
+    const far = Math.hypot(W, HH) / z; if (turn) grid(cam.x - far, cam.y - far, cam.x + far, cam.y + far, th.grid); else grid(cam.x - X / z, cam.y - Y / z, cam.x + (W - X) / z, cam.y + (HH - Y) / z, th.grid);
     if (sc) scenery(sc, X, Y, z);
     paths(T); x.lineJoin = 'round'; const w = T.half * 2;
     for (const [e, col] of [[34, th.edge + '0d'], [20, th.edge + '17'], [11, th.edge + '38'], [5, th.edge]]) { x.lineWidth = w + e; x.strokeStyle = col; x.stroke(T.path); }
     x.lineWidth = w; x.strokeStyle = '#121a29'; x.stroke(T.path); x.lineWidth = w * .55; x.strokeStyle = '#141e30'; x.stroke(T.path);
     x.lineCap = 'round'; x.lineWidth = 11; x.strokeStyle = 'rgba(255,178,62,.2)'; x.stroke(T.apx); x.lineCap = 'butt'; x.lineWidth = 8; x.strokeStyle = '#ffb23e'; x.stroke(T.apx); x.setLineDash([9, 9]); x.strokeStyle = '#fff4dd'; x.stroke(T.apx); x.setLineDash([]);
     if (sc) { x.setLineDash([26, 34]); x.lineWidth = 2; x.strokeStyle = 'rgba(238,246,255,.09)'; x.stroke(T.path); x.setLineDash([]); trackside(sc); }
-    if (race) {
+    if (race) { // arrows on the road: white on straights, amber into a tight bend
+      const gap = Math.round(104 / T.ds), i0 = G.car.i;
+      for (let q = 1; q <= 9; q++) { const i = (Math.floor(i0 / gap) * gap + q * gap) % T.n; let k = 0; for (let a = 0; a < 20; a++) k = Math.max(k, Math.abs(T.kp[(i + a) % T.n])); const hot = k > 1 / 135, tx = T.tx[i], ty = T.ty[i], X = T.x[i], Y = T.y[i];
+        x.beginPath(); x.moveTo(X - tx * 9 - ty * 13, Y - ty * 9 + tx * 13); x.lineTo(X + tx * 5, Y + ty * 5); x.lineTo(X - tx * 9 + ty * 13, Y - ty * 9 - tx * 13);
+        x.lineWidth = 5; x.globalAlpha = (hot ? .75 : .28) * (1 - q / 11); x.strokeStyle = hot ? '#ffb23e' : '#cfe6ff'; x.stroke(); }
+      x.globalAlpha = 1;
       for (let s = 1; s < 4; s++) { const i = Math.round(T.n * s / 4), h = T.half - 3; x.beginPath(); x.moveTo(T.x[i] + T.ty[i] * h, T.y[i] - T.tx[i] * h); x.lineTo(T.x[i] - T.ty[i] * h, T.y[i] + T.tx[i] * h); x.lineWidth = 3; x.strokeStyle = G.sector >= s ? 'rgba(77,240,160,.55)' : 'rgba(238,246,255,.22)'; x.stroke(); }
       x.save(); x.translate(T.x[0], T.y[0]); x.rotate(Math.atan2(T.ty[0], T.tx[0])); const q = Math.round(w / 9), u = w / q; for (let a = 0; a < 2; a++) for (let b = 0; b < q; b++) { x.fillStyle = (a + b) % 2 ? '#eef6ff' : '#060913'; x.fillRect(10 + a * u, -T.half + b * u, u, u); } x.restore();
     }
@@ -610,7 +635,7 @@ const Renderer = (() => {
   }
   function race(dt) {
     const c = G.car; follow(c, dt); const s = calm ? 0 : cam.shake, gh = G.mode === 'race' ? G.ghostAt(G.t) : G.mode === 'count' ? G.ghostAt(0) : null;
-    world(G.T, W / 2 + rn(s), HH * (HH > W ? .5 : .53) + rn(s), cam.z, true, c, 1.3, gh); minimap(G.T, c, gh);
+    world(G.T, W / 2 + rn(s), HH * (G.chase ? (HH > W ? .66 : .7) : HH > W ? .5 : .53) + rn(s), cam.z, true, c, 1.3, gh); minimap(G.T, c, gh);
     for (const p of conf) { x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.min(1, p.l); x.fillStyle = p.c; x.fillRect(-4, -2.5, 8, 5 * Math.abs(Math.cos(p.r * 2)) + 1); x.restore(); }
     x.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -653,8 +678,9 @@ const Engine = (() => {
     $('dInfo').textContent = G.date + (b ? ' · ' + fmt(b.t) + 's' : ' · gold ' + fmt(Physics.targets(T).gold));
     $('dMedal').innerHTML = b && Physics.medal(T, b.t) ? medalSvg(Physics.medal(T, b.t)) : '<svg class="i" viewBox="0 0 24 24" width="26" height="26"><path d="M9 5l7 7-7 7"/></svg>';
     let n = 0; Tracks.defs.forEach(d => { if (Storage.best(d.id)) n++; }); $('cInfo').textContent = n ? n + ' of ' + Tracks.defs.length + ' raced' : Tracks.defs.length + ' tracks';
-    $('bAuto').setAttribute('aria-pressed', G.auto);
+    opts();
   }
+  const opts = () => { $('bAuto').setAttribute('aria-pressed', G.auto); $('bHelp').setAttribute('aria-pressed', G.help); $('bChase').setAttribute('aria-pressed', G.chase); };
   function tracks() {
     G.mode = 'tracks'; show('home', 0); show('tracks', 1);
     $('list').innerHTML = Tracks.defs.map((d, i) => { const T = Tracks.circuit(i), b = Storage.best(d.id), [vb, p] = mapSvg(T, 40); return `<button class="tk" data-i="${i}"><svg class="map" style="color:${Scenery.theme(T).edge}" viewBox="${vb}" aria-hidden="true">${p}</svg><b>${d.name}</b><span class="r num">${b ? `<span class="t">${fmt(b.t)}</span>${medalSvg(Physics.medal(T, b.t))}` : `<span>Gold ${fmt(Physics.targets(T).gold)}</span>`}</span></button>`; }).join('');
@@ -674,7 +700,7 @@ const Engine = (() => {
     const tg = Physics.targets(T), m = b ? Physics.medal(T, b.t) : '', nx = m === 'Gold' ? null : m === 'Silver' ? 'Gold' : m === 'Bronze' ? 'Silver' : 'Bronze';
     $('badge').innerHTML = medalSvg(nx || 'Gold'); $('badge').append(T.name + ' · ' + (nx ? fmt(tg[nx.toLowerCase()]) : 'Best ' + fmt(b.t)));
     const tch = document.body.classList.contains('touch');
-    $('hint').textContent = tch ? 'Hold a side to steer and slide. Hold both to handbrake.' : 'Arrows or A D steer · Space handbrake · R restart · P pause'; show('hint', !b);
+    $('hint').textContent = tch ? 'Tap a side to steer, hold it to slide. Follow the arrows.' : 'Arrows or A D steer · Space handbrake · R restart · P pause'; show('hint', !b);
     G.top = $('hud').getBoundingClientRect().bottom; hud();
   }
   // Pause freezes the lap clock and the car. Resuming gives a short "Ready" so your thumbs can settle.
@@ -725,7 +751,7 @@ const Engine = (() => {
     while (acc >= Physics.H) {
       acc -= Physics.H; const racing = G.mode === 'race';
       if (racing && G.t >= G.recN / 20 - 1e-9) { Physics.rec(G.rec, c); G.recN++; }
-      const p = c.prog; Physics.step(c, racing ? read() : { ...Physics.drive(c, T, topt), brake: c.spd > 230, gas: c.spd < 200 }, T);
+      const p = c.prog; Physics.step(c, racing ? (G.help ? Physics.help(c, T, read()) : read()) : { ...Physics.drive(c, T, topt), brake: c.spd > 230, gas: c.spd < 200 }, T);
       if (c.hit) { SoundEngine.playHit(c.hit); Renderer.burst(c.hx, c.hy, Math.min(14, c.hit / 22), 190, ['#9ff4ff', '#ffb23e']); Renderer.cam.shake = Math.min(7, c.hit / 45); }
       if (c.fired && racing) { SoundEngine.playBoost(c.fired); Renderer.burst(c.x - Math.cos(c.a) * 14, c.y - Math.sin(c.a) * 14, 10, 150, ['#2fe6ff', '#ffffff']); }
       if (!racing) continue;
@@ -762,7 +788,9 @@ const Engine = (() => {
     on('bDaily', () => start(-1)); on('bTracks', tracks); on('tBack', home); on('hHome', home); on('hPause', pause); on('pGo', resume); on('pRe', () => restart()); on('pHome', home); on('hRe', () => restart()); on('sRe', () => restart()); on('sHome', home);
     on('sNx', () => start(G.idx + 1 < Tracks.defs.length ? G.idx + 1 : -1)); on('sSh', share);
     on('bMore', () => { show('more', 1); $('mX').focus(); }); on('mX', () => { show('more', 0); $('bMore').focus(); });
-    on('bAuto', () => { G.auto = !G.auto; Storage.set('auto', G.auto); $('bAuto').setAttribute('aria-pressed', G.auto); toast(G.auto ? 'Auto gas on' : 'Auto gas off: hold Gas, Up or W'); });
+    on('bAuto', () => { G.auto = !G.auto; Storage.set('auto', G.auto); opts(); toast(G.auto ? 'Auto gas on' : 'Auto gas off: hold Gas, Up or W'); });
+    on('bHelp', () => { G.help = !G.help; Storage.set('help', G.help); opts(); toast(G.help ? 'The car helps you follow the road' : 'Full manual steering'); });
+    on('bChase', () => { G.chase = !G.chase; Storage.set('chase', G.chase); opts(); toast(G.chase ? 'The view turns with the road' : 'The view stays still'); });
     document.querySelectorAll('.mute').forEach(b => b.addEventListener('click', mute));
     $('list').addEventListener('click', e => { const b = e.target.closest('.tk'); if (b) { SoundEngine.init(); start(+b.dataset.i); } });
     $('mList').innerHTML = ['Split &amp; Slice', 'Nocturne Grid', 'Echo Maze', 'Beacon Drift', 'Ricochet Zero', 'Signal Override'].map(n => `<li><a href="https://samar-1402.github.io/" target="_blank" rel="noopener">${n}<svg class="i" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>`).join('');

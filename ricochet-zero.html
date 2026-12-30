@@ -75,16 +75,57 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .all{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:14px;border-radius:10px;border:1.5px solid var(--cyan);color:var(--cyan);font-weight:700;text-decoration:none}
 .all:hover{background:#5df2ff14}
 
-/* Result card */
-#card{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 10px);margin:auto;width:min(400px,calc(100% - 20px));background:var(--panel);border:1.5px solid #33456e;border-radius:16px;padding:18px;text-align:center;box-shadow:0 -10px 50px #02040acc;animation:up .28s ease-out}
-@keyframes up{from{transform:translateY(24px);opacity:0}}
-#card h2{margin:0;font-size:24px;line-height:1.1}
-#card .st{justify-content:center;gap:8px;margin:12px 0 8px}#card .st svg{width:38px;height:38px}
-#card .on{animation:pop .35s backwards}#card .on:nth-child(2){animation-delay:.12s}#card .on:nth-child(3){animation-delay:.24s}
-@keyframes pop{from{transform:scale(.2);opacity:0}60%{transform:scale(1.25)}}
-#card p{margin:0 0 14px;color:#c3d2ea;font-size:15px}
-#card div.r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#card .go{grid-column:1/-1}
+/* Reward screen */
+#card{--tone:#ffb52e;--tone2:#ff7a1f;position:absolute;inset:0;display:grid;place-items:center;overflow:hidden auto;touch-action:pan-y;padding:calc(var(--st) + 12px) 14px calc(var(--sb) + 12px);background:radial-gradient(90% 60% at 50% 38%,#0a1330d9,#04060ef2);animation:fade .25s}
+#card[data-s="2"]{--tone:#5df2ff;--tone2:#3f8cff}
+#card[data-s="1"]{--tone:#b9a4ff;--tone2:#6d5cff}
+@keyframes fade{from{opacity:0}}
+.sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#rays{position:absolute;left:50%;top:50%;width:1100px;height:1100px;margin:-690px 0 0 -550px;pointer-events:none;opacity:.2;background:repeating-conic-gradient(var(--tone) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 6%,transparent 56%);mask:radial-gradient(circle,#000 6%,transparent 56%);animation:spin 50s linear infinite}
+#card[data-s="1"] #rays{opacity:.08}
+@keyframes spin{to{transform:rotate(360deg)}}
+#rfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.prize{position:relative;width:min(372px,100%);padding-top:92px;animation:drop .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes drop{from{transform:translateY(60px) scale(.9);opacity:0}}
+#rStars{position:absolute;left:50%;top:0;width:min(330px,94%);transform:translateX(-50%);z-index:2;overflow:visible;pointer-events:none}
+#rStars .got{transform-box:fill-box;transform-origin:center;animation:land .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes land{0%{transform:scale(2.6) rotate(-50deg);opacity:0}35%{opacity:1}55%{transform:scale(.86) rotate(6deg)}}
+#rStars line{stroke-dasharray:1;stroke-dashoffset:1;stroke-linecap:round;animation:beam .17s linear both}
+@keyframes beam{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+#rStars .trace{animation:dim .7s 1.9s both}
+@keyframes dim{to{opacity:.0}}
+.plate{position:relative;padding:2px;background:linear-gradient(170deg,var(--tone),#2b3b63 34%,#1b2643 70%,var(--tone2));clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px)}
+.inner{padding:84px 18px 18px;text-align:center;background:radial-gradient(120% 60% at 50% 0,color-mix(in srgb,var(--tone) 24%,#121b33),#0c1326 70%);clip-path:polygon(21px 0,calc(100% - 21px) 0,100% 21px,100% calc(100% - 21px),calc(100% - 21px) 100%,21px 100%,0 calc(100% - 21px),0 21px)}
+#rTitle{margin:0;font-size:36px;line-height:1.05;font-weight:800;text-shadow:0 0 24px var(--tone)}
+#rSub{margin:5px 0 14px;font-size:15px;color:#c3d2ea}
+#rGoals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#rGoals div{position:relative;padding:10px 4px 8px;border-radius:10px;background:#060b18;box-shadow:inset 0 0 0 1.5px #26355a;animation:chip .35s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(1.25s + var(--i)*.09s)}
+@keyframes chip{from{transform:scale(.6);opacity:0}}
+#rGoals .met{box-shadow:inset 0 0 0 1.5px var(--tone)}
+#rGoals b{display:block;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}
+#rGoals .met b{color:var(--tone)}
+#rGoals span{font-size:13px;color:#9fb0cf}
+#rGoals .met::after{content:"";position:absolute;right:-3px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--tone) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23060b18' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#rProg{margin:14px 0 16px;font-size:14px;color:#9fb0cf;display:grid;grid-template-columns:1fr auto;gap:6px}
+#rProg b{color:var(--ink);font-variant-numeric:tabular-nums}
+#rProg span{text-align:left}
+#rProg i{grid-column:1/-1;height:9px;border-radius:5px;background:#060b18;box-shadow:inset 0 0 0 1px #26355a;overflow:hidden}
+#rProg u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff7a1f,#ffd45e);transition:width .8s cubic-bezier(.3,1,.4,1)}
+#cNext{position:relative;width:100%;display:flex;align-items:center;gap:14px;padding:9px 16px 9px 10px;border-radius:14px;text-align:left;color:#04121a;background:linear-gradient(#a2f9ff,#3fdcf2 55%,#25bfe0);box-shadow:0 6px 0 #0d6f8c,0 12px 34px #25d6f055;overflow:hidden;transition:transform .08s,box-shadow .08s}
+#cNext:hover{filter:brightness(1.08)}
+#cNext:active{transform:translateY(5px);box-shadow:0 1px 0 #0d6f8c}
+#cNext::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:28%;background:linear-gradient(100deg,transparent,#ffffffb0,transparent);animation:shine 3.2s 2s infinite}
+@keyframes shine{0%{left:-40%}35%,100%{left:130%}}
+#cNext canvas{position:static;width:42px;height:64px;flex:none;border-radius:6px;box-shadow:0 0 0 2px #04121a}
+#cNext span{flex:1;font-size:14px;font-weight:600;line-height:1.2}
+#cNext b{display:block;font-size:22px;font-weight:800;line-height:1.15}
+#cNext svg{width:28px;height:28px;stroke-width:3}
+.pair{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.pair button{min-height:58px;display:grid;place-items:center;align-content:center;gap:3px;border-radius:12px;font-size:14px;font-weight:700;color:#d5e1f5;background:linear-gradient(#22304f,#182340);box-shadow:0 4px 0 #0a1122,inset 0 1px 0 #43577f;transition:transform .08s,box-shadow .08s}
+.pair button:hover{color:#fff;background:linear-gradient(#2b3c62,#1d2a4c)}
+.pair button:active{transform:translateY(3px);box-shadow:0 1px 0 #0a1122}
+#rBest{position:absolute;right:4px;top:120px;z-index:4;padding:5px 12px;border-radius:7px;background:var(--pink);color:#fff;font-size:14px;font-weight:800;transform:rotate(9deg);box-shadow:0 4px 14px #0008;animation:land .5s 1.6s both}
+@media (max-height:640px){.prize{padding-top:66px}#rStars{width:min(260px,80%)}.inner{padding:68px 16px 14px}#rTitle{font-size:29px}#rSub{margin:3px 0 10px}#rProg{margin:10px 0 12px}.pair{margin-top:14px}.pair button{min-height:50px}#rBest{top:90px}}
 @media (max-height:560px){#acts{margin-top:16px;gap:8px}#title p{margin-top:12px}#msg{min-height:24px;font-size:14px}#acts .go{min-height:52px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -139,15 +180,25 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     </div>
   </section>
 
-  <section id="card" role="dialog" aria-label="Level complete" hidden>
-    <h2>Room cleared</h2>
-    <div class="st" id="cStars"></div>
-    <p id="cWhy"></p>
-    <div class="r">
-      <button class="btn go" id="cNext">Next room</button>
-      <button class="btn" id="cWatch">Watch Run</button>
-      <button class="btn" id="cRetry">Retry</button>
+  <section id="card" role="dialog" aria-modal="true" aria-label="Level complete" hidden>
+    <div class="sky"><div id="rays"></div></div>
+    <div class="prize">
+      <svg id="rStars" viewBox="0 0 330 176" role="img"></svg>
+      <b id="rBest" hidden>New best</b>
+      <div class="plate"><div class="inner">
+        <h2 id="rTitle"></h2>
+        <p id="rSub"></p>
+        <div id="rGoals"></div>
+        <div id="rProg"><span></span><b></b><i><u></u></i></div>
+        <button id="cNext"><canvas width="126" height="192"></canvas><span></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="pair">
+          <button id="cWatch"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Watch Run</button>
+          <button id="cRetry"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg>Retry</button>
+          <button id="cLevels"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Levels</button>
+        </div>
+      </div></div>
     </div>
+    <canvas id="rfx"></canvas>
   </section>
 </div>
 
@@ -539,6 +590,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
           tone('sine', f * 1.003, f * 1.003, .1, 1.5, k * .05, .05);
         });
       },
+      playStar(k) {
+        const f = [783.99, 987.77, 1318.51][k];
+        [1, 2, 3.01].forEach((m, i) => tone('sine', f * m, f * m, .24 / (i + 1), .7 - i * .15));
+        tone('triangle', 160, 70, .3, .12); hiss('highpass', 5200, .7, .14, .16);
+      },
+      playFlawless() { [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => tone('triangle', f, f, .13, .6, i * .07)); },
       playFail() { tone('sine', 120, 42, .55, .32); tone('triangle', 85, 38, .25, .26); hiss('lowpass', 260, .8, .35, .16); }
     };
   })();
@@ -589,8 +646,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     score() {
       const s = this.shot, all = s.shards.every(Boolean);
       if (all || this.firstTry) return { stars: 3, why: all ? 'Every shard collected' : 'Cleared on the first try' };
-      if (s.bounces <= this.level.par) return { stars: 2, why: `${s.bounces} bounce${s.bounces === 1 ? '' : 's'}, within par. Collect every shard for three stars.` };
-      return { stars: 1, why: `${s.bounces} bounces, par is ${this.level.par}. Collect every shard for three stars.` };
+      if (s.bounces <= this.level.par) return { stars: 2, why: 'Collect every shard for three stars' };
+      return { stars: 1, why: 'Stay within par for two stars' };
     }
   };
 
@@ -941,6 +998,116 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
   };
 
+  /* ===================== Reward =====================
+     The level-complete screen. A beam banks from star to star and each
+     star it reaches drops into place with a burst of shards. */
+  const Reward = (() => {
+    const $ = id => document.getElementById(id);
+    const POS = [[62, 104, 46], [165, 78, 64], [268, 104, 46]];
+    const TONES = [null, ['#b9a4ff', '#6d5cff', '#fff'], ['#5df2ff', '#3f8cff', '#fff'], ['#ffd45e', '#ff7a1f', '#ff3d9a', '#5df2ff', '#fff']];
+    let timers = [], bits = [], cv, g;
+
+    // A cut-gem star: ten facets, light on one side of each point, dark on the other.
+    function star([x, y, r], on) {
+      const pt = i => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .5 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q].map(v => v.toFixed(1)); };
+      const all = Array.from({ length: 10 }, (_, i) => pt(i)).join(' ');
+      if (!on) return `<polygon points="${all}" fill="#0a1022" stroke="#3a4b75" stroke-width="3" stroke-linejoin="round"/>`;
+      const light = ['#fff3bf', '#ffc53d', '#ffe07a', '#f59a1b', '#ffcf4d', '#e07c10', '#ffb52e', '#e88a14', '#ffd968', '#ffbe38'];
+      return `<polygon points="${all}" fill="#ffb52e" stroke="#7a3a00" stroke-width="9" stroke-linejoin="round"/>` +
+        light.map((c, i) => `<polygon points="${x},${y} ${pt(i)} ${pt((i + 1) % 10)}" fill="${c}" stroke="${c}" stroke-width=".7"/>`).join('') +
+        `<polygon points="${all}" fill="none" stroke="#fff6d6" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    const at = k => .42 + k * .3;      // when the beam reaches star k, seconds
+
+    function paintStars(n) {
+      let o = '<defs><radialGradient id="sg"><stop offset=".3" stop-color="#ff9a1f" stop-opacity=".75"/><stop offset="1" stop-color="#ff9a1f" stop-opacity="0"/></radialGradient></defs>';
+      o += POS.map(p => star(p, false)).join('');
+      const way = [[-30, -40], ...POS.slice(0, n), [[150, -90], [262, -90], [400, -60]][n - 1]];
+      let beam = '';
+      for (let i = 1; i < way.length; i++) {
+        const [ax, ay] = way[i - 1], [bx, by] = way[i], d = (at(i - 1) - .17).toFixed(2);
+        for (const [w, c] of [[12, '#5df2ff44'], [4, '#e9fdff']]) beam += `<line pathLength="1" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w}" style="animation-delay:${d}s"/>`;
+      }
+      o += `<g class="trace">${beam}</g>`;
+      o += POS.slice(0, n).map((p, k) => `<g class="got" style="animation-delay:${(at(k) - .06).toFixed(2)}s"><circle cx="${p[0]}" cy="${p[1]}" r="${p[2] * 1.45}" fill="url(#sg)"/>${star(p, true)}</g>`).join('');
+      $('rStars').innerHTML = o;
+      $('rStars').setAttribute('aria-label', `${n} of 3 stars`);
+    }
+
+    // A miniature of the next room, drawn from its real layout.
+    function paintNext(L) {
+      const c = $('cNext').firstElementChild, x = c.getContext('2d'), k = c.width / W;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1730'; x.fillRect(0, 0, c.width, c.height);
+      if (!L) { x.fillStyle = '#ffb52e'; x.font = '700 90px system-ui'; x.textAlign = 'center'; x.fillText('★', 63, 126); return; }
+      x.setTransform(k, 0, 0, k, 0, (c.height - H * k) / 2);
+      x.fillStyle = '#5df2ff';
+      for (const [bx, by, w, h, deg = 0] of L.blocks) { x.save(); x.translate(bx, by); x.rotate(deg * RAD); x.fillRect(-w / 2, -h / 2 - 5, w, h + 10); x.restore(); }
+      x.lineWidth = 15; x.strokeStyle = '#dcecff';
+      for (const q of L.glass) { x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[2], q[3]); x.stroke(); }
+      x.strokeStyle = '#ffb52e';
+      for (const q of L.gates) { const a = Physics.gateSegment(q, 0); x.beginPath(); x.moveTo(a.ax, a.ay); x.lineTo(a.bx, a.by); x.stroke(); }
+      x.fillStyle = '#ff3d9a'; for (const p of L.targets) { x.beginPath(); x.arc(p[0], p[1], 26, 0, TAU); x.fill(); }
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(L.emitter[0], L.emitter[1], 20, 0, TAU); x.fill();
+    }
+
+    function spray(x, y, n, power, tones, up = 0) {
+      if (Renderer.calm) return;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * TAU, v = power * (.3 + Math.random());
+        bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, r: 3 + Math.random() * 6, a: Math.random() * TAU, w: (Math.random() - .5) * 14, c: tones[Math.random() * tones.length | 0], age: 0, life: .9 + Math.random() * 1.3 });
+      }
+    }
+    function starSpot(k) {
+      const b = $('rStars').getBoundingClientRect(), o = $('card').getBoundingClientRect(), s = b.width / 330;
+      return [b.left - o.left + POS[k][0] * s, b.top - o.top + POS[k][1] * s];
+    }
+
+    function show({ n, stars, why, bounces, par, shards, shardMax, tries, best, before }) {
+      hide();
+      const first = (n - 1) - (n - 1) % 10 + 1;
+      let sum = 0; for (let i = first; i < first + 10; i++) sum += Storage.starsFor(i);
+      $('card').dataset.s = stars;
+      $('rTitle').textContent = ['', 'Room cleared', 'Sharp shot', 'Flawless'][stars];
+      $('rSub').textContent = why;
+      $('rBest').hidden = !best;
+      $('rGoals').innerHTML = [[bounces, `Par ${par}`, bounces <= par], [`${shards}/${shardMax}`, 'Shards', shards === shardMax], [tries, tries === 1 ? 'First try' : 'Tries', tries === 1]]
+        .map(([v, t, ok], i) => `<div class="${ok ? 'met' : ''}" style="--i:${i}"><b>${v}</b><span>${t}</span></div>`).join('');
+      $('rProg').children[0].textContent = Levels.CHAPTERS[(n - 1) / 10 | 0];
+      $('rProg').children[1].textContent = `${sum} / 30 stars`;
+      const bar = $('rProg').querySelector('u');
+      bar.style.transition = 'none'; bar.style.width = `${(sum - (stars - before > 0 ? stars - before : 0)) / .3}%`;
+      const more = n < Levels.COUNT;
+      $('cNext').children[1].innerHTML = more ? `Next room<b>Level ${n + 1}</b>` : 'That was the last one<b>All rooms</b>';
+      paintNext(more ? Levels.get(n + 1) : null);
+      paintStars(stars);
+      $('card').hidden = false; $('card').scrollTop = 0;
+      cv = $('rfx'); g = cv.getContext('2d');
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; g.setTransform(d, 0, 0, d, 0, 0);
+      for (let k = 0; k < stars; k++) later(at(k), () => { SoundEngine.playStar(k); spray(...starSpot(k), 20, 230, TONES[3], 60); });
+      if (stars === 3) later(at(2) + .22, () => { for (let k = 0; k < 3; k++) spray(...starSpot(k), 34, 420, TONES[3], 210); SoundEngine.playFlawless(); });
+      later(1.5, () => { bar.style.transition = ''; bar.style.width = `${sum / .3}%`; });
+    }
+    function later(s, fn) { timers.push(setTimeout(fn, s * 1000)); }
+    function hide() { timers.forEach(clearTimeout); timers = []; bits = []; $('card').hidden = true; }
+
+    function draw(dt) {
+      if (!g || $('card').hidden || (!bits.length && !draw.dirty)) return;
+      draw.dirty = bits.length > 0;
+      g.clearRect(0, 0, cv.width, cv.height);
+      for (let i = bits.length; i--;) {
+        const p = bits[i];
+        if ((p.age += dt) > p.life) { bits.splice(i, 1); continue; }
+        p.vy += 620 * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.1 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(p.a * 1.7));
+        g.globalAlpha = Math.min(1, (p.life - p.age) * 3); g.fillStyle = p.c;
+        g.beginPath(); g.moveTo(p.r, 0); g.lineTo(-p.r * .7, p.r * .7); g.lineTo(-p.r * .4, -p.r * .8); g.fill(); g.restore();
+      }
+    }
+    return { show, hide, draw };
+  })();
+
   /* ===================== Engine ===================== */
   const Engine = (() => {
     const $ = id => document.getElementById(id), S = GameState;
@@ -953,7 +1120,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       S.screen = name;
       for (const id of ['title', 'levels', 'more']) $(id).hidden = id !== name;
       $('hud').hidden = $('foot').hidden = name !== 'play';
-      $('card').hidden = true;
+      Reward.hide();
       if (name === 'title') {
         const n = nextRoom();
         $('bPlay').textContent = Storage.data.tries[1] ? `Continue, room ${n}` : 'Play';
@@ -1000,7 +1167,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     function restart() {
       if (S.screen !== 'play') return;
-      S.reset(); $('card').hidden = true; say(idleText());
+      S.reset(); Reward.hide(); say(idleText());
     }
     function fire() {
       if (S.screen !== 'play' || S.phase !== 'aim') return;
@@ -1008,7 +1175,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       kick();
     }
     function watch() {
-      $('card').hidden = true;
+      Reward.hide();
       S.fire(true); say('Watching your run at 1.5×', 'good'); SoundEngine.playFire();
       kick();
     }
@@ -1058,7 +1225,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       S.coast = Math.min(...S.level.segs.map(q => Physics.raySegment(s.x, s.y, s.dx, s.dy, q))) - 2;
       SoundEngine.playWin();
       if (S.replay) return;
-      const r = S.result = S.score();
+      const before = Storage.starsFor(S.n), r = S.score();
+      S.result = Object.assign(r, {
+        n: S.n, bounces: s.bounces, par: S.level.par, shards: s.shards.filter(Boolean).length, shardMax: s.shards.length,
+        tries: Storage.data.tries[S.n], before, best: before > 0 && r.stars > before
+      });
       Storage.data.stars[S.n] = Math.max(Storage.starsFor(S.n), r.stars);
       Storage.data.unlocked = Math.max(Storage.data.unlocked, Math.min(Levels.COUNT, S.n + 1));
       Storage.save();
@@ -1071,10 +1242,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     function card() {
       S.phase = 'card'; say('');
-      $('cStars').innerHTML = stars(S.result.stars);
-      $('cWhy').textContent = S.result.why;
-      $('cNext').textContent = S.n < Levels.COUNT ? 'Next room' : 'All rooms cleared';
-      $('card').hidden = false;
+      Reward.show(S.result);
     }
 
     function hud() {
@@ -1127,6 +1295,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       last = now;
       update(dt);
       Renderer.draw(dt);
+      Reward.draw(dt);
       requestAnimationFrame(frame);
     }
 
@@ -1178,6 +1347,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       if (k === 'm' && !e.repeat) return toggleMute();
       if (k === 'escape') return show('title');
       if (S.screen !== 'play') return;
+      if (S.phase === 'card' && k === 'enter' && document.activeElement.tagName !== 'BUTTON') return $('cNext').click();
       if (k === 'r' && !e.repeat) restart();
       else if (k === 'h' && !e.repeat) toggleHint();
       else if (S.phase === 'aim' && /^arrow(left|right|up|down)$/.test(k)) {
@@ -1215,6 +1385,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
       on('cNext', () => S.n < Levels.COUNT ? play(S.n + 1) : show('levels'));
       on('cWatch', watch);
       on('cRetry', restart);
+      on('cLevels', () => show('levels'));
       document.querySelectorAll('[data-mute]').forEach(b => b.addEventListener('click', toggleMute));
       document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => show('title')));
       $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { chapter = +b.dataset.c; drawLevels(); } });
