@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Polar Clock</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #161d42 0%, #0a0d20 55%, #03040a 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #e6eaff;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  #readout {
+    position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; pointer-events: none; user-select: none; white-space: nowrap;
+  }
+  #time {
+    font-weight: 200; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 28px rgba(129, 140, 248, 0.55);
+  }
+  #time .colon { animation: blink 1s ease-in-out infinite alternate; }
+  #time .ampm { font-size: 0.22em; margin-left: 0.35em; opacity: 0.7; letter-spacing: 0.12em; vertical-align: 0.9em; }
+  @keyframes blink { to { opacity: 0.15; } }
+  #time .yr { display: block; font-size: 0.42em; font-weight: 400; color: #fbbf24; opacity: 1; letter-spacing: 0.3em; margin-top: 0.3em; text-shadow: 0 0 18px rgba(251, 191, 36, 0.6); }
+
+  #date {
+    margin-top: 0.9em; text-transform: uppercase;
+    letter-spacing: 0.28em; opacity: 0.6;
+  }
+
+  #mode {
+    position: fixed; top: 18px; right: 18px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e6eaff; padding: 8px 16px; border-radius: 999px;
+    font: 500 13px system-ui, sans-serif; letter-spacing: 0.1em;
+    cursor: pointer; backdrop-filter: blur(8px);
+    transition: background 0.2s;
+  }
+  #mode:hover { background: rgba(255, 255, 255, 0.14); }
+
+  #hint {
+    position: fixed; left: 0; right: 0; bottom: 14px; text-align: center;
+    font-size: 12px; letter-spacing: 0.12em; opacity: 0.35; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="readout">
+  <div id="time"></div>
+  <div id="date"></div>
+</div>
+<button id="mode" title="Switch 12h / 24h (or press H)">12h</button>
+<div id="hint">press H to switch 12h / 24h</div>
+
+<script>
+(() => {
+  const TAU = Math.PI * 2;
+  const START = -Math.PI / 2;
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const timeEl = document.getElementById('time');
+  const dateEl = document.getElementById('date');
+  const modeBtn = document.getElementById('mode');
+
+  let use24 = false;
+  let W = 0, H = 0, cx = 0, cy = 0, R = 0, inner = 0, band = 0;
+
+  // Outer -> inner
+  const RINGS = [
+    { label: 'SEC',   colors: ['#a3e635', '#2dd4bf'] },
+    { label: 'MIN',   colors: ['#fbbf24', '#f472b6'] },
+    { label: 'HOUR',  colors: ['#22d3ee', '#818cf8'] },
+    { label: 'DAY',   colors: ['#fb7185', '#f97316'] },
+    { label: 'MONTH', colors: ['#60a5fa', '#c084fc'] },
+    { label: 'YEAR',  colors: ['#e879f9', '#38bdf8'] },
+  ];
+
+  const stars = Array.from({ length: 180 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random() * 1.2 + 0.2,
+    p: Math.random() * TAU,
+    s: 0.5 + Math.random() * 2
+  }));
+
+  function layout() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2;
+    cy = H / 2;
+    R = Math.min(W, H) * 0.46;
+    inner = R * 0.34;
+    band = (R - inner) / RINGS.length;
+    timeEl.style.fontSize = (inner * 0.42) + 'px';
+    dateEl.style.fontSize = Math.max(10, inner * 0.11) + 'px';
+    lastKey = '';
+  }
+
+  function getFractions(now) {
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = now.getHours() + min / 60;
+    const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const dayInto = (now.getDate() - 1 + hr / 24) / dim;
+    const hourCount = use24 ? 24 : 12;
+
+    return [
+      { frac: sec / 60, count: 60 },
+      { frac: min / 60, count: 60 },
+      { frac: (use24 ? hr : hr % 12) / hourCount, count: hourCount },
+      { frac: dayInto, count: dim },
+      { frac: (now.getMonth() + dayInto) / 12, count: 12 },
+      { frac: (now - new Date(now.getFullYear(), 0, 1)) / (new Date(now.getFullYear() + 1, 0, 1) - new Date(now.getFullYear(), 0, 1)), count: 0 },
+    ];
+  }
+
+  function drawStars(t) {
+    for (const s of stars) {
+      const a = 0.2 + 0.6 * (0.5 + 0.5 * Math.sin((t / 1000) * s.s + s.p));
+      ctx.fillStyle = `rgba(200, 210, 255, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawGlow() {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
+    g.addColorStop(0, 'rgba(99, 102, 241, 0.20)');
+    g.addColorStop(0.5, 'rgba(56, 189, 248, 0.05)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.15, 0, TAU);
+    ctx.fill();
+  }
+
+  function drawTicks() {
+    ctx.save();
+    for (let k = 0; k < 60; k++) {
+      const a = START + (k / 60) * TAU;
+      const major = k % 5 === 0;
+      const len = major ? 11 : 4;
+      const r0 = R + 8, r1 = r0 + len;
+      ctx.strokeStyle = major ? 'rgba(200, 210, 255, 0.55)' : 'rgba(200, 210, 255, 0.18)';
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRing(r, lw, frac, ring, count) {
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    // Track
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.stroke();
+
+    // Unit dots
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    for (let k = 0; k < count; k++) {
+      const a = START + (k / count) * TAU;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, Math.max(0.7, lw * 0.07), 0, TAU);
+      ctx.fill();
+    }
+
+    if (frac > 0.0005) {
+      const end = START + frac * TAU;
+
+      // Gradient progress arc with glow
+      const grad = ctx.createConicGradient(START, cx, cy);
+      grad.addColorStop(0, ring.colors[0]);
+      grad.addColorStop(1, ring.colors[1]);
+      ctx.strokeStyle = grad;
+      ctx.shadowColor = ring.colors[1];
+      ctx.shadowBlur = lw * 1.4;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, START, end);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Bright head
+      const hx = cx + Math.cos(end) * r;
+      const hy = cy + Math.sin(end) * r;
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = lw * 1.2;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx, hy, lw * 0.28, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLabels() {
+    ctx.save();
+    ctx.font = `600 ${Math.max(9, band * 0.22)}px system-ui, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(230, 234, 255, 0.75)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+    ctx.shadowBlur = 6;
+    RINGS.forEach((ring, i) => {
+      const r = R - band * (i + 0.5);
+      ctx.fillText(ring.label, cx - band * 0.3, cy - r);
+    });
+    ctx.restore();
+  }
+
+  let lastKey = '';
+  let lastDate = '';
+  function updateText(now) {
+    let h = now.getHours();
+    const ap = h < 12 ? 'AM' : 'PM';
+    if (!use24) h = (h % 12) || 12;
+    const hh = String(h).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const key = hh + mm + ap + use24;
+    if (key !== lastKey) {
+      lastKey = key;
+      timeEl.innerHTML =
+        `${hh}<span class="colon">:</span>${mm}` +
+        (use24 ? '' : `<span class="ampm">${ap}</span>`) +
+        `<div class="yr">${now.getFullYear()}</div>`;
+    }
+    const dkey = now.toDateString();
+    if (dkey !== lastDate) {
+      lastDate = dkey;
+      dateEl.textContent = now.toLocaleDateString(undefined, {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+    }
+  }
+
+  function frame() {
+    const t = performance.now();
+    const now = new Date();
+
+    ctx.clearRect(0, 0, W, H);
+    drawStars(t);
+    drawGlow();
+    drawTicks();
+
+    const fracs = getFractions(now);
+    for (let i = 0; i < RINGS.length; i++) {
+      drawRing(R - band * (i + 0.5), band * 0.6, fracs[i].frac, RINGS[i], fracs[i].count);
+    }
+    drawLabels();
+    updateText(now);
+
+    requestAnimationFrame(frame);
+  }
+
+  function toggleMode() {
+    use24 = !use24;
+    modeBtn.textContent = use24 ? '24h' : '12h';
+    lastKey = '';
+  }
+
+  modeBtn.addEventListener('click', toggleMode);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'h' || e.key === 'H') toggleMode();
+  });
+  window.addEventListener('resize', layout);
+
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
