@@ -3,6 +3,7 @@
    A game with an empty url shows "Coming soon".
    In a game: <script src="more-games.js" data-game="gem-pots" data-button="#moreGames"></script>
    data-game is the game's id in GAMES (so it leaves itself out); data-button is the button that opens this.
+   Use a real <button>, never a link: the Claude app follows a tapped link as well as opening the pop-up.
    Or call MoreGames.open({ current: 'gem-pots', opener: button }) yourself. */
 (function () {
   'use strict';
@@ -115,6 +116,15 @@
       '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h13M10 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>';
     root.querySelector('.x').onclick = close;
     host.addEventListener('click', function (e) { if (e.composedPath()[0] === host) close(); });
+    // The Claude app only follows links it can see on the page itself, so pass each tap on to a plain link there
+    root.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest('a');
+      if (!link) return;
+      e.preventDefault();
+      var go = document.createElement('a');
+      go.href = link.href; go.target = '_blank'; go.rel = 'noopener'; go.hidden = true;
+      document.body.appendChild(go); go.click(); go.remove();
+    });
     ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mouseup', 'click', 'wheel'].forEach(function (t) {
       host.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
     });
