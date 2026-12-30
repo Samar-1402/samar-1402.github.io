@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse Daily</title>
+<script src="more-games.js" data-game="synapse-daily" data-button="#bMore"></script>
+<meta name="claude:search" content="Synapse Daily is a brain-training browser game with seven 30-second drills: mental math, concise wording, grid memory, one-line paths, finding the link between clues, hangman-style word rescue and odd one out. Three are picked each day. Players build a combo, earn a rank from S to C, keep a daily streak and climb levels in practice. Dark obsidian home screen, rich colour per drill. A daily puzzle or brain workout in the style of Elevate.">
+<meta name="description" content="A 90-second daily brain workout: seven quick drills for numbers, words, memory and logic. Train the spark.">
+<meta name="theme-color" content="#060913">
+<style>
+:root{color-scheme:dark;--bg:#060913;--ink:#f4f8ff;--soft:#b3c0d8;--veil:#ffffff14;--hair:#ffffff24;
+--cyan:#22e4ff;--amber:#ffc02e;--mag:#ff5fd4;--vio:#a59fff;--lime:#c9f25a;--blue:#7dbbff;--coral:#ff9068;--good:#5effb4;--bad:#ff6b7f;--dark:#080c16;--acc:var(--cyan);
+--out:cubic-bezier(.16,.84,.28,1);--spring:cubic-bezier(.3,1.45,.5,1);--io:cubic-bezier(.6,0,.2,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+h1,h2,h3,p{margin:0;font-weight:400}
+svg{display:block}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:fixed;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.screen{position:relative;width:100%;max-width:460px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:10px 20px 20px;display:flex;flex-direction:column}
+.math{--acc:var(--cyan)}.word{--acc:var(--amber)}.memory{--acc:var(--mag)}.line{--acc:var(--vio)}.thread{--acc:var(--lime)}.rescue{--acc:var(--blue)}.odd{--acc:var(--coral)}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--soft);flex:none;transition:color .2s,transform .2s var(--out)}
+.icon-btn:active{transform:scale(.86);color:#fff}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:12px 18px;border-radius:99px;font-weight:600;font-size:17px;background:var(--veil);text-align:center;transition:transform .25s var(--out),background .2s}
+.btn.solid{background:var(--ink);color:var(--dark)}
+.btn:active{transform:scale(.965)}
+@media(hover:hover){.icon-btn:hover{color:#fff}.btn:hover{background:#ffffff26}.btn.solid:hover{background:#fff}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ COLOUR FIELD: one background that the whole game shares ============ -->
+<style>
+#field,#field i{position:fixed;inset:0;pointer-events:none}
+#field i{opacity:0;transition:opacity 1s var(--io)}
+#field i.on{opacity:1}
+#field .home{background:linear-gradient(#ffffff08 1px,transparent 1px) center top/39px 39px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) center top/39px 39px,linear-gradient(#060913 20%,#0b1530)}
+#field .math{background:linear-gradient(#071021,#083a55 58%,#0a6680)}
+#field .word{background:linear-gradient(#120c14,#4d2a16 58%,#8a5312)}
+#field .memory{background:linear-gradient(#0f0a20,#45174f 58%,#861f6b)}
+#field .line{background:linear-gradient(#090a20,#24236a 58%,#4540ad)}
+#field .thread{background:linear-gradient(#0a120c,#1d3d22 58%,#456f1f)}
+#field .rescue{background:linear-gradient(#081026,#143668 58%,#2459ad)}
+#field .odd{background:linear-gradient(#160a10,#551d28 58%,#9a3d2e)}
+#field .win{background:radial-gradient(75% 48% at 0 100%,#0b86a8,transparent),radial-gradient(75% 48% at 100% 100%,#a82687,transparent),radial-gradient(60% 30% at 50% 108%,#d08a1e,transparent),linear-gradient(#060913,#141536)}
+#app{position:relative;z-index:1}
+</style>
+<div id="field" aria-hidden="true"><i class="home on"></i><i class="math"></i><i class="word"></i><i class="memory"></i><i class="line"></i><i class="thread"></i><i class="rescue"></i><i class="odd"></i><i class="win"></i></div>
+
+<div id="app">
+<!-- ============ HOME ============ -->
+<style>
+.top{display:flex;justify-content:flex-end;margin-right:-10px}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 0 14px}
+.hero svg{width:100%;max-height:17.500vh;overflow:visible}
+.hero h1{font-size:clamp(38px,11.500vw,50px);line-height:1.05;font-weight:300;letter-spacing:-.035em;margin-top:3px}
+.hero h1 b{font-weight:700}
+.hero p{color:var(--soft);font-size:15px;margin-top:3px}
+.hero .tag{font-size:23px;line-height:1.3;font-weight:600;letter-spacing:-.015em;margin-top:3px;align-self:center;background:linear-gradient(90deg,var(--cyan),var(--vio) 50%,var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+.edge{stroke:#ffffff1f;stroke-width:1}
+.path{fill:none;stroke-width:2.500;stroke-linecap:round}
+.pulse{fill:none;stroke:#fff;stroke-width:3.500;stroke-linecap:round;stroke-dasharray:14 600;animation:run 3.600s var(--io) infinite}
+@keyframes run{from{stroke-dashoffset:14}to{stroke-dashoffset:-340}}
+#daily{display:block;width:100%;text-align:left;border-radius:26px;padding:15px 22px;background:var(--cyan);color:#04121a;transition:transform .3s var(--out)}
+#daily:active{transform:scale(.97)}
+#daily .r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#daily b{font-size:25px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
+#daily .no{font-weight:500;font-size:17px}
+#daily .sub{margin-top:6px;font-weight:500;font-size:15px}
+.streak{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:15px;white-space:nowrap}
+.streak .ico{width:16px;height:16px;fill:currentColor;stroke:none}
+#daily.done{background:#5effb41c;color:var(--ink)}
+#daily.done .stamp{color:var(--good)}#daily.done .streak{color:var(--amber)}
+.prac{margin-top:14px}
+.prac h2{font-size:15px;color:var(--soft);text-align:center;margin-bottom:8px}
+.pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:6px}
+.pill{display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:500;font-size:14px;line-height:1.2;padding:0 0 2px}
+.pill small{font-size:13px;font-weight:400;color:var(--acc);margin-top:-5px}
+#gauntlet{--acc:#fff}
+.disc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent);transition:transform .35s var(--spring),background .2s,color .2s}
+.disc .ico{width:25px;height:25px}
+.pill:active .disc{transform:scale(.9);background:var(--acc);color:var(--dark)}
+@media(hover:hover){.pill:hover .disc{background:var(--acc);color:var(--dark);transform:scale(1.06)}}
+.quiet{align-self:center;color:var(--soft);min-height:44px;padding:0 16px;margin:2px 0 -14px;font-size:15px}
+</style>
+<main class="screen" id="home">
+  <div class="top">
+    <button class="icon-btn" id="bStats" aria-label="Stats"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></button>
+    <button class="icon-btn" id="bHelp" aria-label="How to play"><svg class="ico" viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500v.01"/></svg></button>
+    <button class="icon-btn js-mute"></button>
+  </div>
+  <div class="hero">
+    <svg id="net" viewBox="0 12 360 172" aria-hidden="true"></svg>
+    <h1><b>Synapse</b> Daily</h1>
+    <p class="tag">Train the spark.</p>
+    <p>Three drills, 90 seconds, once a day.</p>
+  </div>
+  <button id="daily"></button>
+  <section class="prac">
+    <h2>Practice mode</h2>
+    <div class="pills" id="pills"></div>
+  </section>
+  <button class="quiet" id="bMore">More games</button>
+</main>
+
+<!-- ============ PLAY ============ -->
+<style>
+#play{height:100vh;height:100dvh;min-height:470px;overflow:hidden}
+.hud{display:flex;align-items:center;margin:0 -10px}
+.hud .mid{flex:1;text-align:center}
+.hud h2{font-size:16px;line-height:1.2;font-weight:600}
+.dots{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:5px;font-size:13px;color:var(--soft);line-height:1}
+.dots i{width:6px;height:6px;border-radius:6px;background:#ffffff40}
+.dots i.on{width:18px;background:var(--acc)}.dots i.ok{background:#fff}
+.dots span.up{color:var(--good);font-weight:600}
+.bar{height:3px;border-radius:3px;background:var(--hair);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transform-origin:left}
+.low .bar i{background:var(--bad)}
+.tally{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:32px;font-weight:300;line-height:1.1;letter-spacing:-.02em}
+.tally small{font-size:15px;font-weight:600;color:var(--good);letter-spacing:0;margin-left:8px;display:inline-block;opacity:0}
+.low #hSec{color:var(--bad);font-weight:600}
+#strand{width:100%;height:auto;overflow:visible;margin-top:6px;flex:none}
+#strand .b{fill:none;stroke:var(--hair);stroke-width:1.500}
+#strand .l{fill:none;stroke:var(--acc);stroke-width:2.500;stroke-linecap:round;transition:stroke-dashoffset .45s var(--out)}
+#strand circle{fill:#2b3a55;stroke:#ffffff59;stroke-width:1.200;transform-box:fill-box;transform-origin:center;transition:fill .3s,stroke .3s,transform .45s var(--spring)}
+#strand circle.on{fill:var(--acc);stroke:var(--acc);transform:scale(1.25)}
+#strand text{fill:#ffffff8c;font-size:13px;font-weight:600;text-anchor:middle;transition:fill .3s}
+#strand text.on{fill:var(--acc)}
+#strand.drop circle{fill:var(--amber);stroke:var(--amber)}
+.arena{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;transition:opacity .35s}
+.q{flex:1;position:relative;min-height:0}
+.qi{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.q .k{color:var(--soft);font-size:16px}
+.q .big{font-size:clamp(46px,15vw,68px);font-weight:300;line-height:1.05;letter-spacing:-.045em;white-space:nowrap}
+.q .big.long{font-size:clamp(38px,12vw,54px)}
+.q .big b{font-weight:600;color:var(--acc)}
+.q .sent{font-size:clamp(23px,6.500vw,28px);line-height:1.4;font-weight:300;text-wrap:balance}
+.q mark{background:none;color:var(--acc);font-weight:600;background:linear-gradient(var(--acc),var(--acc)) 0 100%/100% 2px no-repeat;padding-bottom:2px}
+.q mark.fixed{color:var(--good);background:none;display:inline-block;animation:land .4s var(--spring)}
+@keyframes land{from{transform:translateY(-10px) scale(1.150);opacity:0}}
+.opts{display:grid;gap:10px;padding-top:8px}
+.opt{position:relative;min-height:64px;border-radius:99px;background:var(--veil);font-weight:500;font-size:19px;line-height:1.2;padding:10px 44px;transition:background .18s,color .18s,opacity .25s,transform .35s var(--out)}
+.math .opt{font-size:30px;font-weight:300;letter-spacing:-.02em}
+.opt span{display:inline-block}
+.opt kbd{display:none;position:absolute;left:24px;top:50%;translate:0 -50%;font:500 14px/1 system-ui;letter-spacing:0;color:#ffffff80}
+@media(hover:hover) and (pointer:fine){.opt kbd{display:block}.opt:not(.lock):hover{background:#ffffff29}}
+.opt:not(.lock):active{transform:scale(.97);background:#ffffff33}
+.opt.right{background:var(--good);color:#03170d;font-weight:600}
+.opt.show{background:var(--amber);color:#1d1300;font-weight:600}
+.opt.wrong{color:var(--bad);animation:nudge .32s}
+.opt.gone{opacity:0;transition:none}
+.opt.dim{opacity:.25;transform:scale(.96)}
+@keyframes nudge{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@media(max-height:600px){#card .slot{margin-bottom:18px}#cText{min-height:160px}.opt{min-height:54px}.opts{gap:8px}}
+.grid{display:grid;gap:10px;width:min(100%,340px,48vh);aspect-ratio:1;margin-top:6px}
+.cell{border-radius:22%;background:var(--veil);display:grid;place-items:center;font-size:30px;line-height:1;font-weight:300;color:var(--dark);transition:background .35s,color .2s,transform .4s var(--out);animation:tile .42s var(--out) backwards}
+@keyframes tile{from{transform:scale(.5);opacity:0}}
+.five{gap:8px}.five .cell{font-size:24px}
+.cell.lit{background:var(--mag);transform:scale(1.04);transition:background .15s,transform .4s var(--spring)}
+.cell.hit{background:#fff;transition:background .08s,transform .35s var(--spring);transform:scale(1.04)}
+.cell.show{background:var(--amber)}
+.cell.miss{background:#ff6b7f40;color:var(--bad);animation:nudge .32s}
+.cell.gone,.slot-l.gone{opacity:0;transition:none}
+.opts.two{grid-template-columns:1fr 1fr}
+.two .opt{min-height:96px;border-radius:26px;padding:8px 6px;font-size:19px}
+.two.six .opt{min-height:76px}
+.two .opt kbd{left:12px;top:16px}
+.clues{display:grid;grid-template-rows:repeat(5,1.38em);font-size:clamp(24px,7vw,30px);line-height:1.38;font-weight:300;color:#ffffffa6}
+.clues .now{color:#fff;font-weight:600}
+@media(max-height:600px){.clues{font-size:21px}.two .opt{min-height:74px}.two.six .opt{min-height:56px}}
+.word-l{display:grid;gap:5px;width:100%;margin-top:14px;justify-content:center}
+.slot-l{aspect-ratio:.82;border-radius:22%;background:var(--veil);display:grid;place-items:center;font-size:24px;font-weight:600;line-height:1;transition:background .25s,color .2s,transform .35s var(--spring)}
+.slot-l.gap{background:#ffffff0d;box-shadow:inset 0 -3px var(--acc)}
+.slot-l.hit{background:#fff;color:var(--dark);box-shadow:none;transform:scale(1.05)}
+.slot-l.show{background:var(--amber);color:#1d1300;box-shadow:none}
+.fuse{display:flex;gap:7px;width:160px;margin:12px 0 18px}
+.fuse i{flex:1;height:5px;border-radius:5px;background:var(--acc);transition:background .4s,opacity .4s}
+.fuse i.burnt{background:var(--bad);opacity:.28}
+.keys{display:grid;gap:9px;width:100%;max-width:350px}
+.key{height:54px;border-radius:16px;background:var(--veil);font-size:23px;font-weight:500;transition:background .18s,opacity .25s,transform .3s var(--out)}
+.key:active{transform:scale(.93);background:#ffffff33}
+.key.yes{background:#fff;color:var(--dark);opacity:.4}.key.nope{color:var(--bad);opacity:.3;animation:nudge .32s}
+@media(max-height:600px){.key{height:44px}.fuse{margin:8px 0 12px}}
+.board{position:relative;width:min(100%,340px,48vh);aspect-ratio:1;margin-top:4px;touch-action:none;cursor:pointer;border-radius:18px}
+.board svg{width:100%;height:100%;overflow:visible}
+.board .sq{fill:#ffffff17;transform-box:fill-box;transform-origin:center;transition:fill .25s;animation:tile .42s var(--out) backwards}
+.board .sq.in{fill:#a59fff3d}
+.board .seg{stroke:var(--acc);stroke-width:46;stroke-linecap:round;stroke-dasharray:100;animation:seg .12s ease-out}
+@keyframes seg{from{stroke-dashoffset:100}}
+.board .whole{fill:none;stroke-width:46;stroke-linecap:round;stroke-linejoin:round}
+.board .wall{stroke:#fff;stroke-width:9;stroke-linecap:round}
+.board .no circle{fill:#0b0c26;transition:fill .2s}.board .no text{fill:#fff;font-size:38px;font-weight:600;text-anchor:middle;dominant-baseline:central;transition:fill .2s}
+.board .no.on circle{fill:#fff}.board .no.on text{fill:#0b0c26}
+.board .no{transform-box:fill-box;transform-origin:center;animation:tile .45s var(--spring) backwards}
+.board .no.ask{animation:ask .4s}
+@keyframes ask{40%{transform:scale(1.28)}}
+.board .end{position:absolute;pointer-events:none}
+.skip{min-height:44px;padding:0 22px;color:var(--soft);font-size:16px;border-radius:99px}
+</style>
+<main class="screen" id="play" hidden>
+  <div class="hud">
+    <button class="icon-btn" id="bQuit" aria-label="Home"><svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></svg></button>
+    <div class="mid"><h2 id="hName"></h2><div class="dots" id="hDots"></div></div>
+    <button class="icon-btn js-mute"></button>
+  </div>
+  <div id="hTime"><div class="bar"><i id="hBar"></i></div>
+  <div class="tally num"><div><span id="hScore">0</span><small id="hAdd"></small></div><span id="hSec"></span></div></div>
+  <svg id="strand" viewBox="0 0 350 48" role="img"></svg>
+  <div class="arena" id="arena"></div>
+</main>
+
+<!-- ============ BETWEEN DRILLS ============ -->
+<style>
+#card{justify-content:center;text-align:center}
+.slot{width:128px;height:128px;margin:0 auto 30px}
+#cText{min-height:178px}
+#cText h2{font-size:44px;line-height:1.1;font-weight:300;letter-spacing:-.035em}
+#cText h2.sum{font-size:76px;line-height:1}
+#cText .of{color:var(--soft);margin-bottom:6px}
+#cText .how{color:var(--soft);font-size:18px;margin:12px auto 0;max-width:18em;text-wrap:balance}
+#cGo{position:relative;overflow:hidden;background:#ffffff1f;transition:opacity .4s,transform .25s var(--out)}
+#cGo.off,#cAlt.off{opacity:0;pointer-events:none}
+#cAlt{min-height:48px;margin-top:8px;color:var(--soft);font-size:16px;transition:opacity .4s}
+#cText .goal{color:var(--acc);margin:10px 0 24px;font-weight:500}
+#cGo i{position:absolute;inset:0;background:var(--acc);opacity:.45;transform:scaleX(0);transform-origin:left}
+#cGo span{position:relative}
+</style>
+<main class="screen" id="card" hidden>
+  <div class="slot" id="cSlot"></div>
+  <div id="cText"></div>
+  <button class="btn" id="cGo"><i id="cFill"></i><span class="num" id="cTxt"></span></button>
+  <button class="off" id="cAlt"></button>
+</main>
+
+<!-- ============ RESULTS ============ -->
+<style>
+.res-h{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-right:-10px}
+.res-h h2{font-size:16px;font-weight:600}
+.sumup{text-align:center;margin:auto 0 0}
+.rank{width:124px;height:124px;margin:0 auto 6px;position:relative;display:grid;place-items:center;font-size:66px;font-weight:300;line-height:1;color:var(--dark)}
+.rank svg.hex{position:absolute;inset:0;width:100%;height:100%}
+.rank .ico{position:relative;width:58px;height:58px}
+.rank span{position:relative}
+.sumup b{display:block;font-size:72px;line-height:1.05;font-weight:300;letter-spacing:-.045em}
+.sumup p{color:var(--soft);display:flex;justify-content:center;gap:14px;margin-top:2px}
+.sumup .streak{color:var(--amber)}
+.brk{margin:20px 0}
+.brk>div{padding:9px 0}
+.brk .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.brk .r{white-space:nowrap}.brk .r>b{font-weight:500}.brk .r span{color:var(--soft);font-size:15px}.brk .r span b{color:var(--ink);font-weight:600;font-size:17px;margin-left:8px}
+.brk .r .pb{color:var(--good);font-weight:600;font-size:14px;margin-left:6px}
+.brk .bar{margin-top:7px}
+.brk button{display:block;width:100%;text-align:left;padding:9px 0}.brk .has{padding:0}
+.brk .r .go{color:var(--acc);font-weight:600;font-size:15px;margin:0 auto 0 0}
+@media(max-width:380px){.brk .has .pb{display:none}}
+.brk .bar i{animation:grow .9s var(--out) backwards}
+@keyframes grow{from{transform:scaleX(0)}}
+.acts{display:grid;gap:10px;margin-bottom:auto}
+.acts .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#copyBox{width:100%;height:112px;background:#060913;color:var(--ink);border:1px solid var(--hair);border-radius:16px;padding:12px;font:inherit;user-select:text;-webkit-user-select:text}
+#nextIn{text-align:center;color:var(--soft);font-size:15px;min-height:22px}
+</style>
+<main class="screen" id="results" hidden></main>
+</div>
+
+<!-- ============ THE ORB: one object that carries the player through the workout ============ -->
+<style>
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#orb{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:var(--acc);color:var(--dark);display:grid;place-items:center;transition:background .6s var(--io);will-change:transform}
+#orb svg{grid-area:1/1;width:64px;height:64px;stroke-width:1.500;transition:opacity .25s,transform .45s var(--spring)}
+#orb svg.off{opacity:0;transform:scale(.4) rotate(-25deg)}
+#orb.dot svg{opacity:0}
+#orb .tick{stroke-width:2.200}
+#orb .tick path{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .45s .12s var(--io)}
+#orb .tick.off path{stroke-dashoffset:24;transition:none}
+.fly{position:absolute;display:grid;place-items:center;background:var(--good);color:#03170d;border-radius:99px;font-weight:600;overflow:hidden;white-space:nowrap}
+.spark{position:absolute;overflow:visible}
+.spark line{stroke-width:2;stroke-linecap:round}
+</style>
+<div id="fx" aria-hidden="true"><div id="orb" hidden></div></div>
+
+<!-- ============ MODALS + PAUSE (opaque, full screen) ============ -->
+<style>
+.modal{position:fixed;inset:0;z-index:10;background:#060913;overflow-y:auto;overscroll-behavior:contain;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal .in{max-width:460px;margin:0 auto;padding:10px 20px 32px;min-height:100%;display:flex;flex-direction:column;gap:18px}
+.modal header{display:flex;justify-content:space-between;align-items:center;margin-right:-10px}
+.modal h2{font-size:30px;font-weight:300;letter-spacing:-.03em}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;color:var(--soft);font-size:15px}
+.kv b{display:block;font-size:46px;line-height:1.05;font-weight:300;letter-spacing:-.03em;color:var(--ink)}
+.pbs div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}
+.pbs .ico{color:var(--acc)}.pbs b{margin-left:auto;font-size:22px;font-weight:300}
+.pbs em{font-style:normal;color:var(--acc);width:62px;text-align:right}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:14px;color:var(--soft)}
+.week i{display:grid;place-items:center;width:40px;max-width:100%;aspect-ratio:1;border-radius:50%;background:var(--veil);font-style:normal;font-weight:600;font-size:16px;margin:0 auto 6px;color:#7d8dac}
+.week i.on{background:var(--good);color:#03170d}
+.howl{display:grid;gap:14px}
+.howl>div{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center}
+.howl span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--dark)}
+.howl p,.note{color:var(--soft)}
+.games a{display:flex;align-items:center;gap:16px;min-height:58px;border-bottom:1px solid var(--hair);font-weight:500;font-size:18px;text-decoration:none}
+.games .ico{color:var(--acc);width:26px;height:26px}
+.games a::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--soft);border-width:1.500px 1.500px 0 0;rotate:45deg}
+.modal .btn{text-decoration:none}
+#pause .in{justify-content:center;text-align:center}
+#pause h2{font-size:44px}
+#pause p{color:var(--soft);margin-bottom:12px}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden><div class="in">
+  <header><h2 id="mTitle"></h2><button class="icon-btn" id="mClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="mBody" style="display:grid;gap:24px"></div>
+</div></div>
+<div class="modal" id="pause" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden><div class="in">
+  <h2 id="pTitle">Paused</h2><p id="pText"></p>
+  <button class="btn solid" id="pResume">Resume</button>
+  <button class="btn" id="pHome">Leave to home</button>
+</div></div>
+<div class="sr" role="status" id="live"></div>
+
+<script>
+(() => {
+'use strict';
+
+const DRILL_MS = 30000;
+const CARD_MS = 5000;
+const HUB = 'https://samar-1402.github.io/';
+const HUB_LABEL = 'samar-1402.github.io';
+const FIRST_DAY = Date.UTC(2026, 11, 29) / 864e5;   // Puzzle #1 = 29 Dec 2026
+const ORDER = ['math', 'word', 'memory', 'line', 'thread', 'rescue', 'odd'];   // every drill, in menu order
+const DRILLS = {
+  math:   { name: 'Speed Math',   short: 'Math', tag: 'Math', color: '#22e4ff', base: 10, step: 2, goal: 400, pass: 200, how: 'Solve it in your head and tap the answer.' },
+  word:   { name: 'Word Trim',    short: 'Clarity', tag: 'Words', color: '#ffc02e', base: 10, step: 2, goal: 400, pass: 200, how: 'Tap the shortest swap that keeps the meaning.' },
+  line:   { name: 'One Line', short: 'Line', tag: 'Line', color: '#a59fff', base: 20, step: 1, goal: 320, pass: 120, how: 'Draw one line through every square, meeting the numbers in order.' },
+  thread: { name: 'Common Thread', short: 'Thread', tag: 'Thread', color: '#c9f25a', base: 30, step: 1, goal: 400, pass: 150, how: 'What links the clues? Fewer clues, more points.' },
+  rescue: { name: 'Word Rescue', short: 'Rescue', tag: 'Rescue', color: '#7dbbff', base: 20, step: 1, goal: 320, pass: 120, how: 'Fill the missing letters before the fuse burns out.' },
+  odd:    { name: 'Odd One Out', short: 'Odd', tag: 'Odd one', color: '#ff9068', base: 10, step: 2, goal: 400, pass: 200, how: 'Tap the one that does not belong.' },
+  memory: { name: 'Memory Flash', short: 'Memory', tag: 'Memory', color: '#ff5fd4', base: 20, step: 1, goal: 320, pass: 120, how: 'Watch the numbered tiles, then tap them back in order.' }
+};
+// Which drills share the daily workout, and from which puzzle number. To add a drill later, add a new row:
+// past days keep their line-up. Three are dealt each day, so all of them come round equally often.
+const ROSTER = [
+  { from: 1, drills: ['math', 'word', 'memory'] },
+  { from: 2, drills: ['line', 'math', 'memory', 'word'] },
+  { from: 3, drills: ['thread', 'line', 'rescue', 'odd', 'math', 'memory', 'word'] }
+];
+function dailyOrder(day) {
+  const { from, drills } = ROSTER.filter(r => r.from <= day).pop(), at = (day - from) * 3;
+  return [0, 1, 2].map(i => drills[(at + i) % drills.length]);
+}
+// Levels 1 to 5 get harder at 30 seconds. From level 6 the clock also tightens, down to 16 seconds (22 for the slower puzzles).
+const levelMs = (l, drill) => DRILL_MS - Math.max(0, Math.min(['line', 'thread', 'rescue'].includes(drill) ? 4 : 7, l - 5)) * 2000;
+const levelNote = (drill, l) => l > 5 ? `Harder still, with ${levelMs(l, drill) / 1000} seconds.` : ({
+  math: ['', '', 'Bigger numbers from the start.', 'Three-digit sums join in.', 'Tougher percentages, closer answers.', 'The hardest numbers yet.'],
+  word: ['', '', 'Office phrases join in.', 'All office phrases.', 'No highlight. Find the wordy part yourself.', 'Office phrases, no highlight.'],
+  memory: ['', '', 'Straight to the big grid.', 'More tiles, shorter look.', 'A 5 by 5 grid.', 'Up to eight tiles.'],
+  line: ['', '', 'Straight to 4 by 4.', 'Walls you cannot cross.', 'All 5 by 5, with walls.', 'The first 6 by 6.'],
+  thread: ['', '', 'Wordplay joins in.', 'All wordplay, and slower clues.', 'Even longer between clues.', 'Think fast. Clues barely come.'],
+  rescue: ['', '', 'Longer words join in.', 'Long words, more gaps.', 'Six letters missing.', 'Almost every letter missing.'],
+  odd: ['', '', 'Closer calls join in.', 'All close calls.', 'Six to choose from.', 'Six close calls, harder numbers.']
+})[drill][l] || DRILLS[drill].how;
+const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  math: ico('<path d="M4 7h6M7 4v6M14.500 7H20M5 15l4.500 4.500M9.500 15L5 19.500M14.500 15.500H20M14.500 19H20"/>'),
+  word: ico('<path d="M4 6h16M4 12h5M4 18h9M13 9l7 6M20 9l-7 6"/>'),
+  memory: ico('<rect x="4" y="4" width="6.500" height="6.500" rx="1.500" fill="currentColor"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500" fill="currentColor"/>'),
+  flame: ico('<path d="M12 2c1 4 6 6.500 6 12a6 6 0 0 1-12 0c0-2.500 1.200-4 2.500-5.500.3 1.500 1 2.300 1.800 2.500C10 8 10.500 4.500 12 2z"/>'),
+  on: ico('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
+  off: ico('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>')
+};
+ICON.tick = ico('<path d="M5 12.500l4.700 4.700L19.500 7.500"/>');
+ICON.line = ico('<path d="M5 17V9.500a3.500 3.500 0 0 1 7 0v5a3.500 3.500 0 0 0 7 0V7"/><circle cx="5" cy="18.500" r="2" fill="currentColor"/><circle cx="19" cy="5.500" r="2" fill="currentColor"/>');
+ICON.thread = ico('<circle cx="12" cy="12" r="2.500" fill="currentColor"/><path d="M12 9.500V5M10 13.500l-4 3.500M14 13.500l4 3.500"/><circle cx="12" cy="4" r="1.500"/><circle cx="5" cy="18" r="1.500"/><circle cx="19" cy="18" r="1.500"/>');
+ICON.rescue = ico('<path d="M4 18h4M10 18h4M16 18h4M9 13l3-8 3 8M10.200 10.500h3.600"/>');
+ICON.odd = ico('<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><path d="M17 13.500l3.500 6.500h-7z" fill="currentColor"/>');
+const $ = id => document.getElementById(id);
+
+/* ================= RNG ================= */
+function mulberry32(a) {
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+const int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+function shuffle(r, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ================= CALENDAR ================= */
+const Calendar = {
+  today() { const d = new Date(); return Math.max(1, Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 - FIRST_DAY + 1); },
+  key(n) { return new Date((n + FIRST_DAY - 1) * 864e5).toISOString().slice(0, 10); },   // n -> YYYY-MM-DD
+  weekday(n) { return 'SMTWTFS'[new Date((n + FIRST_DAY - 1) * 864e5).getUTCDay()]; },
+  untilNext() {
+    const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    const s = Math.max(0, Math.ceil((m - d) / 1000)), p = x => String(x).padStart(2, '0');
+    return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+  }
+};
+
+/* ================= STORAGE ================= */
+const Storage = (() => {
+  const KEY = 'synapseDaily.v1';
+  const data = { muted: false, streak: 0, maxStreak: 0, lastDay: 0, played: 0, bestDaily: 0, bestGauntlet: 0,
+    pb: Object.fromEntries(ORDER.map(k => [k, 0])), level: Object.fromEntries(ORDER.map(k => [k, 1])), daily: null, progress: null, history: {} };
+  const num = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const okRes = r => r && typeof r === 'object' && ORDER.includes(r.drill);
+  const cleanRes = r => ({ drill: r.drill, score: num(r.score), right: num(r.right), total: num(r.total) });
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+      data.muted = s.muted === true;
+      for (const k of ['streak', 'maxStreak', 'lastDay', 'played', 'bestDaily', 'bestGauntlet']) data[k] = num(s[k]);
+      for (const k of ORDER) { data.pb[k] = num(s.pb && s.pb[k]); data.level[k] = Math.max(1, num(s.level && s.level[k])); }
+      if (s.daily && Array.isArray(s.daily.res) && s.daily.res.length === 3 && s.daily.res.every(okRes))
+        data.daily = { day: num(s.daily.day), score: num(s.daily.score), rank: /^[SABC]$/.test(s.daily.rank) ? s.daily.rank : rankFor(num(s.daily.score)), res: s.daily.res.map(cleanRes) };
+      if (s.progress && Array.isArray(s.progress.res) && s.progress.res.length < 3 && s.progress.res.every(okRes))
+        data.progress = { day: num(s.progress.day), res: s.progress.res.map(cleanRes) };
+      if (s.history && typeof s.history === 'object')
+        for (const k in s.history) if (/^\d+$/.test(k) && /^[SABC]$/.test(s.history[k])) data.history[k] = s.history[k];
+    } catch (e) { /* storage blocked or damaged: play on with defaults */ }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* session only */ } }
+  function streakNow() { return data.lastDay >= Calendar.today() - 1 ? data.streak : 0; }
+  function completeDaily(day, score, res) {
+    data.progress = null;
+    if (day > data.lastDay) {
+      data.streak = data.lastDay && day === data.lastDay + 1 ? data.streak + 1 : 1;
+      data.maxStreak = Math.max(data.maxStreak, data.streak);
+      data.lastDay = day;
+      data.played++;
+      data.bestDaily = Math.max(data.bestDaily, score);
+      data.daily = { day, score, rank: rankFor(score), res };
+      data.history[day] = rankFor(score);
+      for (const k in data.history) if (+k < day - 30) delete data.history[k];
+    }
+    save();
+  }
+  function record(res) {
+    const isPb = res.score > data.pb[res.drill];
+    if (isPb) { data.pb[res.drill] = res.score; save(); }
+    return isPb;
+  }
+  function unlock(drill, level) { if (level > data.level[drill]) { data.level[drill] = level; save(); return true; } return false; }
+  // Finished drills of today's unfinished workout, if they still match today's line-up.
+  function progress(day) {
+    const p = data.progress, order = dailyOrder(day);
+    return p && p.day === day && p.res.every((r, i) => r.drill === order[i]) ? p.res : [];
+  }
+  return { data, load, save, progress, streakNow, completeDaily, record, unlock };
+})();
+function rankFor(score) { return score >= 900 ? 'S' : score >= 600 ? 'A' : score >= 300 ? 'B' : 'C'; }
+
+/* ================= QUESTION BANK ================= */
+const QuestionBank = (() => {
+  // before | wordy phrase | after | tight answer | still wordy | changes the meaning
+  const parse = l => { const p = l.split('|'); return { pre: p[0], phrase: p[1], post: p[2], good: p[3], bad: [p[4], p[5]] }; };
+  const WORDS = `I left early|in order to|beat the traffic.|to|so as to|and still
+We are busy|at this point in time|.|now|at the present time|later
+The match stopped|due to the fact that|it rained.|because|owing to the fact that|until
+|In the event that|it rains, bring a coat.|If|In a case where|Before
+She called|with regard to|the invoice.|about|in reference to|before
+|In spite of the fact that|he was tired, he ran.|Although|Despite the fact that|Because
+He has|a large number of|old records.|many|a great quantity of|no
+|The majority of|shops close at nine.|Most|A larger part of|All
+Please|make a decision|today.|decide|come to a decision|agree
+They will|conduct an investigation into|the leak.|investigate|carry out a probe into|repair
+I will call you|in the near future|.|soon|before too much longer|often
+The bus was late|on a daily basis|.|daily|on each and every day|once
+|During the course of|dinner, the lights went out.|During|Throughout the course of|After
+She|has the ability to|speak five languages.|can|is able to|wants to
+We met|for the purpose of|planning the trip.|for|with the aim of|after
+|Until such time as|you hear back, wait here.|Until|Up to the time when|Unless
+This phone is|in close proximity to|the edge.|near|situated close to|over
+Let me|give you an explanation of|the rules.|explain|provide an outline of|change
+He arrived|at a later date|.|later|at some later time|early
+The two plans are|exactly the same|.|identical|the same as each other|similar
+We should|take into consideration|the cost.|consider|give thought to|reduce
+The team|came to the conclusion|that it works.|concluded|reached the conclusion|hoped
+|On account of|the storm, school is closed.|Because of|As a consequence of|Despite
+Send it|by means of|email.|by|through the use of|without
+There are|a small number of|seats left.|a few|a fairly small amount of|no
+She is|in possession of|the keys.|holding|the current holder of|missing
+We|are in agreement with|your plan.|agree with|are of one mind with|wrote
+It works|in the same way as|a zip.|like|in a manner similar to|near
+He spoke|in a loud manner|.|loudly|in a loud voice|often
+|Despite the fact that|it was late, we kept going.|Though|Even given the fact that|Since
+I am writing|with the intention of applying|for the job.|to apply|with a view to applying|after applying
+The shop is open|seven days a week|.|daily|every day of the week|weekly
+Can you|provide assistance to|the new staff?|help|give some support to|hire
+The screen is|blue in color|.|blue|of a blue color|bluish
+We need|advance planning|.|planning|planning ahead of time|money
+The report is|completely finished|.|finished|all totally finished|unfinished
+Please|return back|the form by Friday.|return|send back again|sign
+The|end result|was a draw.|result|final end result|start
+We got|a free gift|with the order.|a gift|a gift at no cost|a refund
+He gave|a brief summary|of the film.|a summary|a short brief summary|a copy
+She will|repeat again|the question.|repeat|say over again|answer
+They|joined together|the two ropes.|joined|connected together|cut
+|Prior to|the meeting, read this.|Before|In advance of|After
+|Subsequent to|the update, it froze.|After|Following on from|Before
+The sale lasts|for a period of|two weeks.|for|for the duration of|after
+There is no|reason why he|should wait.|reason he|reason as to why he|chance he
+We|made an attempt to|fix the tap.|tried to|made an effort to|forgot to
+The box is|large in size|.|large|of a large size|heavy
+He|is of the opinion that|it will snow.|thinks|holds the view that|knows
+|It is possible that|we will be late.|Perhaps|There is a chance that|Clearly
+Tell me|whether or not|you can come.|whether|as to whether or not|when
+Costs rose|at a rapid rate|.|quickly|with great rapidity|slightly
+The new rule|has an effect on|everyone.|affects|has an influence on|protects
+She is waiting|outside of|the station.|outside|on the outside of|inside
+|In light of the fact that|you helped, dinner is on me.|Since|In view of the fact that|Unless
+|With the exception of|Monday, I am free.|Except|Not including|Including
+We must|put an end to|the noise.|stop|bring to an end|record
+The path goes|all of the way|to the lake.|all the way|the whole of the way|halfway
+I|am in need of|a new charger.|need|have a need for|bought
+He finished|in a timely manner|.|on time|within the time allowed|in no hurry
+|Each and every|guest gets a badge.|Every|Each and every single|No
+The train leaves|at 9 a.m. in the morning|.|at 9 a.m.|in the morning at 9 a.m.|at 9 p.m.
+She|gave a response to|my email.|answered|sent a reply to|deleted
+The two sides|had a discussion about|pay.|discussed|held talks on the topic of|fixed
+We will|make use of|the spare room.|use|put to use|paint
+|In the absence of|a map, ask someone.|Without|When you are lacking|With`
+    .split('\n').map(parse);
+  // Office phrases, used from level 2 up.
+  const OFFICE = `Let us|touch base|on Friday.|talk|circle back|compete
+|At the end of the day|, sales matter most.|Ultimately|When all is said and done|This evening
+Please|reach out to|the client.|contact|get in touch with|replace
+We need to|think outside the box|.|be creative|come at it with fresh thinking|move offices
+I will|circle back to you|on Monday.|reply|get back in touch with you|visit
+We|do not have the bandwidth for|this.|lack time for|have no spare capacity for|see no value in
+Let us|have a conversation about|pay.|discuss|hold a discussion on the topic of|forget
+We must|move the needle on|costs.|cut|make a real dent in|track
+She|spearheaded the launch of|the app.|launched|took the lead in launching|tested
+The plan is|in the process of being|reviewed.|being|currently in the midst of being|rarely
+We|are currently experiencing|delays.|have|are at present facing|expect
+The team will|put together a draft of|the budget.|draft|come up with a first version of|approve
+Costs|have the potential to|rise.|may|are potentially able to|will
+Please|provide me with an update on|the order.|update me on|give me the latest status of|remind me of
+The data|serves as an indication|that demand fell.|suggests|acts as a sign|proves
+He is|responsible for the management of|payroll.|managing|in charge of the running of|auditing
+We|reached an agreement on|the price.|agreed on|came to an understanding about|argued over
+The change will|result in an increase in|sales.|raise|lead to some growth in|protect
+|On a going forward basis|, use the new form.|From now on|As we move into the future|For today only
+They|have a tendency to|pay late.|often|are generally inclined to|refuse to
+The report|provides a summary of|the risks.|summarizes|gives an overview of|ignores
+We|made the determination|to wait.|decided|arrived at the decision|asked
+|In the majority of cases|, refunds take a week.|Usually|Most of the time in practice|Always
+The deadline is|subject to change|.|flexible|open to being altered|overdue
+Send your|feedback and comments|by noon.|feedback|comments and any other feedback|invoice
+We have|reached full capacity|.|filled up|got to the maximum level|shut down
+The two teams|work in collaboration on|design.|share|jointly work together on|compete on
+Please|keep me in the loop on|this.|update me on|make sure I stay informed about|leave me out of
+We will|perform an analysis of|the results.|analyze|carry out an examination of|publish
+Her role|is inclusive of|training.|includes|also takes in the area of|excludes
+The fix|was not successful|.|failed|did not turn out to work|was late
+I|do not have any knowledge of|that deal.|know nothing of|am not in any way aware of|do not trust
+We should|give priority to|safety.|prioritize|place at the top of the list|review
+The vendor|failed to deliver on time|.|was late|did not meet the delivery date|was cheap
+|With reference to|your email, yes.|About|In connection with|Before
+The policy|is applicable to|all staff.|covers|has relevance for|helps
+We|have made significant progress on|the site.|have advanced|have come a long way with|have finished
+Please|be advised that|we close at five.|note that|be made aware of the fact that|hope that
+The budget is|insufficient in amount|.|too small|not at an adequate level|too large
+He|expressed his agreement with|the plan.|backed|stated that he was in favor of|wrote`
+    .split('\n').map(parse);
+
+  /* ----- Speed Math ----- */
+  const NUMFMT = n => n.toLocaleString('en-US');
+  function wrongs(r, ans, cands) {
+    // The answer lands lowest, middle or highest equally often, so "pick the middle one" never pays.
+    const pool = shuffle(r, [...new Set(cands)].filter(c => Number.isInteger(c) && c > 0 && c !== ans));
+    const low = pool.filter(c => c < ans), high = pool.filter(c => c > ans);
+    for (let step = 3; high.length < 2; step++) if (!high.includes(ans + step)) high.push(ans + step);
+    const below = Math.min(int(r, 0, 2), low.length);
+    return low.slice(0, below).concat(high.slice(0, 2 - below));
+  }
+  // [percent, price must be a multiple of]
+  const OFF = [[[10, 10], [50, 10], [20, 10]], [[20, 5], [25, 20], [30, 10], [10, 10]], [[15, 20], [35, 20], [40, 5], [25, 4], [30, 10]], [[15, 20], [35, 20], [45, 20], [60, 5], [75, 4]], [[15, 20], [35, 20], [65, 20], [45, 20], [12, 25]]];
+  const TIP = [[[10, 10], [20, 10]], [[15, 20], [20, 5]], [[15, 20], [18, 50], [12, 25]], [[15, 20], [18, 50], [12, 25], [22, 50]], [[18, 50], [12, 25], [22, 50], [16, 25]]];
+  const PCT = [[[10, 10], [50, 2], [25, 20]], [[20, 5], [30, 10], [75, 20], [5, 20]], [[15, 20], [60, 5], [35, 20], [45, 20], [75, 4]], [[35, 20], [45, 20], [65, 20], [12, 25], [85, 20]], [[35, 20], [18, 50], [65, 20], [12, 25], [85, 20], [24, 25]]];
+  const MATH = {
+    discount(r, t) {
+      const [p, m] = pick(r, OFF[t]), price = m * int(r, Math.ceil(20 / m), Math.floor([100, 120, 160, 260, 400][t] / m));
+      const cut = price * p / 100, a = price - cut;
+      return { k: 'Sale price', q: `${p}% off $${price}`, a, money: 1, w: [cut, price - p, a + 5, a - 5, a + 10, a - 10, a + 2, a - 2] };
+    },
+    tip(r, t) {
+      const [p, m] = pick(r, TIP[t]), bill = m * int(r, Math.ceil(20 / m), Math.floor([100, 120, 200, 300, 450][t] / m)), a = bill * p / 100;
+      return { k: 'Work out the tip', q: `${p}% of $${bill}`, a, money: 1, w: [a + 1, a - 1, a + 2, a - 2, a + 3, a * 2, a / 2] };
+    },
+    percent(r, t) {
+      const [p, m] = pick(r, PCT[t]), n = m * int(r, Math.ceil(20 / m), Math.floor([120, 160, 240, 360, 600][t] / m)), a = n * p / 100;
+      return { k: 'Quick percentage', q: `${p}% of ${n}`, a, w: [a + 5, a - 5, a + 10, a - 10, n - a, a + 2, a - 2] };
+    },
+    times(r, t) {
+      let x = [int(r, 4, 9), int(r, 12, 19), int(r, 16, 34)][t], y = [int(r, 6, 9), int(r, 3, 6), int(r, 4, 8)][t];
+      if (t > 2) { x = t > 3 ? int(r, 36, 89) : int(r, 24, 59); y = int(r, t > 3 ? 6 : 4, 9); }
+      const a = x * y;
+      return { k: 'Multiply', q: `${x} × ${y}`, a, w: [a + 10, a - 10, a + x, a - x, a + y, a - y] };
+    },
+    add(r, t) {
+      if (t > 2) {
+        const x = int(r, 120, t > 3 ? 780 : 380), y = int(r, 45, t > 3 ? 390 : 180), z = int(r, 12, 89), a = x + y - z;
+        return { k: 'Chain', q: `${x} + ${y} − ${z}`, a, w: [a + 10, a - 10, a + 20, a - 20, a + 2, a - 2] };
+      }
+      const x = int(r, 14, 59 + t * 20), y = int(r, 13, 39 + t * 10);
+      if (t < 1) return { k: 'Add', q: `${x} + ${y}`, a: x + y, w: [x + y + 10, x + y - 10, x + y + 1, x + y - 1, x + y + 2] };
+      const z = int(r, 6, t > 1 ? 29 : 12), a = t > 1 ? x + y - z : x + y + z;
+      return { k: 'Chain', q: `${x} + ${y} ${t > 1 ? '−' : '+'} ${z}`, a, w: [a + 10, a - 10, a + 2, a - 2, a + 1, a - 1] };
+    },
+    chain(r, t) {
+      const x = t > 2 ? int(r, 11, t > 3 ? 29 : 19) : int(r, 3, 9), y = int(r, 4, 9), z = int(r, 5, t > 1 ? 26 : 15), minus = r() < 0.5 && x * y > z + 2, a = x * y + (minus ? -z : z);
+      return { k: 'Chain', q: `${x} × ${y} ${minus ? '−' : '+'} ${z}`, a, w: [a + 10, a - 10, a + x, a - x, a + 1, a - 1, a + 2] };
+    },
+    split(r, t) {
+      const n = int(r, 3, [4, 6, 8, 9, 12][t]), a = int(r, 6, [14, 19, 26, 45, 75][t]);
+      return { k: `Split the bill ${n} ways`, q: `$${n * a} ÷ ${n}`, a, money: 1, w: [a + 1, a - 1, a + 2, a - 2, a + 3, a - 3] };
+    }
+  };
+  // Difficulty tier for questions 1-3, 4-7 and 8+, by level. Level 1 is also the daily workout.
+  const TIERS = [[0, 1, 2], [1, 2, 2], [2, 2, 3], [2, 3, 3], [3, 3, 4], [3, 4, 4], [4, 4, 4]];
+  function mathStream(r, level) {
+    const tiers = TIERS[Math.min(level, TIERS.length) - 1];
+    let i = 0, bag = [], last = '';
+    return () => {
+      const t = tiers[i < 3 ? 0 : i < 7 ? 1 : 2]; i++;
+      if (!bag.length) { bag = shuffle(r, Object.keys(MATH)); if (bag[bag.length - 1] === last) bag.unshift(bag.pop()); }
+      const type = last = bag.pop(), m = MATH[type](r, t);
+      const f = v => (m.money ? '$' : '') + NUMFMT(v);
+      const opts = shuffle(r, [m.a, ...wrongs(r, m.a, m.w)]);
+      return { type: 'choice', kicker: m.k, big: m.q, options: opts.map(f), answer: opts.indexOf(m.a) };
+    };
+  }
+
+  /* ----- Word Trim ----- */
+  function wordStream(r, deal, hide) {
+    let i = 0;
+    return () => {
+      const w = deal(i++), opts = shuffle(r, [w.good, ...w.bad]);
+      return { type: 'choice', word: w, hide, options: opts, answer: opts.indexOf(w.good) };
+    };
+  }
+  // The daily deck deals 16 fresh phrases a day from a deck reshuffled every 4 days.
+  function dailyDeck(n) {
+    const c = Math.floor((n - 1) / 4), off = ((n - 1) % 4) * 16, d = shuffle(mulberry32(hash('deck' + c)), WORDS);
+    return d.slice(off).concat(d.slice(0, off));
+  }
+  // Practice works through each whole deck before any phrase comes back.
+  const decks = {};
+  function draw(name) {
+    if (!decks[name] || !decks[name].length) decks[name] = shuffle(Math.random, BANKS[name]);
+    return decks[name].pop();
+  }
+  function wordLevel(r, l) {
+    return wordStream(r, i => draw(l === 1 ? 'WORDS' : l === 3 || l > 4 ? 'OFFICE' : i % 2 ? 'OFFICE' : 'WORDS'), l > 3);
+  }
+
+  /* ----- Memory Flash ----- */
+  // [grid size, tiles] for each round, by level
+  const MEM = [
+    [[3, 3], [3, 3], [3, 4], [4, 4], [4, 5], [4, 5], [4, 6]],
+    [[4, 4], [4, 4], [4, 5], [4, 5], [4, 6]],
+    [[4, 5], [4, 5], [4, 6], [4, 6], [4, 7]],
+    [[5, 5], [5, 6], [5, 6], [5, 7]],
+    [[5, 6], [5, 7], [5, 7], [5, 8]],
+    [[5, 7], [5, 7], [5, 8]]
+  ];
+  function memoryStream(r, level) {
+    const plan = MEM[Math.min(level, MEM.length) - 1], look = Math.max(0.65, 1 - Math.max(0, level - 2) * 0.07);
+    let i = 0;
+    return () => {
+      const [size, count] = plan[Math.min(i++, plan.length - 1)];
+      const seq = shuffle(r, Array.from({ length: size * size }, (_, k) => k)).slice(0, count);
+      return { type: 'memory', size, seq, show: Math.round((1300 + (count - 3) * 150) * look) };
+    };
+  }
+  /* ----- One Line -----
+     Start from a snake that fills the grid, then keep re-tying its ends. It always still fills the grid,
+     so every puzzle has at least one solution. Any other valid line counts too. */
+  const near = (c, n) => [c % n ? c - 1 : -1, c % n < n - 1 ? c + 1 : -1, c - n, c + n < n * n ? c + n : -1].filter(x => x >= 0);
+  // [grid size, numbers, walls] for each puzzle, by level
+  const LINES = [
+    [[3, 3, 0], [4, 5, 0], [4, 4, 0], [4, 4, 0], [5, 6, 0]],
+    [[4, 5, 0], [4, 4, 0], [5, 6, 0], [5, 6, 0]],
+    [[4, 4, 2], [5, 6, 3], [5, 6, 3]],
+    [[5, 6, 4], [5, 5, 4], [5, 5, 5]],
+    [[5, 5, 5], [5, 5, 6], [6, 8, 5]],
+    [[5, 5, 6], [6, 7, 6], [6, 7, 7]]
+  ];
+  function lineStream(r, level) {
+    const plan = LINES[Math.min(level, LINES.length) - 1];
+    let i = 0;
+    return () => {
+      const [n, count, walls] = plan[Math.min(i++, plan.length - 1)];
+      let p = Array.from({ length: n * n }, (_, k) => { const y = Math.floor(k / n); return y * n + (y % 2 ? n - 1 - k % n : k % n); });
+      for (let k = 0; k < n * n * 8; k++) {
+        if (r() < 0.5) p.reverse();
+        const at = p.indexOf(pick(r, near(p[0], n)));
+        if (at > 1) p = p.slice(0, at).reverse().concat(p.slice(at));
+      }
+      const gap = (n * n - 1) / (count - 1), stops = Array.from({ length: count }, (_, k) =>
+        p[k === 0 ? 0 : k === count - 1 ? n * n - 1 : Math.round(k * gap + (r() - 0.5) * gap * 0.7)]);
+      const free = [];
+      p.forEach((c, k) => near(c, n).forEach(d => { if (d > c && Math.abs(p.indexOf(d) - k) > 1) free.push([c, d]); }));
+      return { type: 'line', size: n, stops, walls: shuffle(r, free).slice(0, walls), path: p, base: n < 5 ? 20 : n < 6 ? 30 : 45 };
+    };
+  }
+
+  /* ----- Common Thread -----  clues from vague to plain | the link | two links that fit only the first clues */
+  const parseThread = l => { const p = l.split('|'); return { clues: p[0].split(','), good: p[1], bad: p.slice(2) }; };
+  const THREAD = `Piano,Map,Florida,Keyboard,Door|Things with keys|Musical instruments|Places to visit
+Shark,Comb,Saw,Zip,Mouth|Things with teeth|Sea creatures|Tools
+Potato,Needle,Storm,Spider,Face|Things with eyes|Vegetables|Sharp things
+Volcano,River,Cave,Bottle,Face|Things with a mouth|Landforms|Hot places
+Cliff,Clock,Coin,Watch,Person|Things with a face|Things that tick|Parts of a coast
+Table,Chair,Bed,Horse,Spider|Things with legs|Furniture|Things made of wood
+Website,Passport,Diary,Magazine,Book|Things with pages|Things online|Travel items
+Sunscreen,Ticket,Suitcase,Camera,Passport|Things for a trip|Beach gear|Things at a cinema
+Budget,Receipt,Payslip,Invoice,Balance sheet|Finance paperwork|Shopping items|Things you sign
+Mocha,Flat white,Americano,Latte,Espresso|Coffee orders|Paint colours|Types of chocolate
+Fuji,Kilimanjaro,Everest,Matterhorn,Mont Blanc|Mountains|Volcanoes|Camera brands
+Banana,Orange,Onion,Potato,Sticker|Things you peel|Fruits|Soup ingredients
+Lemon,Canary,Sunflower,Banana,School bus|Yellow things|Fruits|Birds
+Milk,Snow,Salt,Chalk,Polar bear|White things|Dairy products|Cold things
+Ladder,Ramp,Stairs,Escalator,Lift|Ways to go up|Builder's tools|Gym equipment
+Boots,Coat,Umbrella,Puddle,Cloud|Rainy day things|Winter clothes|Things in a wardrobe
+Fingerprint,Code,Face scan,PIN,Password|Ways to log in|Crime scene clues|Spy gadgets
+Chair,Minutes,Invite,Slides,Agenda|Parts of a meeting|Office furniture|Units of time
+Mercury,Mars,Venus,Saturn,Earth|Planets|Roman gods|Metals
+Bat,Owl,Moon,Stars,Street lights|Things you see at night|Flying animals|Sports gear
+Candle,Card,Cake,Balloon,Party hat|Birthday things|Things that melt|Bakery items
+Queen,King,Knight,Bishop,Pawn|Chess pieces|Playing cards|Medieval jobs
+Crane,Digger,Helmet,Cement,Scaffolding|Building site things|Birds|Cycling gear
+Shell,Wave,Towel,Sand,Bucket|Beach things|Parts of an egg|Bathroom items
+Court,Serve,Net,Umpire,Racket|Tennis words|Law words|Restaurant words`
+    .split('\n').map(parseThread);
+  const PLAY = `Key,Card,Dash,Skate,White|Goes before "board"|Goes before "hole"|Goes before "note"
+Hand,Note,Face,Cook,Text|Goes before "book"|Goes before "bag"|Goes before "shake"
+Bath,Bed,Class,Board,Mush|Goes before "room"|Goes before "time"|Goes before "tub"
+Day,Moon,Flash,Spot,High|Goes before "light"|Goes before "time"|Goes before "break"
+Home,Team,Net,Paper,Frame|Goes before "work"|Goes before "page"|Goes before "made"
+Air,Head,Dead,Pipe,Out|Goes before "line"|Goes before "port"|Goes before "lock"
+News,Wall,Sand,Toilet,Wrapping|Goes before "paper"|Goes before "flash"|Goes before "flower"
+Foot,Snow,Eye,Base,Basket|Goes before "ball"|Goes before "print"|Goes before "flake"
+Work,Fly,Place,Man,Wall|Goes after "fire"|Goes after "house"|Goes after "home"
+Rise,Flower,Glasses,Burn,Set|Goes after "sun"|Goes after "high"|Goes after "wall"
+Down,Fast,Out,Through,Even|Goes after "break"|Goes after "count"|Goes after "look"
+Time,Load,Head,Look,Draft|Goes after "over"|Goes after "down"|Goes after "up"
+Line,Ground,Stand,Wear,Cover|Goes after "under"|Goes after "head"|Goes after "back"
+Fall,Proof,Front,Colour,Melon|Goes after "water"|Goes after "rain"|Goes after "night"
+Ground,Yard,Pack,Stage,Bone|Goes after "back"|Goes after "play"|Goes after "school"
+Record,Promise,News,Silence,Habit|Things you can break|Things you can keep|Things you can hear
+Train,Ball,Cold,Fish,Thief|Things you can catch|Things that move|Things you can throw
+Curtains,Bath,Picture,Conclusion,Crowd|Things you can draw|Things in a house|Works of art
+Tap,River,Nose,Engine,Athlete|Things that run|Things with water|Parts of a house
+Bank,Library,Army,River,Tree|Things with branches|Places in a town|Public services
+Money,Question,Glass,Child,Eyebrow|Things you can raise|Things you can save|Things you can answer
+King,Tooth,Tree,Pineapple,Watch|Things with a crown|Royal family|Things with roots
+Bill,Rent,Compliment,Attention,Respects|Things you pay|Things due monthly|Kinds of praise
+Client,Target,Friend,Deadline,Expectations|Things you meet|People at work|Sales words`
+    .split('\n').map(parseThread);
+  function threadStream(r, deal, level) {
+    let i = 0;
+    return () => {
+      const t = deal(i++), opts = shuffle(r, [t.good, ...t.bad]);
+      return { type: 'choice', clues: t.clues, options: opts, answer: opts.indexOf(t.good), pace: [1700, 2000, 2300, 2800, 3300][Math.min(level, 5) - 1], base: 30 };
+    };
+  }
+
+  /* ----- Word Rescue ----- */
+  const parseClue = l => { const p = l.split('|'); return { word: p[0], clue: p[1] }; };
+  const SHORT = `BUDGET|Plan for spending
+PROFIT|Money left after costs
+SALARY|Your monthly pay
+CLIENT|A paying customer
+AGENDA|List for a meeting
+INVOICE|A bill you send
+MANAGER|Leads a team
+OFFICE|Place of work
+REPORT|Write-up of results
+EMAIL|It lands in your inbox
+PRINTER|Puts pages on paper
+MEETING|Could have been an email
+COFFEE|Morning fuel
+LAPTOP|Portable computer
+SCREEN|You are looking at one
+TRAVEL|Go places
+LUNCH|Midday break
+COMMUTE|Trip to work
+HOLIDAY|Time off
+PROJECT|Planned piece of work
+TARGET|A goal to hit
+REVIEW|Yearly talk about your work
+FOLDER|Holds your files
+BONUS|Extra pay
+MARKET|Where buyers meet sellers
+ROCKET|It goes to space
+GARDEN|Plants grow here
+WINDOW|Glass with a view
+PLANET|Earth is one
+KITCHEN|Room for cooking
+PILLOW|Rest your head on it
+GUITAR|It has six strings
+BRIDGE|It crosses a river
+DOCTOR|Sees patients
+TICKET|You need one to board
+WEATHER|Classic small talk`
+    .split('\n').map(parseClue);
+  const LONG = `SPREADSHEET|Rows and columns
+DEADLINE|Last possible day
+FORECAST|A look ahead, for sales or rain
+DASHBOARD|Charts at a glance
+STRATEGY|Long-term plan
+CUSTOMER|Always right, they say
+PASSWORD|Never share it
+CALENDAR|Shows your days
+FEEDBACK|Comments on your work
+INTERVIEW|Talk before a job offer
+PROMOTION|A step up at work
+NEGOTIATE|Talk terms
+COLLEAGUE|Works alongside you
+INSURANCE|Cover for bad luck
+WAREHOUSE|Stock is kept here
+INVENTORY|Goods in stock
+ALGORITHM|Step-by-step method
+ELEVATOR|Skip the stairs
+SIGNATURE|Your name at the bottom
+WORKSHOP|Hands-on session
+QUARTERLY|Four times a year
+CHECKLIST|Tick as you go
+HEADPHONES|They block out the office
+MILESTONE|Marker of progress
+LEADERSHIP|Guiding others
+CONFERENCE|Big industry gathering
+UNIVERSITY|Place for degrees
+RESTAURANT|Table for two, please
+PHOTOGRAPH|A moment, captured
+TELESCOPE|Brings stars closer
+ADVENTURE|An exciting trip
+BUTTERFLY|Once a caterpillar
+ASTRONAUT|Works in orbit
+CHOCOLATE|Sweet made from cocoa
+VOLUNTEER|Works for free
+BLUEPRINT|Plan for a building`
+    .split('\n').map(parseClue);
+  // [different letters missing, letters on the pad], by level
+  const GAPS = [[3, 8], [4, 10], [5, 10], [6, 12], [8, 12]];
+  function rescueStream(r, deal, level) {
+    const [missing, pad] = GAPS[Math.min(level, GAPS.length) - 1];
+    let i = 0;
+    return () => {
+      const { word, clue } = deal(i++), all = [...new Set(word)], hidden = shuffle(r, all).slice(0, Math.min(missing, all.length - 1));
+      const decoys = shuffle(r, [...'ABCDEFGHIKLMNOPRSTUVWY'].filter(c => !all.includes(c))).slice(0, pad - hidden.length);
+      return { type: 'letters', target: word, clue, hidden, keys: hidden.concat(decoys).sort(), lives: 3 };
+    };
+  }
+
+  /* ----- Odd One Out -----  family | kind | members. Two kinds from one family make a close call. */
+  const KINDS = `food|cheeses|Brie,Gouda,Feta,Cheddar,Halloumi,Parmesan
+food|types of pasta|Penne,Fusilli,Ravioli,Linguine,Macaroni,Lasagne
+food|breads|Naan,Baguette,Ciabatta,Roti,Focaccia,Brioche
+food|spices|Cumin,Turmeric,Paprika,Cardamom,Cinnamon,Saffron
+produce|fruits|Mango,Papaya,Banana,Grape,Cherry,Lychee
+produce|vegetables|Carrot,Spinach,Broccoli,Cabbage,Turnip,Cauliflower
+produce|nuts|Almond,Cashew,Walnut,Pecan,Hazelnut,Pistachio
+place|capital cities|Paris,Tokyo,Cairo,Ottawa,Lima,Canberra
+place|cities that are not capitals|Sydney,Mumbai,New York,Toronto,Barcelona,Dubai
+place|countries|Kenya,Brazil,Norway,Vietnam,Chile,Egypt
+place|rivers|Nile,Amazon,Danube,Ganges,Thames,Mekong
+work|stationery|Stapler,Pen,Notebook,Highlighter,Eraser,Ruler
+work|furniture|Desk,Chair,Sofa,Bookcase,Stool,Wardrobe
+work|computer parts|Keyboard,Monitor,Processor,Webcam,Touchpad,Motherboard
+work|jobs|Nurse,Pilot,Lawyer,Plumber,Chef,Dentist
+music|string instruments|Violin,Guitar,Cello,Harp,Banjo,Sitar
+music|wind instruments|Flute,Clarinet,Trumpet,Oboe,Saxophone,Bagpipes
+music|percussion|Bongo,Tabla,Snare,Timpani,Tambourine,Djembe
+music|dances|Salsa,Tango,Waltz,Foxtrot,Ballet,Flamenco
+animal|mammals|Whale,Bat,Otter,Camel,Kangaroo,Rabbit
+animal|birds|Penguin,Ostrich,Sparrow,Eagle,Parrot,Heron
+animal|reptiles|Cobra,Gecko,Crocodile,Tortoise,Iguana,Chameleon
+animal|insects|Ant,Beetle,Moth,Wasp,Termite,Ladybird
+sport|ball sports|Football,Cricket,Rugby,Basketball,Volleyball,Netball
+sport|sports without a ball|Judo,Swimming,Archery,Fencing,Cycling,Skiing
+science|planets|Saturn,Venus,Jupiter,Neptune,Uranus,Mars
+science|metals|Iron,Copper,Zinc,Nickel,Silver,Tin
+science|gases|Oxygen,Helium,Neon,Argon,Nitrogen,Hydrogen
+science|units|Metre,Litre,Kilogram,Volt,Watt,Second
+wear|headwear|Beret,Turban,Fedora,Beanie,Helmet,Sombrero
+wear|footwear|Sandal,Boot,Loafer,Trainer,Slipper,Clog
+wear|fabrics|Silk,Cotton,Denim,Linen,Wool,Velvet`
+    .split('\n').map(l => { const p = l.split('|'); return { family: p[0], name: p[1], items: p[2].split(',') }; });
+  const prime = n => { for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return n > 1; };
+  const times = m => ({ why: `multiples of ${m}`, is: n => n % m === 0 }), square = { why: 'square numbers', is: n => Number.isInteger(Math.sqrt(n)) };
+  const EVEN = { why: 'even', is: n => n % 2 === 0 }, ODD = { why: 'odd numbers', is: n => n % 2 === 1 }, PRIME = { why: 'prime numbers', is: prime };
+  const RULES = [[EVEN, ODD, times(5), times(10)], [times(3), times(4), times(6), times(7), square], [times(7), times(8), times(9), times(11), square, PRIME]];
+  const TRAITS = [EVEN, times(3), times(5), times(7), square, PRIME, { is: n => n < 10 }, { is: n => n > 99 }];
+  function oddNumbers(r, tier, count) {
+    for (;;) {
+      const rule = pick(r, RULES[tier]), nums = new Set(), max = [60, 80, 130][tier];
+      for (let g = 0; nums.size < count - 1 && g < 400; g++) { const n = int(r, 4, max); if (rule.is(n)) nums.add(n); }
+      let x = int(r, 4, max); while (rule.is(x)) x = int(r, 4, max);
+      if (nums.size < count - 1) continue;
+      const set = [...nums, x];
+      // Reject sets where some other number also stands alone, so only one answer is fair.
+      const fair = TRAITS.every(t => { const yes = set.filter(t.is), no = set.filter(n => !t.is(n)); return !((yes.length === 1 && yes[0] !== x) || (no.length === 1 && no[0] !== x)); });
+      if (fair) return { set: set.map(String), why: `The others are ${rule.why}` };
+    }
+  }
+  function oddStream(r, level) {
+    const count = level > 3 ? 6 : 4, close = [0, 0.5, 1, 0.5, 1][Math.min(level, 5) - 1], tier = Math.min(2, level - 1);
+    let i = 0, last = [];
+    return () => {
+      let o;
+      if (i++ % 3 === 2) o = oddNumbers(r, i < 4 ? Math.min(tier, 1) : Math.min(2, Math.max(tier, level > 1 ? 1 : i > 8 ? 1 : 0)), count);
+      else {
+        const a = pick(r, KINDS.filter(k => !last.includes(k))), near = r() < close, b = pick(r, KINDS.filter(k => k !== a && (k.family === a.family) === near));
+        last = [a, b];
+        o = { set: [...shuffle(r, a.items).slice(0, count - 1), pick(r, b.items)], why: `The others are ${a.name}` };
+      }
+      const odd = o.set[count - 1], opts = shuffle(r, o.set);
+      return { type: 'choice', why: o.why, options: opts, answer: opts.indexOf(odd) };
+    };
+  }
+
+  const BANKS = { WORDS, OFFICE, THREAD, PLAY, SHORT, LONG };
+  // Daily deals from a text bank: a fresh hand each day until the whole bank has been seen.
+  function hand(name, day, size) {
+    const bank = BANKS[name], turns = Math.floor(bank.length / size), c = Math.floor(day / turns), at = (day % turns) * size;
+    const d = shuffle(mulberry32(hash(name + c)), bank);
+    return d.slice(at).concat(d.slice(0, at));
+  }
+
+  function stream(drill, day, level = 1) {
+    const r = day ? mulberry32(hash(Calendar.key(day) + ':' + drill)) : mulberry32((Math.random() * 4294967296) >>> 0);
+    if (drill === 'math') return mathStream(r, level);
+    if (drill === 'memory') return memoryStream(r, level);
+    if (drill === 'line') return lineStream(r, level);
+    if (drill === 'odd') return oddStream(r, level);
+    if (drill === 'thread' || drill === 'rescue') {
+      const [easy, hard] = drill === 'thread' ? ['THREAD', 'PLAY'] : ['SHORT', 'LONG'], cards = day ? hand(easy, day, 12) : null;
+      const deal = i => (cards ? cards[i % cards.length] : draw(level === 1 ? easy : level > 2 ? hard : i % 2 ? hard : easy));
+      return (drill === 'thread' ? threadStream : rescueStream)(r, deal, level);
+    }
+    if (!day) return wordLevel(r, level);
+    const deck = dailyDeck(day);
+    return wordStream(r, i => deck[i % deck.length], false);
+  }
+  return { stream, BANKS, KINDS };
+})();
+
+/* ================= SOUND ================= */
+const SoundEngine = (() => {
+  let ctx = null, master = null;
+  function unlock() {
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = 0.5;
+        const comp = ctx.createDynamicsCompressor();
+        master.connect(comp); comp.connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') { const p = ctx.resume(); if (p) p.catch(() => {}); }
+    } catch (e) { ctx = null; }
+  }
+  function tone(freq, at, dur, vol, type = 'sine', to = 0) {
+    if (!ctx || Storage.data.muted || ctx.state !== 'running') return;
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+  }
+  const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+  return {
+    unlock,
+    playCorrect(combo) {
+      const f = 587.33 * Math.pow(2, SCALE[Math.min(Math.max(combo - 1, 0), SCALE.length - 1)] / 12);
+      tone(f, 0, 0.22, 0.28, 'triangle'); tone(f * 1.5, 0.06, 0.3, 0.2); tone(f * 3, 0.06, 0.12, 0.05);
+    },
+    playWrong() { tone(150, 0, 0.24, 0.42, 'sine', 62); tone(96, 0.02, 0.18, 0.2, 'triangle', 55); },
+    playTap(i) { tone(440 * Math.pow(2, SCALE[Math.min(i, 8)] / 12), 0, 0.1, 0.14, 'triangle'); },
+    playStep(i) { tone(520 + Math.min(i, 36) * 14, 0, 0.05, 0.05); },
+    playBurn() { tone(220, 0, 0.2, 0.16, 'sawtooth', 70); },
+    playPip(i) { tone(330 * Math.pow(2, SCALE[Math.min(i, 8)] / 12), 0, 0.14, 0.09); },
+    playTick() { tone(1320, 0, 0.045, 0.13, 'square', 990); },
+    playDrillComplete() { [392, 493.88, 587.33, 783.99].forEach((f, i) => tone(f, i * 0.08, 0.5, 0.2, 'triangle')); },
+    playWorkoutComplete() {
+      [261.63, 329.63, 392, 493.88, 587.33].forEach((f, i) => { tone(f, i * 0.07, 1.7, 0.17, 'triangle'); tone(f * 2, i * 0.07 + 0.05, 1.1, 0.05); });
+      tone(130.81, 0, 1.9, 0.26); tone(1046.5, 0.5, 1.2, 0.1);
+    }
+  };
+})();
+
+/* ================= GAME STATE ================= */
+const GameState = {
+  mode: null,        // 'daily' | 'gauntlet' | 'single'
+  day: 0, order: [], index: 0, results: [], newBest: [], level: 1, passed: false, unlocked: false,
+  drill: '', score: 0, streak: 0, right: 0, total: 0,
+  begin(mode, order, day = 0, results = [], level = 1) {
+    Object.assign(this, { mode, order, day, results: results.slice(), index: results.length, newBest: [], level, passed: false, unlocked: false });
+  },
+  startDrill() { Object.assign(this, { drill: this.order[this.index], score: 0, streak: 0, right: 0, total: 0 }); },
+  ms() { return this.mode === 'single' ? levelMs(this.level, this.drill) : DRILL_MS; },
+  toGo() { return Math.max(0, DRILLS[this.drill].pass - this.score); },
+  mult() { return Math.min(4, 1 + Math.floor(this.streak / DRILLS[this.drill].step)); },
+  sum() { return this.results.reduce((s, r) => s + r.score, 0); },
+  answer(ok, base = DRILLS[this.drill].base) {
+    this.total++;
+    if (!ok) { this.streak = 0; return 0; }
+    const pts = base * this.mult();
+    this.right++; this.streak++; this.score += pts;
+    return pts;
+  },
+  endDrill() {
+    const res = { drill: this.drill, score: this.score, right: this.right, total: this.total };
+    this.passed = this.toGo() === 0;
+    if (this.passed) this.unlocked = Storage.unlock(this.drill, (this.mode === 'single' ? this.level : 1) + 1);
+    if (this.mode === 'single') res.level = this.level; else this.index++;
+    this.results.push(res);
+    if (this.level === 1 && Storage.record(res)) this.newBest.push(res.drill);   // bests compare like with like
+    return res;
+  },
+  scorecard() {
+    const s = this.sum(), daily = this.mode === 'daily';
+    if (this.mode === 'single') {
+      const right = this.results.reduce((n, r) => n + r.right, 0), total = this.results.reduce((n, r) => n + r.total, 0);
+      return `SYNAPSE DAILY · ${DRILLS[this.order[0]].name}\nLevel ${this.results[this.results.length - 1].level} · Score: ${s} · ${right}/${total}\n${HUB_LABEL}`;
+    }
+    const part = ORDER.map(d => { const r = this.results.find(x => x.drill === d); return r && `${DRILLS[d].short}: ${r.right}/${r.total}`; }).filter(Boolean).join(' | ');
+    const rank = this.results.length === 3 ? ` [Rank ${rankFor(s)}]` : '';
+    return `SYNAPSE DAILY ${daily ? '#' + this.day : 'Practice'} · Score: ${s}${rank}\n${part}\n${daily ? `Streak: ${Storage.data.streak} · ` : ''}${HUB_LABEL}`;
+  }
+};
+
+/* ================= MOTION =================
+   Shared helpers. Every move eases, overlaps the next one, and starts from something already on screen. */
+const Motion = (() => {
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const OUT = 'cubic-bezier(.16,.84,.28,1)', IO = 'cubic-bezier(.6,0,.2,1)', SPRING = 'cubic-bezier(.3,1.45,.5,1)';
+  const mid = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
+
+  // Children rise in one after another.
+  function rise(els, gap = 55, wait = 0, dist = 18) {
+    if (calm.matches) return;
+    [...els].forEach((e, i) => e.animate([{ opacity: 0, transform: `translateY(${dist}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 520, delay: wait + i * gap, easing: OUT, fill: 'backwards' }));
+  }
+  // Fine lines fire outwards from a point, like a neuron.
+  function spark(x, y, r, color, len = 14, n = 10) {
+    if (calm.matches) return;
+    const R = r + len + 6, NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+    s.setAttribute('class', 'spark'); s.setAttribute('width', R * 2); s.setAttribute('height', R * 2);
+    s.style.left = x - R + 'px'; s.style.top = y - R + 'px';
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + 0.3, l = len * (i % 2 ? 0.6 : 1), line = document.createElementNS(NS, 'line');
+      const p = { x1: R + Math.cos(a) * r, y1: R + Math.sin(a) * r, x2: R + Math.cos(a) * (r + l), y2: R + Math.sin(a) * (r + l) };
+      for (const k in p) line.setAttribute(k, p[k].toFixed(1));
+      line.style.stroke = color; line.style.strokeDasharray = `${l} ${l}`;
+      s.appendChild(line);
+      line.animate([{ strokeDashoffset: l }, { strokeDashoffset: 0, offset: .45 }, { strokeDashoffset: -l }], { duration: 620, easing: OUT, fill: 'both' });
+    }
+    $('fx').appendChild(s); setTimeout(() => s.remove(), 640);
+  }
+  // The tapped answer gathers into a ball and travels to its target.
+  function fly(from, to, text, font, delay, done) {
+    if (calm.matches) return done();
+    const a = from.getBoundingClientRect(), t = mid(to), d = document.createElement('div'), ball = Math.min(a.height, 64);
+    d.className = 'fly num'; d.textContent = text; d.style.fontSize = font;
+    Object.assign(d.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    if (!text) { d.style.visibility = 'hidden'; setTimeout(() => { d.style.visibility = ''; }, delay); }
+    $('fx').appendChild(d);
+    const cx = a.left + a.width / 2, cy = a.top + a.height / 2, dx = t.x - cx, dy = t.y - cy, bend = dx > 0 ? -38 : 38;
+    d.animate([{ left: a.left + 'px', width: a.width + 'px', color: '#03170d' }, { left: cx - ball / 2 + 'px', width: ball + 'px', color: 'transparent' }], { duration: 230, delay, easing: IO, fill: 'forwards' });
+    const s = 14 / ball;
+    d.animate([{ transform: 'none' }, { transform: `translate(${dx * .42 + bend}px,${dy * .5}px) scale(${.62})`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }],
+      { duration: 400, delay: delay + 170, easing: 'cubic-bezier(.5,0,.35,1)', fill: 'forwards' });
+    setTimeout(() => { d.remove(); done(); }, delay + 565);
+  }
+  function count(el, from, to, ms) {
+    cancelAnimationFrame(el._raf);
+    if (calm.matches || from === to) { el.textContent = to; return; }
+    const t0 = performance.now();
+    const step = t => {
+      const k = Math.min(1, Math.max(0, (t - t0) / ms));
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1 && el.isConnected) el._raf = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  /* The orb */
+  let at = null;       // { el, size }
+  function place(ms = 0, ease = IO) {
+    const o = $('orb'), p = mid(at.el), end = `translate(${p.x}px,${p.y}px) scale(${at.size / 128})`;
+    const start = getComputedStyle(o).transform;
+    o.getAnimations().filter(a => !(a instanceof CSSTransition)).forEach(a => a.cancel());
+    o.style.transform = end;
+    if (ms && !calm.matches) o.animate([{ transform: start }, { transform: end }], { duration: ms, easing: ease });
+  }
+  const orb = {
+    show(from, size, drill) {
+      const o = $('orb');
+      o.hidden = false; o.style.opacity = 1; o.className = drill;
+      o.innerHTML = ICON[drill] + ICON.tick; o.lastElementChild.classList.add('tick', 'off');
+      at = { el: from, size }; place();
+    },
+    to(el, size, ms, ease) { at = { el, size }; $('orb').classList.toggle('dot', size < 40); place(ms, ease); },
+    tick() { const o = $('orb'); o.firstElementChild.classList.add('off'); o.lastElementChild.classList.remove('off'); },
+    become(drill) {   // same orb, new drill
+      const o = $('orb'); o.className = drill;
+      o.firstElementChild.remove(); o.insertAdjacentHTML('afterbegin', ICON[drill]);
+      const i = o.firstElementChild; i.classList.add('off'); void i.getBoundingClientRect(); i.classList.remove('off');
+      o.lastElementChild.classList.add('off');
+    },
+    hide() { $('orb').hidden = true; at = null; },
+    fit() { if (at && at.el.isConnected && at.el.getBoundingClientRect().width) place(); }
+  };
+  addEventListener('resize', () => orb.fit());
+  return { rise, spark, fly, count, orb, mid, calm, OUT, IO, SPRING };
+})();
+
+/* ================= ONE LINE BOARD =================
+   Drag from the 1. Drag back to undo, tap any earlier square to rewind, or use the arrow keys. */
+function LineBoard(q, host, say, onSolve) {
+  const n = q.size, C = c => [c % n * 100 + 50, Math.floor(c / n) * 100 + 50], last = q.stops.length - 1;
+  const walls = new Set(q.walls.map(w => w.join())), blocked = (a, b) => walls.has(Math.min(a, b) + ',' + Math.max(a, b));
+  const touching = (a, b) => Math.abs(a % n - b % n) + Math.abs(Math.floor(a / n) - Math.floor(b / n)) === 1;
+  let path = [q.stops[0]], down = false, prev = null;
+  const m = (n - 1) / 2;
+  host.innerHTML = `<svg viewBox="0 0 ${n * 100} ${n * 100}">
+    <g>${Array.from({ length: n * n }, (_, c) => `<rect class="sq" x="${C(c)[0] - 46}" y="${C(c)[1] - 46}" width="92" height="92" rx="20" style="animation-delay:${Math.round(Math.hypot(c % n - m, Math.floor(c / n) - m) * 45)}ms"/>`).join('')}</g>
+    <g class="segs"></g>
+    <g>${q.walls.map(([a, b]) => { const [x, y] = C(b); return b - a === 1 ? `<line class="wall" x1="${x - 50}" y1="${y - 40}" x2="${x - 50}" y2="${y + 40}"/>` : `<line class="wall" x1="${x - 40}" y1="${y - 50}" x2="${x + 40}" y2="${y - 50}"/>`; }).join('')}</g>
+    <g>${q.stops.map((c, i) => `<g class="no num" style="animation-delay:${160 + i * 45}ms"><circle cx="${C(c)[0]}" cy="${C(c)[1]}" r="31"/><text x="${C(c)[0]}" y="${C(c)[1] + 1}">${i + 1}</text></g>`).join('')}</g></svg>`;
+  const sq = host.querySelectorAll('.sq'), nos = host.querySelectorAll('.no'), segs = host.querySelector('.segs');
+  const met = () => path.filter(c => q.stops.includes(c)).length;
+
+  function draw() {
+    sq.forEach((e, c) => e.classList.toggle('in', path.includes(c)));
+    nos.forEach((e, i) => e.classList.toggle('on', path.includes(q.stops[i])));
+    while (segs.childElementCount > path.length - 1) segs.lastChild.remove();
+    for (let i = segs.childElementCount; i < path.length - 1; i++) {
+      const [x1, y1] = C(path[i]), [x2, y2] = C(path[i + 1]), l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('class', 'seg'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+      segs.appendChild(l);
+    }
+  }
+  function nudge(i, text) {
+    say(text); const e = nos[i];
+    e.style.animationDelay = '0s'; e.classList.remove('ask'); void e.getBoundingClientRect(); e.classList.add('ask');
+  }
+  function rewind(k) { if (k < path.length - 1) { path.length = k + 1; draw(); SoundEngine.playStep(k); } }
+  function step(c) {
+    const head = path[path.length - 1];
+    if (!q.live || c === head || !touching(head, c)) return false;
+    if (path[path.length - 2] === c) { rewind(path.length - 2); return true; }
+    if (path.includes(c) || blocked(head, c)) return false;
+    const stop = q.stops.indexOf(c), due = met();
+    if (stop >= 0 && stop !== due) { nudge(due, `Number ${due + 1} comes next`); return false; }
+    if (stop === last && path.length < n * n - 1) { nudge(last, 'Fill every square first'); return false; }
+    path.push(c); draw();
+    if (path.length === n * n) { down = false; onSolve(); }
+    else if (stop > 0) SoundEngine.playTap(stop); else SoundEngine.playStep(path.length);
+    return true;
+  }
+  // Walk to a square in a straight line, or round one corner, so quick fingers are not punished.
+  function go(c) {
+    const head = path[path.length - 1], dx = c % n - head % n, dy = Math.floor(c / n) - Math.floor(head / n);
+    if (!dx || !dy) { const d = Math.sign(dx) + Math.sign(dy) * n; for (let k = Math.abs(dx + dy); k > 0; k--) if (!step(path[path.length - 1] + d)) break; }
+    else if (Math.abs(dx) === 1 && Math.abs(dy) === 1) {
+      const ok = x => !path.includes(x) && !blocked(head, x) && !blocked(x, c) && !q.stops.includes(x), a = head + dx, b = head + dy * n;
+      if (!path.includes(c)) { if (ok(a)) { step(a); step(c); } else if (ok(b)) { step(b); step(c); } }
+    }
+  }
+  const at = p => {
+    const r = host.getBoundingClientRect(), x = Math.floor((p.x - r.left) / r.width * n), y = Math.floor((p.y - r.top) / r.height * n);
+    return x < 0 || y < 0 || x >= n || y >= n ? -1 : y * n + x;
+  };
+  host.onpointerdown = e => {
+    if (!q.live) return;
+    e.preventDefault(); prev = { x: e.clientX, y: e.clientY }; down = true;
+    try { host.setPointerCapture(e.pointerId); } catch (x) { /* capture is optional */ }
+    const c = at(prev), k = path.indexOf(c);
+    if (k >= 0) rewind(k); else if (c >= 0) { const before = path.length; go(c); if (path.length === before && path.length === 1) nudge(0, 'Start from number 1'); }
+  };
+  host.onpointermove = e => {
+    if (!down || !q.live) return;
+    const p = { x: e.clientX, y: e.clientY }, unit = host.clientWidth / n / 4, len = Math.max(1, Math.ceil(Math.hypot(p.x - prev.x, p.y - prev.y) / unit));
+    for (let i = 1; i <= len && q.live; i++) {
+      const c = at({ x: prev.x + (p.x - prev.x) * i / len, y: prev.y + (p.y - prev.y) * i / len });
+      if (c >= 0 && c !== path[path.length - 1]) go(c);
+    }
+    prev = p;
+  };
+  host.onpointerup = host.onpointercancel = () => { down = false; };
+  draw();
+
+  const whole = (cells, color) => {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    l.setAttribute('class', 'whole'); l.setAttribute('points', cells.map(c => C(c).join()).join(' ')); l.style.stroke = color;
+    segs.replaceChildren(l); return l;
+  };
+  const L = (n * n - 1) * 100;
+  return {
+    key(k) {
+      const h = path[path.length - 1], x = h % n;
+      if (k === 'Backspace') return rewind(path.length - 2 < 0 ? 0 : path.length - 2);
+      const d = { ArrowLeft: x ? -1 : 0, ArrowRight: x < n - 1 ? 1 : 0, ArrowUp: h >= n ? -n : 0, ArrowDown: h + n < n * n ? n : 0 }[k];
+      if (d) step(h + d);
+    },
+    // Solved: the line turns green and runs into its last square.
+    drain() {
+      const l = whole(path, 'var(--good)'), [x, y] = C(path[path.length - 1]), end = document.createElement('div');
+      sq.forEach(e => e.classList.remove('in'));
+      end.className = 'end'; Object.assign(end.style, { left: (x - 23) / n + '%', top: (y - 23) / n + '%', width: 46 / n + '%', height: 46 / n + '%' });
+      host.appendChild(end);
+      l.style.strokeDasharray = `${L} ${L}`;
+      if (!Motion.calm.matches) {
+        l.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -L + 1 }], { duration: 340, delay: 70, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+        nos.forEach((e, i) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: 70 + i / nos.length * 280, fill: 'forwards' }));
+        setTimeout(() => { l.style.visibility = 'hidden'; }, 405);
+      }
+      return end;
+    },
+    reveal() {
+      const l = whole(q.path, 'var(--amber)'); l.style.strokeDasharray = `${L} ${L}`;
+      nos.forEach(e => e.classList.add('on')); sq.forEach(e => e.classList.remove('in'));
+      if (!Motion.calm.matches) l.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)' });
+    }
+  };
+}
+
+/* ================= RENDERER / UI ================= */
+const UI = (() => {
+  const SCREENS = ['home', 'play', 'card', 'results'];
+  let lastFocus = null, current = 'home', q0 = null, board = null;
+
+  // The old screen dissolves over the new one, so there is never a hard cut.
+  function show(id) {
+    const old = $(current), next = $(id), top = scrollY;
+    if (current !== id) {
+      const settle = () => { old.style.cssText = ''; old.hidden = old.id !== current; };
+      if (Motion.calm.matches) old.hidden = true;
+      else {
+        old.style.cssText = `position:fixed;left:0;right:0;top:${-top}px;pointer-events:none`;
+        old._leave = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+        old._leave.onfinish = () => { old._leave.cancel(); settle(); };
+      }
+    }
+    current = id;
+    if (next._leave) { next._leave.onfinish = null; next._leave.cancel(); next._leave = null; }
+    next.style.cssText = ''; next.hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function field(name) { document.querySelectorAll('#field i').forEach(i => i.classList.toggle('on', i.className.split(' ')[0] === name)); }
+  const pad = n => '#' + String(n).padStart(3, '0');
+  const say = t => { $('live').textContent = t; };
+  const streakTag = n => `<span class="streak">${ICON.flame}${n} day${n === 1 ? '' : 's'}</span>`;
+
+  function mute() {
+    const m = Storage.data.muted;
+    document.querySelectorAll('.js-mute').forEach(b => { b.innerHTML = m ? ICON.off : ICON.on; b.setAttribute('aria-label', m ? 'Turn sound on' : 'Mute'); });
+  }
+
+  // Home picture: a network wired from today's seed. Each finished drill lights its node.
+  function network(day, order, done) {
+    const r = mulberry32(hash(Calendar.key(day) + ':net')), pts = [];
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) pts.push([22 + x * 53 + (r() - .5) * 34, 20 + y * 53 + (r() - .5) * 30]);
+    let out = '';
+    pts.forEach((p, i) => pts.forEach((q, j) => {
+      if (j > i && Math.hypot(p[0] - q[0], p[1] - q[1]) < 62) out += `<line class="edge" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`;
+    }));
+    pts.forEach(p => { out += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(1.6 + r() * 1.6).toFixed(1)}" fill="#8296bd"/>`; });
+    const ys = shuffle(r, [62, 104, 140]), hubs = [[58, ys[0]], [180, ys[1]], [302, ys[2]]], col = order.map(d => DRILLS[d].color);
+    const curve = `M${hubs[0]}C118 ${hubs[0][1]} 120 ${hubs[1][1]} ${hubs[1]}S242 ${hubs[2][1]} ${hubs[2]}`;
+    out = `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="58" y1="0" x2="302" y2="0"><stop stop-color="${col[0]}"/><stop offset=".5" stop-color="${col[1]}"/><stop offset="1" stop-color="${col[2]}"/></linearGradient></defs>`
+      + out + `<path class="path" d="${curve}" stroke="url(#g)"/><path class="pulse" d="${curve}"/>`;
+    hubs.forEach((h, i) => {
+      const on = done.includes(order[i]), c = col[i];
+      out += `<circle cx="${h[0]}" cy="${h[1]}" r="40" fill="${c}" opacity=".12"/><circle id="hub-${order[i]}" cx="${h[0]}" cy="${h[1]}" r="29" fill="${on ? c : '#0a1122'}" stroke="${c}" stroke-width="2"/>`
+        + ICON[order[i]].replace('<svg class="ico"', `<svg class="ico" x="${h[0] - 15}" y="${h[1] - 15}" width="30" height="30" style="width:30px;height:30px;color:${on ? '#080c16' : c}"`);
+    });
+    $('net').innerHTML = out;
+  }
+
+  function home() {
+    const day = Calendar.today(), d = Storage.data, st = Storage.streakNow();
+    const done = d.daily && d.daily.day === day, order = done ? d.daily.res.map(r => r.drill) : dailyOrder(day);
+    const saved = Storage.progress(day), prog = saved.length ? saved : null, list = order.map(k => DRILLS[k].tag).join(', ');
+    const b = $('daily');
+    b.className = done ? 'done' : '';
+    b.innerHTML = done
+      ? `<span class="r"><b class="stamp">COMPLETED</b><span class="no num">${pad(day)}</span></span><span class="r sub"><span>Score ${d.daily.score} · Rank ${d.daily.rank}</span>${streakTag(st)}</span>`
+      : `<span class="r"><b>${prog ? 'Resume workout' : 'Daily Workout'}</b><span class="no num">${pad(day)}</span></span><span class="r sub"><span>${prog ? `Next up: ${DRILLS[order[prog.length]].name}` : list[0] + list.slice(1).toLowerCase()}</span>${st ? streakTag(st) : '<span class="streak">Start a streak</span>'}</span>`;
+    document.querySelectorAll('.pill[data-d]').forEach(p => { p.lastElementChild.textContent = `Level ${d.level[p.dataset.d]}`; });
+    network(day, order, done ? order : prog ? prog.map(r => r.drill) : []);
+    Motion.orb.hide(); field('home'); show('home');
+    Motion.rise([$('net'), ...$('home').querySelectorAll('.hero h1,.hero p'), b, $('home').querySelector('.prac h2'), ...document.querySelectorAll('.pill'), $('bMore')], 30);
+  }
+
+  /* ----- between drills ----- */
+  const nextText = () => {
+    const g = GameState, d = g.order[g.index], D = DRILLS[d];
+    if (g.mode === 'single') return `<p class="of">${D.name}</p><h2>Level ${g.level}</h2><p class="how">${levelNote(d, g.level)}</p><p class="goal">Score ${D.pass} to reach level ${g.level + 1}</p>`;
+    return `${g.order.length > 1 ? `<p class="of">Drill ${g.index + 1} of ${g.order.length}</p>` : ''}<h2>${D.name}</h2><p class="how">${D.how}</p>`;
+  };
+  // The orb lifts off the button or node that was tapped.
+  // With a choice to make, the card waits for a tap. Otherwise it counts down.
+  function cardButtons(alt) {
+    $('cAlt').className = alt ? '' : 'off'; $('cAlt').textContent = alt || '';
+    if (alt) { $('cFill').style.transform = 'scaleX(0)'; $('cTxt').textContent = GameState.results.length ? 'Keep going' : `Start at level ${GameState.level}`; }
+  }
+  function cardFirst(source, alt) {
+    const d = GameState.order[GameState.index], from = source || $('hub-' + d) || $('daily'), size = Motion.mid(from).w;
+    Motion.orb.show(from, size, d);
+    $('cText').innerHTML = nextText(); $('card').className = 'screen ' + d; $('cGo').className = 'btn ' + d; cardButtons(alt);
+    field(d); show('card');
+    Motion.orb.to($('cSlot'), 128, 620, Motion.SPRING);
+    Motion.rise([...$('cText').children, $('cGo')], 70, 200);
+    say($('cText').textContent);
+  }
+  // Time is up: the orb comes back out of the chain and carries the score.
+  function drillSum(res, last) {
+    const g = GameState;
+    $('cText').innerHTML = `<h2 class="sum num" id="cSum">0</h2><p class="how">${res.total ? `${res.right} of ${res.total} right` : 'No answers this time'}</p>${g.mode === 'single' ? `<p class="goal">${g.passed ? `Level ${g.level} cleared` : `${DRILLS[res.drill].pass - res.score} short of level ${g.level + 1}`}</p>` : ''}`;
+    $('cGo').className = 'btn off'; $('cAlt').className = 'off';
+    if (last && g.mode !== 'single') field('win');
+    show('card');
+    Motion.orb.to($('cSlot'), 128, 640, Motion.SPRING);
+    if (g.mode !== 'single' || g.passed) setTimeout(() => { Motion.orb.tick(); const p = Motion.mid($('cSlot')); if (current === 'card') Motion.spark(p.x, p.y, 74, getComputedStyle($('orb')).backgroundColor, 30, 14); }, 330);
+    Motion.rise($('cText').children, 90, 260);
+    setTimeout(() => { const e = $('cSum'); if (e) Motion.count(e, 0, res.score, 750); }, 300);
+    say(`Time. ${res.score} points.`);
+  }
+  // Same orb, new colour, new drill.
+  function cardNext(alt) {
+    const d = GameState.order[GameState.index], t = $('cText');
+    const swap = () => { t.innerHTML = nextText(); Motion.rise(t.children, 70); Motion.orb.to($('cSlot'), 128, 300); };
+    field(d); Motion.orb.become(d); $('card').className = 'screen ' + d; $('cGo').className = 'btn ' + d; cardButtons(alt);
+    if (Motion.calm.matches) swap();
+    else t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 200, easing: 'ease-in' }).onfinish = swap;
+  }
+  function cardTick(left) {
+    $('cFill').style.transform = `scaleX(${1 - Math.max(0, left) / CARD_MS})`;
+    const t = `Start now (${Math.max(1, Math.ceil(left / 1000))})`;
+    if ($('cTxt').textContent !== t) $('cTxt').textContent = t;
+  }
+
+  /* ----- play ----- */
+  function hud() {
+    const g = GameState, n = g.order.length;
+    $('play').className = 'screen ' + g.drill;
+    $('hName').textContent = DRILLS[g.drill].name;
+    $('hDots').innerHTML = n > 1 ? g.order.map((_, i) => `<i class="${i < g.index ? 'ok' : i === g.index ? 'on' : ''}"></i>`).join('') + `<span>${g.index + 1}/${n}</span>` : '<span class="num"></span>';
+    goal();
+    $('hTime').className = ''; $('hScore').textContent = g.sum(); $('hAdd').style.opacity = '';
+    $('arena').innerHTML = ''; $('arena').style.opacity = ''; q0 = null;
+    buildStrand(); field(g.drill); show('play');
+    Motion.orb.to($('strand').querySelector('.root'), 18, 560, Motion.IO);
+    Motion.rise([$('hTime'), $('strand')], 60, 60, -14);
+  }
+  // Levels: what is left to score, then the moment it unlocks.
+  function goal() {
+    const g = GameState, e = $('hDots').firstElementChild;
+    if (g.mode !== 'single') return;
+    const left = g.toGo(), done = !left;
+    e.textContent = done ? `Level ${g.level + 1} unlocked` : `Level ${g.level}, ${left} to go`;
+    if (done && !e.classList.contains('up')) { e.classList.add('up'); Motion.rise([e], 0, 0, 10); }
+  }
+  // The chain: every right answer lights a node, and each large node is a multiplier step.
+  function buildStrand() {
+    const step = DRILLS[GameState.drill].step, n = step * 3, X = i => 14 + i * (322 / n), Y = x => 17 + Math.sin(x / 34) * 7;
+    let d = ''; for (let x = 14; x <= 336; x += 4) d += `${d ? 'L' : 'M'}${x} ${Y(x).toFixed(1)}`;
+    d += `L336 ${Y(336).toFixed(1)}`;
+    let s = `<path class="b" d="${d}"/><path class="l" d="${d}" pathLength="${n}" stroke-dasharray="${n} ${n}" stroke-dashoffset="${n}"/><circle class="root" cx="14" cy="${Y(14).toFixed(1)}" r="1" style="opacity:0"/>`;
+    for (let i = 1; i <= n; i++) {
+      const big = i % step === 0, x = X(i);
+      s += `<circle class="n" cx="${x.toFixed(1)}" cy="${Y(x).toFixed(1)}" r="${big ? 7 : 4}"/>`;
+      if (big) s += `<text class="num" x="${Math.min(x, 334).toFixed(1)}" y="46">×${1 + i / step}</text>`;
+    }
+    $('strand').innerHTML = s; strand();
+  }
+  function strand() {
+    const g = GameState, S = $('strand'), nodes = S.querySelectorAll('.n'), k = Math.min(g.streak, nodes.length);
+    nodes.forEach((c, i) => c.classList.toggle('on', i < k));
+    S.querySelectorAll('text').forEach((t, i) => t.classList.toggle('on', i < g.mult() - 1));
+    S.querySelector('.l').setAttribute('stroke-dashoffset', nodes.length - k);
+    S.setAttribute('aria-label', `Multiplier times ${g.mult()}, ${g.streak} in a row`);
+  }
+  const target = () => { const n = $('strand').querySelectorAll('.n'); return n[Math.min(GameState.streak, n.length) - 1]; };
+
+  function time(ms) {
+    $('hBar').style.transform = `scaleX(${ms / GameState.ms()})`;
+    const s = String(Math.ceil(ms / 1000));
+    if ($('hSec').textContent !== s) { $('hSec').textContent = s; $('hTime').classList.toggle('low', ms <= 5000); }
+  }
+
+  const strong = q => q.replace(/^(\$?\d+%)/, '<b>$1</b>');
+  function sentence(w, phrase, cls) { return `${w.pre} <mark class="${cls}">${phrase}</mark>${/^[.,?]/.test(w.post) ? '' : ' '}${w.post}`; }
+
+  function question(q, onPick) {
+    const a = $('arena'), first = !q0; q0 = q;
+    if (first) a.innerHTML = '<div class="q"></div>' + (q.type === 'choice' ? `<div class="opts${q.why ? ' two' : ''}${q.options.length > 4 ? ' six' : ''}">${q.options.map((_, i) => `<button class="opt num" data-i="${i}"><kbd>${i + 1}</kbd><span></span></button>`).join('')}</div>` : '');
+    const box = a.querySelector('.q'), old = box.querySelector('.qi:not(.old)'), el = document.createElement('div'), wait = first ? 260 : 0;
+    el.className = 'qi';
+    // Old question leaves upwards while the new one arrives from below.
+    if (old) {
+      old.classList.add('old'); old.style.pointerEvents = 'none';
+      if (Motion.calm.matches) old.remove();
+      else old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: q.type !== 'choice' ? 'scale(.94)' : 'translateY(-46px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+    }
+    if (q.type === 'choice') {
+      el.innerHTML = q.why ? '<p class="sent">Which one does not belong?</p>'
+        : q.clues ? `<p class="k">What links these? <b class="num">30</b> points</p><div class="clues">${q.clues.map(() => '<span></span>').join('')}</div>`
+        : q.word
+        ? `<p class="k">${q.hide ? 'Find the wordy part, tap its short swap' : 'Tighten the highlighted words'}</p><p class="sent">${q.hide ? sentence(q.word, q.word.phrase, '').replace(/<.?mark[^>]*>/g, '') : sentence(q.word, q.word.phrase, '')}</p>`
+        : `<p class="k">${q.kicker}</p><p class="big num${q.big.length > 10 ? ' long' : ''}">${strong(q.big)}</p>`;
+      box.appendChild(el);
+      Motion.rise(el.children, 50, wait + (first ? 0 : 90), 34);
+      a.querySelectorAll('.opt').forEach((b, i) => {
+        const back = b.classList.contains('gone');
+        b.className = 'opt num'; b.onclick = () => onPick(i);
+        const s = b.lastElementChild; s.textContent = q.options[i];
+        if (first) Motion.rise([b], 0, wait + 80 + i * 70, 40);
+        else {
+          if (back && !Motion.calm.matches) b.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: Motion.OUT });
+          Motion.rise([s], 0, 60 + i * 45, 14);
+        }
+      });
+    } else if (q.type === 'letters') {
+      const n = q.target.length;
+      el.innerHTML = `<p class="k" style="font-size:18px">${q.clue}</p><div class="word-l" style="grid-template-columns:repeat(${n},minmax(0,${n > 9 ? 32 : 38}px))">${[...q.target].map(c => `<span class="slot-l${q.hidden.includes(c) ? ' gap' : ''}">${q.hidden.includes(c) ? '' : c}</span>`).join('')}</div>
+        <div class="fuse">${'<i></i>'.repeat(q.lives)}</div><div class="keys" style="grid-template-columns:repeat(${q.keys.length > 8 ? q.keys.length / 2 : 4},minmax(0,1fr))">${q.keys.map(c => `<button class="key">${c}</button>`).join('')}</div>`;
+      box.appendChild(el);
+      el.querySelectorAll('.key').forEach((b, i) => { b.onclick = () => onPick(i); });
+      Motion.rise(el.children, 60, wait + 60);
+    } else if (q.type === 'line') {
+      el.innerHTML = `<p class="k">Join 1 to ${q.stops.length} and fill every square</p><div class="board" role="img" aria-label="${q.size} by ${q.size} grid. Use the arrow keys to draw."></div><button class="skip">Skip</button>`;
+      box.appendChild(el);
+      board = LineBoard(q, el.querySelector('.board'), t => { const k = el.querySelector('.k'); if (k.textContent !== t) { k.textContent = t; Motion.rise([k], 0, 0, 8); } }, () => onPick(true));
+      el.querySelector('.skip').onclick = () => onPick(false);
+      Motion.rise([el.querySelector('.k'), el.querySelector('.skip')], 80, wait + 80);
+    } else {
+      el.innerHTML = `<p class="k">Watch the order</p><div class="grid${q.size > 4 ? ' five' : ''}" style="grid-template:repeat(${q.size},minmax(0,1fr))/repeat(${q.size},minmax(0,1fr))">${Array.from({ length: q.size * q.size }, (_, i) => {
+        const m = (q.size - 1) / 2, d = Math.hypot(Math.floor(i / q.size) - m, i % q.size - m);
+        return `<button class="cell num" style="animation-delay:${Math.round(wait + d * 55)}ms" aria-label="Row ${Math.floor(i / q.size) + 1}, column ${i % q.size + 1}"></button>`;
+      }).join('')}</div>`;
+      box.appendChild(el);
+      el.querySelectorAll('.cell').forEach((b, i) => { b.onclick = () => onPick(i); });
+    }
+  }
+  const cells = () => $('arena').querySelectorAll('.qi:not(.old) .cell');
+  const memText = t => { const k = $('arena').querySelector('.qi:not(.old) .k'); k.textContent = t; Motion.rise([k], 0, 0, 8); };
+  const here = sel => $('arena').querySelectorAll('.qi:not(.old) ' + sel);
+  function clue(q, i, points) {
+    const e = here('.clues span'); if (i) e[i - 1].className = '';
+    e[i].textContent = q.clues[i]; e[i].className = 'now'; Motion.rise([e[i]], 0, 0, 16);
+    here('.k b')[0].textContent = points;
+  }
+  function letter(q, i, ok) {
+    here('.key')[i].classList.add(ok ? 'yes' : 'nope');
+    if (ok) return here('.slot-l').forEach((e, k) => { if (q.target[k] === q.keys[i]) { e.textContent = q.keys[i]; e.classList.add('hit'); } });
+    const f = here('.fuse i')[q.lives], p = Motion.mid(f);
+    f.classList.add('burnt'); Motion.spark(p.x + p.w / 2, p.y, 3, '#ffc02e', 13, 8);
+  }
+  function memoryLight(c, n) { const e = cells()[c]; e.classList.add('lit'); e.textContent = n; }
+  function memoryHide(q) { q.seq.forEach(c => { const e = cells()[c]; e.classList.remove('lit'); e.textContent = ''; }); memText(`Tap all ${q.seq.length} back in order`); }
+  function memoryHit(c, n) { const e = cells()[c]; e.classList.add('hit'); e.textContent = n; }
+  function memoryMiss(q, missed) {
+    q.seq.forEach((c, i) => { const e = cells()[c]; e.classList.remove('hit'); e.classList.add('show'); e.textContent = i + 1; });
+    if (!q.seq.includes(missed)) { const e = cells()[missed]; e.classList.add('miss'); e.textContent = '✕'; }
+    memText('This was the order');
+  }
+
+  function landed(pts) {
+    if (current !== 'play') return;
+    const g = GameState, t = target();
+    strand(); goal();
+    if (t) { const p = Motion.mid(t); Motion.spark(p.x, p.y, 11, getComputedStyle($('play')).getPropertyValue('--acc'), 13); }
+    Motion.count($('hScore'), +$('hScore').textContent, g.sum() + g.score, 380);
+    const add = $('hAdd'); add.textContent = '+' + pts;
+    if (!Motion.calm.matches) add.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, transform: 'none', offset: .7 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 1000, easing: 'ease-out' });
+  }
+  function correct(q, i, pts) {
+    const to = target();
+    if (q.type === 'choice') {
+      const b = $('arena').querySelectorAll('.opt'), pick = b[i];
+      b.forEach((e, k) => e.classList.add('lock', k === i ? 'right' : 'dim'));
+      if (q.word) here('.sent')[0].innerHTML = sentence(q.word, q.word.good, 'fixed');
+      if (q.why) { here('.sent')[0].textContent = q.why; Motion.rise([here('.sent')[0]], 0, 0, 10); }
+      const hold = q.word || q.why ? 260 : 110;
+      setTimeout(() => { if (current === 'play' && !Motion.calm.matches) pick.classList.add('gone'); }, hold + 10);
+      Motion.fly(pick, to, q.options[i], getComputedStyle(pick).fontSize, hold, () => landed(pts));
+    } else if (q.type === 'letters') {
+      const e = here('.slot-l'), n = e.length;
+      e.forEach((k, j) => {
+        k.classList.add('hit');
+        Motion.fly(k, to, q.target[j], '24px', 170 + j * 28, () => { if (j === n - 1) landed(pts); });
+        setTimeout(() => { if (!Motion.calm.matches) k.classList.add('gone'); }, 180 + j * 28);
+      });
+    } else if (q.type === 'line') {
+      const end = board.drain();
+      Motion.fly(end, to, '', '1px', Motion.calm.matches ? 0 : 310, () => landed(pts));
+    } else {
+      const c = cells(), n = q.seq.length;
+      q.seq.forEach((k, j) => {
+        Motion.fly(c[k], to, j + 1, '30px', 90 + j * 45, () => { if (j === n - 1) landed(pts); });
+        setTimeout(() => { if (!Motion.calm.matches) c[k].classList.add('gone'); }, 100 + j * 45);
+      });
+    }
+  }
+  function miss(q, i) {
+    if (q.type === 'choice') {
+      $('arena').querySelectorAll('.opt').forEach((e, k) => e.classList.add('lock', k === q.answer ? 'show' : k === i ? 'wrong' : 'dim'));
+      if (q.word) here('.sent')[0].innerHTML = sentence(q.word, q.word.good, 'fixed');
+      if (q.why) here('.sent')[0].textContent = q.why;
+    } else if (q.type === 'letters') here('.slot-l').forEach((e, k) => { if (!e.textContent) { e.textContent = q.target[k]; e.classList.add('show'); } });
+    else if (q.type === 'line') { board.reveal(); memText('One way to do it'); }
+    else memoryMiss(q, i);
+    const S = $('strand'); S.classList.add('drop');
+    setTimeout(() => { S.classList.remove('drop'); if (current === 'play') strand(); }, 260);
+  }
+  const boardKey = k => { if (board) board.key(k); };
+  function clearArena() { $('arena').style.opacity = 0; }
+
+  /* ----- results ----- */
+  function results(live) {
+    const g = GameState, s = g.sum(), full = g.mode !== 'single', lastRes = g.results[g.results.length - 1], daily = g.mode === 'daily', rk = daily && Storage.data.daily ? Storage.data.daily.rank : rankFor(s);
+    const col = full ? { S: '--mag', A: '--cyan', B: '--good', C: '--amber' }[rk] : '--acc';
+    const best = g.mode === 'gauntlet' ? Storage.data.bestGauntlet : Storage.data.bestDaily;
+    const title = daily ? `Daily Workout ${pad(g.day)}` : full ? 'Shuffle' : DRILLS[g.order[0]].name;
+    const line = (r, i, name, extra) => `<div class="r"><b>${name}</b>${extra}<span class="num">${r.right}/${r.total}<b>${r.score}</b></span></div><div class="bar"><i style="animation-delay:${650 + i * 130}ms;transform:scaleX(${Math.min(1, r.score / DRILLS[r.drill].goal)})"></i></div>`;
+    const pb = r => g.newBest.includes(r.drill) ? '<span class="pb">New best</span>' : '';
+    const rows = full
+      ? ORDER.map(d => g.results.find(r => r.drill === d)).filter(Boolean).map((r, i) => r.score >= DRILLS[r.drill].pass   // a good score opens the next level
+        ? `<div class="has ${r.drill}"><button data-d="${r.drill}">${line(r, i, DRILLS[r.drill].name + pb(r).replace('New best', 'Best'), `<span class="go">Level ${Math.max(2, Storage.data.level[r.drill])} ›</span>`)}</button></div>`
+        : `<div class="${r.drill}">${line(r, i, DRILLS[r.drill].name + pb(r), '')}</div>`).join('')
+      : g.results.slice(-3).map((r, i) => `<div>${line(r, i, `Level ${r.level}${r.level === 1 ? pb(r) : ''}`, '')}</div>`).join('');
+    const again = full ? 'Play again' : g.passed ? `Play level ${lastRes.level + 1}` : `Retry level ${lastRes.level}`;
+    const R = $('results');
+    R.className = 'screen ' + (full ? '' : g.order[0]);
+    R.innerHTML = `<div class="res-h"><h2>${title}</h2><button class="icon-btn" id="rHome" aria-label="Home">${ico('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')}</button></div>
+      <div class="sumup"><div class="rank" ${full ? `role="img" aria-label="Rank ${rk}"` : ''}><svg class="hex" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7 87 28.500v43L50 93 13 71.500v-43z" fill="var(${col})" stroke="var(${col})" stroke-width="8" stroke-linejoin="round"/></svg>${full ? `<span>${rk}</span>` : ICON[g.order[0]]}</div>
+        <b class="num" id="rScore">${s}</b><p><span>${full ? `Best ${best}` : `Reached level ${g.passed ? lastRes.level + 1 : lastRes.level}`}</span>${daily ? streakTag(Storage.data.streak) : ''}</p></div>
+      <div class="brk">${rows}</div>
+      <div class="acts"><button class="btn solid" id="rCopy">Copy Scorecard</button><div id="copyWrap" hidden></div>
+      ${daily ? '<button class="btn" id="rBack">Back to home</button><p id="nextIn" class="num"></p>' : `<div class="two"><button class="btn" id="rAgain">${again}</button><button class="btn" id="rBack">Home</button></div>`}</div>`;
+    field(full ? 'win' : g.order[0]); show('results');
+    const rank = R.querySelector('.rank');
+    if (live && !Motion.calm.matches) {     // the orb arrives and opens into the rank badge
+      Motion.orb.to(rank, 104, 460, Motion.IO);
+      rank.animate([{ opacity: 0, transform: 'scale(.6) rotate(-60deg)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 400, easing: Motion.SPRING, fill: 'backwards' });
+      $('orb').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 440, fill: 'forwards' });
+      setTimeout(() => { if (current !== 'results') return; Motion.orb.hide(); const p = Motion.mid(rank); Motion.spark(p.x, p.y, 72, getComputedStyle(R).getPropertyValue(col), 28, 14); }, 620);
+    } else Motion.orb.hide();
+    const w = live ? 420 : 60;
+    Motion.rise([$('rScore'), R.querySelector('.sumup p'), ...R.querySelectorAll('.brk>div'), ...R.querySelectorAll('.acts>:not([hidden])')], 90, w);
+    if (live) { $('rScore').textContent = 0; setTimeout(() => { const e = $('rScore'); if (e) Motion.count(e, 0, s, 1000); }, Motion.calm.matches ? 0 : w); }
+    say(`${title}. Score ${s}${full ? ', rank ' + rk : ''}.`);
+    $('rCopy').addEventListener('click', copy);
+  }
+  async function copy() {
+    const text = GameState.scorecard(), b = $('rCopy');
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      t.remove();
+    }
+    if (!b.isConnected) return;
+    if (ok) {
+      b.textContent = 'Copied, paste it anywhere'; say('Scorecard copied');
+      setTimeout(() => { b.textContent = 'Copy Scorecard'; }, 2000);
+    } else {
+      $('copyWrap').hidden = false;
+      $('copyWrap').innerHTML = '<textarea id="copyBox" readonly aria-label="Scorecard text"></textarea>';
+      $('copyBox').value = text; $('copyBox').focus(); $('copyBox').select();
+      b.textContent = 'Press and hold below to copy';
+    }
+  }
+
+  /* ----- modals ----- */
+  function openModal(title, html) {
+    lastFocus = document.activeElement;
+    $('mTitle').textContent = title; $('mBody').innerHTML = html;
+    $('modal').hidden = false; $('modal').scrollTop = 0; $('app').inert = true; $('mClose').focus();
+    Motion.rise($('mBody').children, 50, 40);
+  }
+  function closeModal() { $('modal').hidden = true; $('app').inert = false; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
+  function stats() {
+    const d = Storage.data, today = Calendar.today();
+    const week = Array.from({ length: 7 }, (_, i) => today - 6 + i).map(n => {
+      const r = d.history[n]; return `<div><i class="${r ? 'on' : ''}">${r || '–'}</i>${n === today ? 'Now' : Calendar.weekday(n)}</div>`;
+    }).join('');
+    openModal('Your stats', `<div class="kv num"><div><b>${Storage.streakNow()}</b>Current streak</div><div><b>${d.maxStreak}</b>Longest streak</div><div><b>${d.played}</b>Workouts done</div><div><b>${d.bestDaily}</b>Best daily score</div></div>
+      <section><h3>Last 7 days</h3><div class="week">${week}</div></section>
+      <section><h3>Best level 1 score, and level reached</h3><div class="pbs num">${ORDER.map(k => `<div class="${k}">${ICON[k]}${DRILLS[k].name}<b>${d.pb[k]}</b><em>Level ${d.level[k]}</em></div>`).join('')}</div></section>
+      <p class="note">Stats are saved in this browser only.</p>`);
+  }
+  function help() {
+    openModal('How to play', `<div class="howl">${ORDER.map(k => `<div class="${k}"><span>${ICON[k]}</span><div><h3 style="margin:0">${DRILLS[k].name}</h3><p>${DRILLS[k].how}</p></div></div>`).join('')}</div>
+      <section><h3>Scoring</h3><p class="note">Each drill lasts 30 seconds. Right answers in a row raise your multiplier from ×1 to ×4, and a miss drops it back to ×1. The clock waits while a right answer lands. Rank S needs 900 points, A needs 600 and B needs 300.</p></section>
+      <section><h3>Daily Workout</h3><p class="note">Three drills take turns each day, and everyone gets the same ones with the same questions. You get one scored workout a day, and a missed day resets your streak. Practice is unlimited.</p></section>
+      <section><h3>Levels</h3><p class="note">Reach the target shown before each round to open the next level. You can do it from Practice mode, or by tapping a drill on your results. Levels keep getting harder, and from level 6 the clock gets shorter too.</p></section>
+      <section><h3>One Line</h3><p class="note">Drag from number 1. Drag back to undo, or tap an earlier square to rewind. Skipping shows a solution but breaks your chain. Bigger grids score more.</p></section>
+      <section><h3>Keyboard</h3><p class="note">Press the number of an answer, or type the letter in Word Rescue. M mutes elsewhere. In One Line, draw with the arrow keys and undo with Backspace.</p></section>`);
+  }
+  const GAMES = [
+    ['Split & Slice', 'cyan', '<path d="M12 3l8 5v8l-8 5-8-5V8zM3 19L21 5"/>'],
+    ['Nocturne Grid', 'amber', '<path d="M3 17h7l5-10h6M15 7l-2.500-3M10 17l2 3"/>'],
+    ['Echo Maze', 'mag', '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5.500"/><circle cx="12" cy="12" r="9"/>'],
+    ['Beacon Drift', 'cyan', '<circle cx="12" cy="12" r="3" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4.500" transform="rotate(-30 12 12)"/>'],
+    ['Ricochet Zero', 'amber', '<path d="M3 5l7 14 5-12 6 9M21 11v5h-5"/>'],
+    ['Signal Override', 'mag', '<path d="M2 12h4l3-8 5 16 3-8h5"/>'],
+    ['Slipstream', 'cyan', '<path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h6"/>']
+  ];
+  function more() {
+    openModal('More games', `<div class="games">${GAMES.map(g => `<a style="--acc:var(--${g[1]})" href="${HUB}" target="_blank" rel="noopener">${ico(g[2])}${g[0].replace('&', '&amp;')}</a>`).join('')}</div>
+      <a class="btn solid" href="${HUB}" target="_blank" rel="noopener">Play all games online →</a>`);
+  }
+  function pause(on, text) {
+    if (on) $('pText').textContent = text;
+    $('pause').hidden = !on; $('app').inert = on; $('fx').style.visibility = on ? 'hidden' : '';
+    if (on) $('pResume').focus();
+  }
+  function init() {
+    const shuffleIcon = '<svg class="ico" viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M18 14l3 3-3 3M3 17h3c2 0 3.200-1.500 4.200-3.300M13.500 9.500C14.500 8 15.600 7 17 7h4M18 4l3 3-3 3"/></svg>';
+    $('pills').innerHTML = ORDER.map(k => `<button class="pill ${k}" data-d="${k}" aria-label="Practice ${DRILLS[k].name}"><span class="disc">${ICON[k]}</span>${DRILLS[k].tag}<small></small></button>`).join('')
+      + `<button class="pill" id="gauntlet"><span class="disc">${shuffleIcon}</span>Shuffle<small>Any three</small></button>`;
+    mute();
+  }
+  return { init, clue, letter, home, field, cardFirst, drillSum, cardNext, cardTick, hud, time, question, memoryLight, memoryHide, memoryHit, correct, miss, boardKey, clearArena, results, stats, help, more, closeModal, pause, mute, say };
+})();
+
+/* ================= ENGINE ================= */
+const Engine = (() => {
+  let phase = 'home', paused = false, clock = 0, last = 0, tasks = [];
+  let auto = true, frozen = false, fresh = false, left = 0, tickAt = 0, next = null, q = null, open = false, taps = 0, shownDay = 0;
+
+  const after = (ms, fn) => tasks.push({ t: clock + ms, fn });
+  function setPhase(p) { phase = p; tasks = []; open = false; q = null; }
+
+  function goHome() { setPhase('home'); paused = false; UI.pause(false); shownDay = Calendar.today(); UI.home(); }
+  function startDaily() {
+    const day = Calendar.today(), d = Storage.data;
+    if (d.daily && d.daily.day === day) { GameState.begin('daily', d.daily.res.map(r => r.drill), day, d.daily.res); return showResults(false); }
+    GameState.begin('daily', dailyOrder(day), day, Storage.progress(day));
+    openCard(null);
+  }
+  function startPractice(drill, source, level) {
+    const top = drill ? Storage.data.level[drill] : 1;
+    GameState.begin(drill ? 'single' : 'gauntlet', drill ? [drill] : shuffle(Math.random, ORDER).slice(0, 3), 0, [], level || top);
+    openCard(source, !level && top > 1 ? 'Start from level 1' : '');
+  }
+  function openCard(source, alt) { setPhase('card'); auto = !alt; left = CARD_MS; if (auto) UI.cardTick(left); UI.cardFirst(source, alt); }
+  function cardAlt() {     // second button on the card: restart low, or stop here
+    if (phase !== 'card' || paused || auto) return;
+    if (GameState.results.length) return showResults(true);
+    GameState.level = 1; startDrill();
+  }
+
+  function startDrill() {
+    if (phase !== 'card' || paused) return;
+    GameState.startDrill();
+    setPhase('play');
+    left = GameState.ms(); tickAt = 5; fresh = true;
+    next = QuestionBank.stream(GameState.drill, GameState.mode === 'daily' ? GameState.day : 0, GameState.level);
+    UI.hud(); UI.time(left); ask();
+  }
+  function ask() {
+    q = next(); taps = 0; open = false; frozen = true;   // the clock waits for the question to arrive
+    const lead = fresh ? 300 : 0; fresh = false;
+    UI.question(q, choose);
+    if (q.type === 'memory') {
+      q.seq.forEach((c, i) => after(lead + 340 + i * 110, () => { UI.memoryLight(c, i + 1); SoundEngine.playPip(i); }));
+      const lit = lead + 340 + q.seq.length * 110;
+      after(lit, () => { frozen = false; });
+      after(lit + q.show, () => { UI.memoryHide(q); open = true; });
+    } else after(lead + (q.type === 'line' ? 380 : q.type === 'letters' ? 220 : 130), () => { open = q.live = true; frozen = false; });
+    if (q.clues) {
+      const me = q;
+      q.clues.forEach((c, i) => after(lead + 90 + i * q.pace, () => { if (q === me && (open || !i)) { q.base = 30 - i * 5; UI.clue(q, i, q.base); if (i) SoundEngine.playPip(i); } }));
+    }
+  }
+  function choose(i) {
+    if (phase !== 'play' || paused || !open) return;
+    if (q.type === 'choice') return i < q.options.length && settle(i === q.answer, i);
+    if (q.type === 'line') return settle(i, i);
+    if (q.type === 'letters') {
+      const c = q.keys[i]; if (!c || (q.used = q.used || []).includes(c)) return;
+      q.used.push(c);
+      const ok = q.hidden.includes(c); if (!ok) q.lives--;
+      UI.letter(q, i, ok);
+      if (!ok) return q.lives ? SoundEngine.playBurn() : settle(false, i);
+      return q.hidden.every(x => q.used.includes(x)) ? settle(true, i) : SoundEngine.playTap(q.used.length);
+    }
+    if (q.seq.slice(0, taps).includes(i)) return;   // already recalled, ignore repeats
+    if (q.seq[taps] !== i) return settle(false, i);
+    UI.memoryHit(i, ++taps);
+    if (taps === q.seq.length) settle(true, i); else SoundEngine.playTap(taps);
+  }
+  function settle(ok, i) {
+    open = q.live = false;
+    const pts = GameState.answer(ok, q.base);
+    if (ok) { frozen = true; SoundEngine.playCorrect(GameState.streak); UI.correct(q, i, pts); }   // no time lost to the animation
+    else { SoundEngine.playWrong(); UI.miss(q, i); }
+    UI.say(ok ? 'Correct' : 'Miss');
+    after(!ok ? (q.type === 'line' || q.why ? 1500 : 1200) : q.type === 'line' ? 620 : q.why ? 760 : q.type === 'letters' ? 330 + q.target.length * 28 : q.word ? 560 : q.type === 'memory' ? 260 + q.seq.length * 45 : 330, ask);
+  }
+  function endDrill() {
+    q.live = false;
+    setPhase('ending');
+    UI.time(0); UI.clearArena();
+    const g = GameState, res = g.endDrill(), climb = g.mode === 'single' && g.passed, done = g.index >= g.order.length || (g.mode === 'single' && !g.passed);
+    if (g.mode === 'daily') {
+      if (done) Storage.completeDaily(g.day, g.sum(), g.results.slice());
+      else { Storage.data.progress = { day: g.day, res: g.results.slice() }; Storage.save(); }
+    } else if (done && g.mode === 'gauntlet' && g.sum() > Storage.data.bestGauntlet) { Storage.data.bestGauntlet = g.sum(); Storage.save(); }
+    after(240, () => {
+      UI.drillSum(res, done);
+      if (done && g.order.length > 1) SoundEngine.playWorkoutComplete(); else SoundEngine.playDrillComplete();
+    });
+    after(2100, () => {
+      if (done) return showResults(true);
+      setPhase('card'); auto = !climb; left = CARD_MS; if (auto) UI.cardTick(left);
+      if (climb) g.level++;
+      UI.cardNext(climb ? 'Finish here' : '');
+    });
+  }
+  function showResults(live) {
+    setPhase('results');
+    UI.results(live);
+    $('rHome').addEventListener('click', goHome);
+    $('rBack').addEventListener('click', goHome);
+    const again = $('rAgain');
+    const g = GameState, badge = $('results').querySelector('.rank');
+    if (again) again.addEventListener('click', () => (g.mode === 'single' ? startPractice(g.order[0], badge, g.results[g.results.length - 1].level + (g.passed ? 1 : 0)) : startPractice(null, badge)));
+    $('results').querySelectorAll('.brk button').forEach(b => b.addEventListener('click', () => startPractice(b.dataset.d, badge, Math.max(2, Storage.data.level[b.dataset.d]))));
+    nextIn();
+  }
+  function nextIn() { const el = $('nextIn'); if (el) el.textContent = `Next workout in ${Calendar.untilNext()}`; }
+
+  function pause() {
+    if (paused || (phase !== 'play' && phase !== 'card')) return;
+    paused = true;
+    UI.pause(true, GameState.mode === 'daily' ? 'The clock is stopped. If you leave, finished drills are kept and this one starts over.' : 'The clock is stopped.');
+  }
+  function resume() { paused = false; last = 0; UI.pause(false); }
+
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    const dt = last ? Math.min(250, ts - last) : 0; last = ts;
+    if (paused || phase === 'home' || phase === 'results') return;
+    clock += dt;
+    if (phase === 'card') { if (!auto) return; left -= dt; UI.cardTick(left); if (left <= 0) startDrill(); return; }
+    if (phase === 'play' && !frozen) {
+      left -= dt;
+      if (left <= 0) return endDrill();
+      UI.time(left);
+      if (left <= tickAt * 1000) { SoundEngine.playTick(); tickAt--; }
+    }
+    const due = tasks.filter(t => t.t <= clock);
+    if (due.length) { tasks = tasks.filter(t => t.t > clock); due.forEach(t => t.fn()); }
+  }
+
+  function toggleMute() { Storage.data.muted = !Storage.data.muted; Storage.save(); UI.mute(); if (!Storage.data.muted) SoundEngine.playTap(4); }
+  function keys(e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (phase === 'play' && !paused && q && q.type === 'letters' && /^[a-z]$/i.test(e.key)) { const i = q.keys.indexOf(e.key.toUpperCase()); if (i >= 0) choose(i); return; }
+    if (e.key === 'm' || e.key === 'M') return toggleMute();
+    if (e.key === 'Escape') {
+      if (!$('modal').hidden) return UI.closeModal();
+      return paused ? resume() : pause();
+    }
+    if (phase === 'play' && !paused && open && q.type === 'line' && /^(Arrow|Backspace)/.test(e.key)) { e.preventDefault(); return UI.boardKey(e.key); }
+    if (phase === 'play' && q && q.type === 'choice' && /^[1-6]$/.test(e.key)) { e.preventDefault(); choose(+e.key - 1); }
+  }
+
+  function boot() {
+    Storage.load();
+    UI.init();
+    const on = (id, fn) => $(id).addEventListener('click', fn);
+    on('daily', startDaily); on('gauntlet', () => startPractice(null, $('gauntlet').querySelector('.disc')));
+    on('bStats', UI.stats); on('bHelp', UI.help); on('bMore', UI.more); on('mClose', UI.closeModal);
+    on('cGo', startDrill); on('cAlt', cardAlt); on('bQuit', pause); on('pResume', resume); on('pHome', goHome);
+    document.querySelectorAll('.pill[data-d]').forEach(b => b.addEventListener('click', () => startPractice(b.dataset.d, b.querySelector('.disc'))));
+    document.querySelectorAll('.js-mute').forEach(b => b.addEventListener('click', toggleMute));
+    for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, SoundEngine.unlock, true);
+    document.addEventListener('keydown', keys);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    setInterval(() => {   // countdown and midnight rollover
+      if (phase === 'results') nextIn();
+      if (phase === 'home' && $('modal').hidden && Calendar.today() !== shownDay) goHome();
+    }, 1000);
+    goHome();
+    requestAnimationFrame(frame);
+  }
+  return { boot };
+})();
+
+document.addEventListener('DOMContentLoaded', () => { Engine.boot(); });
+})();
+</script>
+<!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
+<script data-goatcounter="https://funonlinegamez.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true}' async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var sent = false;
+  function play() {
+    if (sent || !window.goatcounter || !window.goatcounter.count) return;
+    sent = true;
+    window.goatcounter.count({ path: "play-synapse-daily", title: "Synapse Daily play", event: true });
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, play, { capture: true, passive: true }); });
+})();
+</script>
+</body>
+</html>
