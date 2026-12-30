@@ -110,6 +110,8 @@
   .menu { position: relative; width: min(100%, 300px); display: grid; gap: 12px; text-align: center; }
   .menu .btn { min-height: 54px; font-size: 18px; }
   .menu .btn.main { min-height: 68px; font-size: 23px; font-weight: 800; line-height: 1.15; }
+  #homeDaily { line-height: 1.2; }
+  #homeDaily small { color: var(--accent); }
   .menu .btn small { display: block; font-size: 14px; font-weight: 600; }
   .menu .btn small:empty { display: none; }
   #homeStars { color: var(--dim); font-size: 15px; min-height: 1.4em; }
@@ -195,6 +197,7 @@
   #failed h2 { font-size: 20px; }
   #failed p { margin-top: 3px; font-size: 15px; }
 
+  #doneShare { width: 100%; margin-top: 14px; }
   #doneHome { flex: none; width: 52px; padding: 0; display: grid; place-items: center; }
   #doneHome svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .actions { display: flex; gap: 10px; margin-top: 18px; }
@@ -289,7 +292,7 @@
   }
   @media (max-height: 480px) {
     #home { gap: 20px; }
-    .menu { width: min(100%, 460px); grid-template-columns: 1.4fr 1fr; }
+    .menu { width: min(100%, 540px); grid-template-columns: 1.4fr 1.1fr .7fr; }
     .menu .btn.main { min-height: 56px; font-size: 20px; }
     #homeStars { grid-column: 1 / -1; }
     #hud { max-width: none; }
@@ -357,6 +360,7 @@
   </h1>
   <div class="menu">
     <button class="btn main" id="homePlay"><span id="homePlayText">Play</span><small id="homePlayLevel"></small></button>
+    <button class="btn" id="homeDaily"><span>Daily Slice</span><small id="homeDailyInfo"></small></button>
     <button class="btn" id="homeLevels">Levels</button>
     <p id="homeStars"></p>
   </div>
@@ -388,6 +392,7 @@
       <div><span>Score</span><b id="doneScore"></b></div>
       <div><span>Best</span><b id="doneBest"></b></div>
     </div>
+    <button class="btn" id="doneShare" hidden>Share my slice</button>
     <div class="actions">
       <button class="btn" id="doneHome" aria-label="Home" title="Home"><svg viewBox="0 0 24 24"><path d="m3.5 11 8.5-7.5 8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></button>
       <button class="btn" id="doneReplay">Replay</button>
@@ -703,11 +708,14 @@
 
     return {
       unlock,
-      playSlice: play(() => {
+      /** Each slice in a level rings a step higher than the last. */
+      playSlice: play((step = 0) => {
+        const up = 2 ** (Math.min(step, 6) * 2 / 12);
+        tone('sine', 190, 62, 0.03, 0.003, 0.42, 0.16);
         hiss('bandpass', 900, 5200, 1.1, 0, 0.018, 0.5, 0.17);
         hiss('highpass', 6000, 3500, 0.7, 0.01, 0.006, 0.12, 0.08);
-        tone('triangle', 820, 390, 0.045, 0.003, 0.26, 0.11);
-        tone('sine', 2480, 2380, 0.05, 0.002, 0.07, 0.24);
+        tone('triangle', 820 * up, 390 * up, 0.045, 0.003, 0.26, 0.11);
+        tone('sine', 2480 * up, 2380 * up, 0.05, 0.002, 0.07, 0.24);
       }),
       playPerfect: play((stars = 3) => {
         [261.63, 329.63, 392, 523.25, 659.25].slice(0, stars + 2).forEach((f, i) => {
@@ -832,6 +840,17 @@
     { name: 'Grandmaster', hue: 50, intro: 'Last chapter! Tight targets, many cuts and every trap so far.', rows: [
       ['Gauntlet', 'gem8', T3, 3, { e: 2, h: 2 }], ['No Mercy', 'gem9', [50, 30, 20], 3, { e: 2, h: 2 }], ['Clockwork', 'c8', 'Q', 3, { p: 1, h: 2, e: 1 }], ['Tightrope', 'stair', [50, 50], 2, { e: 2, h: 2 }], ['Four Winds', 'c7', [40, 30, 20, 10], 3, { h: 2 }],
       ['Knife Edge', 'gem10', [60, 40], 2, { e: 3, h: 3 }], ['Big Brain', 'c8', [35, 30, 20, 15], 3, { e: 2, h: 1 }], ['Eye of Steel', 'gem9', T3, 2.5, { p: 1, e: 2, h: 2 }], ['Last Stand', 'gem10', [40, 30, 20, 10], 3, { e: 2, h: 2 }], ['Final Cut', 'gem10', [30, 25, 20, 15, 10], 3, { e: 2, p: 1, h: 2 }]] }
+  ];
+
+  /** Daily shapes by weekday, Sunday first: [shapes, goals, tolerance, extras]. */
+  const DAILY_ROWS = [
+    [['gem8', 'gem9', 'gem10'], [T3, [50, 30, 20], [60, 40]], 4, { e: 1, h: 2 }],
+    [['c5', 'c6', 'c7', 'trap', 'para'], [[50, 50]], 4, {}],
+    [['c5', 'c6', 'c7', 'c8', 'trap'], [[60, 40], [70, 30], [75, 25], [200 / 3, 100 / 3]], 4, {}],
+    [['L', 'T', 'U', 'Z', 'stair', 'notch', 'chev', 'hour', 'arrow'], [[50, 50], [60, 40]], 3.5, {}],
+    [['c8'], [{ kind: 'c8', pieces: 7, slices: 3 }, { kind: 'crown4', pieces: 6, slices: 2 }, { kind: 'star6', pieces: 8, slices: 3 }, { kind: 'c6', pieces: 4, slices: 2 }], 4, {}],
+    [['c6', 'c7', 'c8', 'box'], ['Q', T3], 4, {}],
+    [['c6', 'c7', 'gem8', 'L', 'T'], [[50, 50], [60, 40], [65, 35]], 3.5, { e: 2, h: 2 }]
   ];
 
   /* =====================================================================
@@ -1040,12 +1059,25 @@
     /** number is 1-based: 11 to 100. */
     function build(number) {
       const c = Math.floor((number - 1) / 10), k = (number - 1) % 10, chapter = Chapters[c];
-      const [name, kind, goal, limit, want = {}] = chapter.rows[k];
+      return compose(chapter.rows[k], number * 7919, chapter.hue + (k - 4.5) * 3, k ? '' : chapter.intro, k < 3);
+    }
+    /** One new shape a day, the same for everyone. Monday starts gentle and the weekend bites. */
+    function daily(day) {
+      let seed = 2166136261;
+      for (const ch of 'slice-' + day) { seed ^= ch.charCodeAt(0); seed = Math.imul(seed, 16777619); }
+      seed >>>= 0;
+      const [y, m, d] = day.split('-').map(Number), rows = DAILY_ROWS[new Date(y, m - 1, d).getDay()];
+      const [kinds, goals, limit, want] = rows, kind = kinds[seed % kinds.length], goal = goals[Math.floor(Date.UTC(y, m - 1, d) / 6048e5) % goals.length];   // goals take turns week by week
+      const count = typeof goal === 'object' && !Array.isArray(goal);      // { pieces, slices }
+      return compose(['Daily Slice', count ? goal.kind : kind, count ? goal.pieces : goal, count ? goal.slices : limit, want], seed % 1e9, (seed >>> 9) % 360, '', true);
+    }
+    function compose(row, seed, hue, intro, early) {
+      const [name, kind, goal, limit, want = {}] = row;
       const count = typeof goal === 'number', targets = goal === 'Q' ? [25, 25, 25, 25] : count ? null : goal;
       const slices = count ? limit : goal === 'Q' ? 2 : targets.length - 1;
       const extras = Object.keys(want).length > 0;
       for (let round = 0; ; round++) {
-        const rng = mulberry32(number * 7919 + round * 104729), v = (a, b) => a + (b - a) * rng();
+        const rng = mulberry32(seed + round * 104729), v = (a, b) => a + (b - a) * rng();
         const shape = outline(kind, v, slices > 2 ? 182 : 195);
         if (Geometry.area(shape) < 42000 && kind !== 'starfall') continue;
         const plan = count ? shatter(shape, goal, slices, v) : goal === 'Q' ? quarters(shape, v) : peel(shape, targets, v);
@@ -1054,25 +1086,28 @@
         if (!zones) continue;
         if (slices === 1) {
           const f = freedom(shape, targets[0], zones);
-          if (f < .07 || (extras && round < 400 && f > (k < 3 ? .72 : .5))) continue;
+          if (f < .07 || (extras && round < 400 && f > (early ? .72 : .5))) continue;
         }
         const goalText = kind === 'starfall' ? 'The star is back: six pieces, still two slices. Clip more than one tip at a time.' : count ? `Make ${goal} pieces with ${slices} slices.` : describe(goal, slices, targets);
         return {
-          name, hue: chapter.hue + (k - 4.5) * 3, slices, undos: slices > 2 ? 3 : 2, hints: 1,
+          name, hue, slices, undos: slices > 2 ? 3 : 2, hints: 1,
           ...(count ? { pieces: goal } : { targets, tolerance: limit }),
-          shapes: [shape], zones, hint: k ? goalText : chapter.intro, solution: plan.lines, rounds: round
+          shapes: [shape], zones, hint: intro || goalText, solution: plan.lines, rounds: round
         };
       }
     }
-    return { build };
+    return { build, daily };
   })();
 
   /** All 100 levels by index (0-based). Generated ones are built on first use, then kept. */
   const Levels = (() => {
-    const cache = Handcrafted.slice();
+    const cache = Handcrafted.slice(), DAILY = Chapters.length * 10;
+    let day = '', today = null;
     return {
-      count: Chapters.length * 10,
-      get: i => cache[i] || (cache[i] = Generator.build(i + 1)),
+      count: DAILY, DAILY,               // the daily sits one past the last level and is never saved with them
+      now: () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); },
+      setDay(d) { if (d !== day) { day = d; today = Generator.daily(d); } },
+      get: i => i === DAILY ? today : cache[i] || (cache[i] = Generator.build(i + 1)),
       name: i => i < Handcrafted.length ? Handcrafted[i].name : Chapters[Math.floor(i / 10)].rows[i % 10][0]
     };
   })();
@@ -1273,6 +1308,8 @@
     particles: [], seams: [], floaters: [], rings: [],
     combo: { count: 0, best: 0, last: -1 },   // three-star wins in a row, persisted
     score: 0, stars: 0,
+    daily: { day: '', best: null, paid: 0, streak: 0, last: '' },   // today's shape, persisted
+    chips: [], sweeps: [], punch: 0, slow: 0,
     bestScores: {},         // levelIndex -> { score, stars }
     slicesLeft: 0, undosLeft: 0, penalties: 0,
     totalArea: 1, history: [],
@@ -1403,7 +1440,13 @@
     function piece(p, hue, time, label) {
       const c = Shop.theme(GameState.wallet.theme).paint(hue, p.tint);
       ctx.save();
-      ctx.translate(p.ox, p.oy);
+      const hop = calm || !p.hopping || p.hop < 0 ? 0 : -22 * Math.sin(p.hop * Math.PI);
+      ctx.translate(p.ox, p.oy + hop);
+      if (!calm && p.age < 1) { ctx.translate(p.cx, p.cy); ctx.rotate(p.wob * Math.sin(p.age * 17) * Math.exp(-p.age * 5)); ctx.translate(-p.cx, -p.cy); }
+      // a thick slab: soft shadow, then its side, then the lit top
+      trace(p.verts);
+      ctx.save(); ctx.translate(0, 21 - hop * 0.6); ctx.fillStyle = 'rgba(2,6,18,.32)'; ctx.fill(); ctx.restore();
+      for (let d = 11; d > 0; d -= 2.75) { ctx.save(); ctx.translate(0, d); trace(p.verts); ctx.fillStyle = c.rim; ctx.fill(); ctx.fillStyle = 'rgba(4,10,28,.42)'; ctx.fill(); ctx.restore(); }
       trace(p.verts);
       const g = ctx.createRadialGradient(p.cx, p.cy, 0, p.cx, p.cy, p.reach);
       g.addColorStop(0, c.core); g.addColorStop(0.55, c.mid); g.addColorStop(1, c.rim);
@@ -1411,7 +1454,19 @@
       ctx.strokeStyle = c.glow;
       ctx.lineWidth = 14; ctx.stroke();
       ctx.fillStyle = g; ctx.fill();
+      const y0 = p.cy - p.reach, shine = ctx.createLinearGradient(0, y0, 0, y0 + p.reach * 1.25);
+      shine.addColorStop(0, 'rgba(255,255,255,.24)'); shine.addColorStop(0.55, 'rgba(255,255,255,.05)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shine; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = c.line; ctx.stroke();
+      if (p.heat > 0) {                         // the fresh edge glows white-hot, then cools
+        const k = p.heat;
+        ctx.lineCap = 'round';
+        for (const [w, color] of [[16, `rgba(255,150,40,${0.22 * k})`], [8, `rgba(255,214,120,${0.55 * k})`], [3.5, `rgba(255,255,255,${k})`]]) {
+          ctx.lineWidth = w; ctx.strokeStyle = color; ctx.beginPath();
+          for (const h of p.hot) { ctx.moveTo(h.a.x, h.a.y); ctx.lineTo(h.b.x, h.b.y); }
+          ctx.stroke();
+        }
+      }
       p.zones.forEach(z => zone(z, time));
       if (label && p.label.r > 9) {
         const size = Math.max(12, Math.min(27, p.label.r * 0.62));
@@ -1497,6 +1552,20 @@
     }
 
     function effects(s) {
+      // the blade itself: a tapered flash that races along the line you drew
+      for (const w of s.sweeps) {
+        const t = 1 - w.life / w.max, head = Math.min(1, t * 1.9), tail = Math.max(0, t * 1.9 - 0.75), dx = w.b.x - w.a.x, dy = w.b.y - w.a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+        const hx = w.a.x + dx * head, hy = w.a.y + dy * head, tx = w.a.x + dx * tail, ty = w.a.y + dy * tail, mx = (hx * 2 + tx) / 3, my = (hy * 2 + ty) / 3;
+        for (const [k, a] of [[17, 0.25], [7, 0.95]]) {
+          ctx.globalAlpha = a * (1 - t * t); ctx.fillStyle = s.wallet.trail === 'white' ? '#ffffff' : blade(w.a, w.b);
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(mx + nx * k, my + ny * k); ctx.lineTo(hx, hy); ctx.lineTo(mx - nx * k, my - ny * k); ctx.fill();
+        }
+      }
+      for (const p of s.chips) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.moveTo(p.size, 0); ctx.lineTo(-p.size * 0.7, p.size * 0.75); ctx.lineTo(-p.size * 0.5, -p.size * 0.8); ctx.fill(); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
       ctx.lineCap = 'round';
       for (const m of s.seams) {
         const k = m.life / m.max;
@@ -1550,6 +1619,10 @@
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       background(s.time, s.home ? 2.4 : 1);
       if (s.home) { drifter(s.time); return; }
+      // a pool of light in the level's own colour behind the board
+      const lamp = ctx.createRadialGradient(view.cx, view.cy, 0, view.cx, view.cy, 330 * view.scale);
+      lamp.addColorStop(0, `hsl(${level.hue} 70% 45% / .3)`); lamp.addColorStop(1, `hsl(${level.hue} 70% 45% / 0)`);
+      ctx.fillStyle = lamp; ctx.fillRect(0, 0, view.w, view.h);
       ctx.save();
       let sx = 0, sy = 0;
       if (!calm && s.shake > 0) {
@@ -1557,7 +1630,8 @@
         sy = Math.cos(s.time * 113) * s.shake;
       }
       ctx.translate(view.cx + sx, view.cy + sy);
-      ctx.scale(view.scale, view.scale);
+      const punch = calm ? 1 : 1 + 0.035 * s.punch * s.punch;
+      ctx.scale(view.scale * punch, view.scale * punch);
 
       ctx.save();
       if (!calm && s.intro > 0) {
@@ -1594,6 +1668,7 @@
     const SHARD = '<svg class="shard" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 20 9l-4.5 13.5L6 17 4 8z"/><path d="m13.5 1.5-2 9L4 8m7.5 2.5L20 9m-8.5 1.5 4 12"/></svg>';
     const fmt = n => Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
     let returnFocus = null;
+    const dayName = d => { const [, m, n] = d.split('-').map(Number); return n + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]; };
 
     function init(actions) {
       document.querySelectorAll('[id]').forEach(n => { el[n.id] = n; });
@@ -1602,6 +1677,8 @@
       on('doneHome', actions.home);
       on('homePlay', actions.play);
       on('homeLevels', actions.openLevels);
+      on('homeDaily', actions.daily);
+      on('doneShare', actions.share);
       on('btnLevels', actions.openLevels);
       on('btnHint', actions.hint);
       on('tipNudge', () => actions.useHint(1));
@@ -1671,8 +1748,9 @@
 
     function hud(s, cost) {
       const l = Levels.get(s.currentLevel);
-      el.lvNum.textContent = s.currentLevel + 1;
-      el.lvName.textContent = l.name;
+      const today = s.currentLevel === Levels.DAILY;
+      el.lvNum.textContent = today ? '★' : s.currentLevel + 1;
+      el.lvName.textContent = today ? 'Daily' : l.name;
       el.goalLabel.textContent = l.targets ? 'Target split' : 'Target';
       el.goal.textContent = l.targets ? l.targets.map(fmt).join(' / ') : l.pieces + ' pieces';
       el.tol.textContent = l.targets ? '±' + l.tolerance + '%' : '';
@@ -1713,6 +1791,8 @@
       const started = stars > 0 || target > 0 || s.history.length > 0;
       el.homePlayText.textContent = started ? 'Continue' : 'Play';
       el.homePlayLevel.textContent = started ? 'Level ' + (target + 1) + ': ' + Levels.name(target) : '';
+      const d = s.daily, done = d.day === Levels.now() && d.best;
+      el.homeDailyInfo.textContent = done ? '★'.repeat(d.best.stars) + '☆'.repeat(3 - d.best.stars) + (d.streak > 1 ? ' · ' + d.streak + '-day streak' : ' · done today') : 'New shape today';
       el.homeShards.textContent = s.wallet.shards;
       el.homeShop.setAttribute('aria-label', 'Shop, ' + s.wallet.shards + ' shards');
       el.homeStars.textContent = stars ? stars + ' of ' + Levels.count * 3 + ' stars' : '';
@@ -1720,10 +1800,12 @@
     }
 
     function complete(s) {
-      const last = s.currentLevel === Levels.count - 1;
+      const last = s.currentLevel === Levels.count - 1, today = s.currentLevel === Levels.DAILY;
       el.doneTitle.textContent = s.outcome.title;
       el.doneText.textContent = s.outcome.text;
-      const { count, best } = s.combo;
+      const { count, best } = today ? { count: 0, best: 0 } : s.combo;
+      el.doneShare.hidden = !today || s.assisted;
+      el.doneShare.textContent = 'Share my slice';
       el.doneCombo.hidden = count < 2;
       el.doneCombo.innerHTML = count < 2 ? '' : `Combo x${count}<small>${count >= best ? 'your best' : 'best x' + best}</small>`;
       if (s.assisted) el.doneCombo.hidden = true;
@@ -1733,8 +1815,8 @@
       el.doneStars.innerHTML = starRow(s.stars);
       el.doneStars.setAttribute('aria-label', s.stars + ' of 3 stars');
       el.doneScore.textContent = s.score;
-      el.doneBest.textContent = s.bestScores[s.currentLevel].score;
-      el.doneNext.textContent = last ? 'All levels' : s.currentLevel % 10 === 9 ? 'Next chapter' : 'Next level';
+      el.doneBest.textContent = (today ? s.daily.best : s.bestScores[s.currentLevel]).score;
+      el.doneNext.textContent = today ? 'Levels' : last ? 'All levels' : s.currentLevel % 10 === 9 ? 'Next chapter' : 'Next level';
     }
     function fail(s) { el.failTitle.textContent = s.outcome.title; el.failText.textContent = s.outcome.text; }
 
@@ -1797,7 +1879,7 @@
       const r = el.hud.getBoundingClientRect();
       return { top: Math.round(r.bottom), bottom: window.innerHeight < 480 ? 26 : 74 };
     }
-    return { init, shop, home, hud, hint, complete, fail, levels, chapterShown, show, isOpen, menuOpen, insets, fmt };
+    return { init, shop, home, hud, hint, complete, fail, levels, chapterShown, show, isOpen, menuOpen, insets, fmt, dayName, shared: t => { el.doneShare.textContent = t; } };
   })();
 
   /* =====================================================================
@@ -1805,7 +1887,7 @@
    * ===================================================================== */
   const Engine = (() => {
     const S = GameState;
-    const HITSTOP = 0.04, MIN_DRAG = 14, MIN_PIECE = 0.008, DAMPING = 6.5, PUSH = 62, THINK_MS = 7;
+    const HITSTOP = 0.065, MIN_DRAG = 14, MIN_PIECE = 0.008, DAMPING = 6.5, PUSH = 62, THINK_MS = 7;
     let lastTime = 0, layoutDirty = true, inset = { top: 0, bottom: 0 }, tint = 0, search = null, giveUp = 0;
 
     const world = p => p.verts.map(v => ({ x: v.x + p.ox, y: v.y + p.oy }));
@@ -1817,18 +1899,21 @@
         verts, zones, cx: c.x, cy: c.y, area: Geometry.area(verts),
         reach: Math.max(...verts.map(v => Math.hypot(v.x - c.x, v.y - c.y))),
         label: Geometry.labelPoint(verts, zones), convex: Geometry.isConvex(verts),
-        tint: tint++ % 5, ox: 0, oy: 0, vx: 0, vy: 0
+        tint: tint++ % 5, ox: 0, oy: 0, vx: 0, vy: 0,
+        wob: 0, age: 9, hot: [], heat: 0, hop: 0      // looks only: wobble, glowing cut edge, victory hop
       };
     }
 
     /* ---------- level flow ---------- */
+    const isDaily = () => S.currentLevel === Levels.DAILY;
     function load(index) {
+      if (index === Levels.DAILY) { Levels.setDay(Levels.now()); openDay(); }
       const l = Levels.get(index);
       tint = 0;
       dropHint();
       Object.assign(S, {
         currentLevel: index, mode: 'playing', slicesLeft: l.slices, undosLeft: l.undos, hintsLeft: l.hints, penalties: 0,
-        particles: [], seams: [], floaters: [], rings: [], history: [], deviation: null, drag: null, outcome: null,
+        particles: [], seams: [], floaters: [], rings: [], chips: [], sweeps: [], punch: 0, slow: 0, history: [], deviation: null, drag: null, outcome: null,
         tray: false, auto: null, assisted: false, score: 0, stars: 0, resolveTimer: 0, hitstop: 0, shake: 0, flash: 0, intro: 1
       });
       S.polygons = l.shapes.map(shape => {
@@ -1836,7 +1921,7 @@
         return makePiece(verts, Geometry.zonesOf(verts, l.zones).map(z => ({ ...z })));
       });
       S.totalArea = S.polygons.reduce((sum, p) => sum + p.area, 0);
-      Storage.set('level', index);
+      if (index !== Levels.DAILY) Storage.set('level', index);
       UI.show('levels', false);
       UI.hint(l.hint);
       refresh();
@@ -1846,7 +1931,7 @@
     /* ---------- home ---------- */
     /** Continue always means the next unsolved level (and keeps a paused attempt at it). */
     const won = () => S.mode === 'complete' || (S.outcome !== null && S.outcome.won);
-    const resumeLevel = () => { const n = unlocked(); return S.bestScores[n] ? S.currentLevel : n; };
+    const resumeLevel = () => { const n = unlocked(); return S.bestScores[n] ? (isDaily() ? 0 : S.currentLevel) : n; };
     function goHome() {
       if (S.home) return;
       S.home = true;
@@ -1906,16 +1991,21 @@
           const kick = PUSH * Math.min(1.5, Math.max(0.5, 2 * (1 - q.area / p.area)));
           q.vx = p.vx + nx * side * kick;
           q.vy = p.vy + ny * side * kick;
+          q.wob = side * (0.05 + 0.05 * (1 - q.area / p.area)); q.age = 0;
+          const at = c => q.verts.some(v => Math.hypot(v.x - c.x, v.y - c.y) < 1.5);
+          q.hot = cut.chords.filter(c => at(c.a) && at(c.b)); q.heat = 1;
           next.push(q);
         }
-        for (const c of cut.chords) { S.seams.push({ a: c.a, b: c.b, life: 0.55, max: 0.55 }); burst(c, nx, ny); }
+        for (const c of cut.chords) { S.seams.push({ a: c.a, b: c.b, life: 0.55, max: 0.55 }); burst(c, nx, ny); chip(c, nx, ny, p); }
       });
       S.seams.push({ a, b, life: 0.32, max: 0.32, streak: true });
+      S.sweeps.push({ a, b, life: 0.26, max: 0.26 });
       S.polygons = next;
       dropHint();
       S.slicesLeft--;
-      S.hitstop = HITSTOP; S.shake = 5; S.flash = 0.35; S.flashColor = '#fff';
-      SoundEngine.playSlice();
+      S.hitstop = HITSTOP; S.shake = 6; S.punch = 1; S.flash = 0.3; S.flashColor = '#fff';
+      SoundEngine.playSlice(S.history.length - 1);
+      buzz(14);
       UI.hint('');
       judge();
       refresh();
@@ -1979,9 +2069,10 @@
       if (S.assisted) stars = 1;
       S.stars = stars;
       S.score = S.assisted ? 100 : Math.max(100, Math.round(500 + 500 * precision + 150 * S.slicesLeft - 100 * S.penalties));
-      const old = S.bestScores[S.currentLevel];
-      S.bestScores[S.currentLevel] = { score: Math.max(S.score, old ? old.score : 0), stars: Math.max(stars, old ? old.stars : 0) };
-      Storage.set('best', S.bestScores);
+      const old = isDaily() ? S.daily.best : S.bestScores[S.currentLevel];
+      const best = { score: Math.max(S.score, old ? old.score : 0), stars: Math.max(stars, old ? old.stars : 0) };
+      if (isDaily()) { S.daily.best = best; Storage.set('daily', S.daily); }
+      else { S.bestScores[S.currentLevel] = best; Storage.set('best', S.bestScores); }
       S.outcome = { won: true, title: ['', 'Nice slicing!', 'Great cut!', 'Perfect!'][stars], text, gain: { shards: 0, hints: 0 } };
       if (S.assisted) {         // shown, not earned: opens the next level but pays nothing
         S.outcome.title = 'Solved!';
@@ -1992,14 +2083,16 @@
         return;
       }
       S.outcome.gain = reward(stars);
+      celebrate(stars);
       say(shout, stars === 3 ? '#ffd76a' : '#b8f5d0', 31);
-      S.mode = 'resolving'; S.resolveTimer = 1.25;
+      S.mode = 'resolving'; S.resolveTimer = 1.35;
       SoundEngine.playPerfect(stars);
       streak(stars);
     }
 
     /** Three stars on a new level builds the combo; replaying the same level only keeps it. */
     function streak(stars) {
+      if (isDaily()) return;                       // the daily neither builds nor breaks a level combo
       const c = S.combo;
       if (stars < 3) return endStreak();
       if (c.last === S.currentLevel) return;
@@ -2019,7 +2112,7 @@
       SoundEngine.playCombo(c.count);
     }
     function endStreak() {
-      if (!S.combo.count) return;
+      if (!S.combo.count || isDaily()) return;
       S.combo.count = 0;
       S.combo.last = -1;
       Storage.set('combo', S.combo);
@@ -2052,7 +2145,7 @@
       S.polygons = h.polygons; S.slicesLeft = h.slicesLeft; S.deviation = h.deviation;
       S.undosLeft--; S.penalties++;
       S.mode = 'playing'; S.outcome = null; S.drag = null;
-      S.seams = []; S.floaters = [];
+      S.seams = []; S.floaters = []; S.chips = []; S.sweeps = [];
       SoundEngine.playButton();
       UI.hint(Levels.get(S.currentLevel).hint);
       refresh();
@@ -2071,7 +2164,7 @@
       const free = Math.min(n, S.hintsLeft);
       S.hintsLeft -= free;
       S.wallet.hints = Math.max(0, S.wallet.hints - (n - free));
-      S.hintsUsed[S.currentLevel] = (S.hintsUsed[S.currentLevel] || 0) + 1;
+      if (!isDaily()) S.hintsUsed[S.currentLevel] = (S.hintsUsed[S.currentLevel] || 0) + 1;
       Storage.set('hints', S.hintsUsed);
       saveWallet();
     }
@@ -2137,8 +2230,38 @@
     /* ---------- shards and shop ---------- */
     const saveWallet = () => Storage.set('wallet', S.wallet);
 
+    /** Today's record: a new day clears the result and keeps the streak. */
+    function openDay() {
+      const day = Levels.now();
+      if (S.daily.day !== day) S.daily = { ...S.daily, day, best: null, paid: 0 };
+    }
+    /** The daily pays more the longer the streak: 10 shards, up to 20, plus 10 for three stars. */
+    function rewardDaily(stars) {
+      const d = S.daily, gain = { shards: 0, hints: 0 };
+      if (d.paid < 1) {
+        const [y, m, n] = d.day.split('-').map(Number), before = new Date(y, m - 1, n - 1), z = q => String(q).padStart(2, '0');
+        d.streak = d.last === before.getFullYear() + '-' + z(before.getMonth() + 1) + '-' + z(before.getDate()) ? d.streak + 1 : 1;
+        d.last = d.day;
+        gain.shards += Shop.REWARD.clear + Math.min(d.streak - 1, 5) * 2;
+      }
+      if (d.paid < 2 && stars === 3) gain.shards += Shop.REWARD.perfect;
+      d.paid = Math.max(d.paid, stars === 3 ? 2 : 1);
+      S.wallet.shards += gain.shards;
+      Storage.set('daily', d);
+      saveWallet();
+      if (d.streak > 1) S.outcome.text += ' · ' + d.streak + '-day streak';
+      return gain;
+    }
+    function share() {
+      const url = 'https://samar-1402.github.io/split-and-slice.html', l = Levels.get(Levels.DAILY);
+      const text = 'Split & Slice daily, ' + UI.dayName(S.daily.day) + ': ' + '★'.repeat(S.stars) + '☆'.repeat(3 - S.stars) + (l.targets ? ' ' + Math.max(0, 100 - S.deviation).toFixed(1) + '% accurate' : ' ' + S.polygons.length + ' pieces') + '. Can you cut it better?';
+      const copy = () => { if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => UI.shared('Copied!'), () => UI.shared('Could not copy')); else UI.shared('Sharing is not available here'); };
+      if (navigator.share) navigator.share({ title: 'Split & Slice', text, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy();
+    }
+
     /** Each level pays once for clearing it and once for three stars, so replays can't be farmed. */
     function reward(stars) {
+      if (isDaily()) return rewardDaily(stars);
       const w = S.wallet, had = w.paid[S.currentLevel] || 0, gain = { shards: 0, hints: 0 };
       if (had < 1) {
         gain.shards += Shop.REWARD.clear;
@@ -2244,6 +2367,22 @@
         spark(c.a.x + dx * t, c.a.y + dy * t, angle, 50 + Math.random() * 300, dust[i % dust.length]);
       }
     }
+    const buzz = ms => { try { if (!S.muted && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } };
+    /** Little triangles of the shape itself, thrown off the cut and pulled down by gravity. */
+    function chip(c, nx, ny, p) {
+      const len = Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y), paint = Shop.theme(S.wallet.theme).paint(Levels.get(S.currentLevel).hue, p.tint);
+      for (let i = 0; i < Math.min(18, 5 + len / 22) && S.chips.length < 140; i++) {
+        const t = Math.random(), side = Math.random() < 0.5 ? -1 : 1, v = 60 + Math.random() * 190;
+        S.chips.push({ x: c.a.x + (c.b.x - c.a.x) * t, y: c.a.y + (c.b.y - c.a.y) * t, vx: nx * side * v + (Math.random() - 0.5) * 120, vy: ny * side * v - 60 - Math.random() * 160, r: Math.random() * 6, w: (Math.random() - 0.5) * 16, size: 3 + Math.random() * 6, color: i % 3 ? paint.mid : paint.line, life: 0.9 + Math.random() * 0.5, max: 1.4 });
+      }
+    }
+    /** The winning cut lands in slow motion, then every piece takes a bow. */
+    function celebrate(stars) {
+      S.slow = 0.5; buzz(stars === 3 ? [20, 40, 30] : 25);
+      S.polygons.slice().sort((p, q) => p.cx - q.cx).forEach((p, i) => { p.hop = -0.12 * i; p.hopping = true; });
+      if (stars < 3) return;
+      for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 330; S.chips.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: Math.random() * 6, w: (Math.random() - 0.5) * 18, size: 4 + Math.random() * 6, color: ['#ffc53d', '#fff1c4', '#38bdf8', '#ff8a5c'][i % 4], life: 1.2 + Math.random() * 0.6, max: 1.8 }); }
+    }
     function say(text, color, size) {
       let top = Infinity;
       for (const p of S.polygons) for (const v of p.verts) top = Math.min(top, v.y + p.oy);
@@ -2255,6 +2394,8 @@
       S.time += dt;
       if (S.home) return;
       if (S.hitstop > 0) { S.hitstop -= dt; return; }
+      if (S.slow > 0) { S.slow -= dt; dt *= 0.45; }
+      S.punch = Math.max(0, S.punch - dt * 5);
       S.intro = Math.max(0, S.intro - dt * 3.2);
       S.shake = S.shake < 0.1 ? 0 : S.shake * Math.exp(-11 * dt);
       S.flash = Math.max(0, S.flash - dt * 4);
@@ -2264,13 +2405,18 @@
       for (const p of S.polygons) {
         p.ox += p.vx * dt; p.oy += p.vy * dt;
         p.vx *= drag; p.vy *= drag;
+        p.age += dt; p.heat = Math.max(0, p.heat - dt * 1.5);
+        if (p.hopping && (p.hop += dt * 1.9) >= 1) { p.hop = 0; p.hopping = false; }
       }
       if (S.polygons.some(p => Math.abs(p.vx) + Math.abs(p.vy) > 0.5)) keepApart();
       for (const p of S.particles) {
         p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
         p.vx *= 1 - 2.6 * dt; p.vy = p.vy * (1 - 2.6 * dt) + 170 * dt;
       }
-      for (const list of [S.seams, S.floaters, S.rings]) for (const o of list) o.life -= dt;
+      for (const p of S.chips) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.1 * dt; p.vy += 620 * dt; p.r += p.w * dt; }
+      S.chips = S.chips.filter(o => o.life > 0);
+      S.sweeps = S.sweeps.filter(o => o.life > 0);
+      for (const list of [S.seams, S.floaters, S.rings, S.sweeps]) for (const o of list) o.life -= dt;
       S.particles = S.particles.filter(o => o.life > 0);
       S.seams = S.seams.filter(o => o.life > 0);
       S.floaters = S.floaters.filter(o => o.life > 0);
@@ -2311,11 +2457,13 @@
       useHint: click(useHint),
       openShop: click(() => { S.tray = false; S.drag = null; refresh(); UI.shop(S); }),
       buy,
-      next: click(() => S.currentLevel < Levels.count - 1 ? load(S.currentLevel + 1) : UI.levels(S, unlocked())),
+      daily: click(() => { S.home = false; load(Levels.DAILY); }),
+      share: click(share),
+      next: click(() => isDaily() ? load(resumeLevel()) : S.currentLevel < Levels.count - 1 ? load(S.currentLevel + 1) : UI.levels(S, unlocked())),
       home: click(goHome),
       play: click(play),
       pick: click(index => { S.home = false; load(index); }),
-      openLevels: click(() => { S.drag = null; S.tray = false; refresh(); UI.levels(S, unlocked()); }),
+      openLevels: click(() => { S.drag = null; S.tray = false; refresh(); UI.levels(S, unlocked(), isDaily() ? Math.floor(unlocked() / 10) : undefined); }),
       openMore: click(() => { UI.show('more', true); }),
       chapter: click(c => { UI.levels(S, unlocked(), c); }),
       closeMenu: click(() => { UI.show('levels', false); UI.show('more', false); UI.show('shop', false); }),
@@ -2406,6 +2554,8 @@
       Renderer.init(canvas);
       UI.init(actions);
       bindInput(canvas);
+      const day = Storage.get('daily', null), whole = n => Number.isInteger(n) && n >= 0;
+      if (day && typeof day.day === 'string' && whole(day.streak)) S.daily = { day: day.day, best: day.best && Number.isFinite(day.best.score) && [1, 2, 3].includes(day.best.stars) ? day.best : null, paid: whole(day.paid) ? day.paid : 0, streak: day.streak, last: String(day.last || '') };
       const saved = Storage.get('level', 0), next = unlocked();
       load(S.bestScores[next] && Number.isInteger(saved) && saved >= 0 && saved < Levels.count ? saved : next);
       requestAnimationFrame(now => { lastTime = now; frame(now); });
