@@ -127,6 +127,7 @@ p{margin:0;max-width:440px;font-family:system-ui,sans-serif;color:#b8c0ff;line-h
     <div class="heroside"><div class="small" id="winsTxt"></div><button class="btn2" id="bShop">🛍 SHOP</button><div class="tiny">Change your look!</div></div></div>
   <button class="play" id="bBots"><span>▶ PLAY</span><small>VS BOTS</small></button>
   <button class="btn pink" id="b2p">👥 2 PLAYERS</button>
+  <a id="moreGames" href="https://samar-1402.github.io/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;color:#c9cdf5;font-size:14px;font-weight:600">More Games</a>
   <div class="small daily" id="dailyBox"></div>
   <div class="panel"><h3>VIEW</h3><div class="seg" id="viewSeg"><button data-v="platform">🏃 2D JUMP</button><button data-v="arena">🗺 2D ARENA</button><button data-v="3d">🧊 3D</button></div><div class="small" id="viewMsg"></div></div>
   <div class="panel"><h3>GAME MODE</h3><div class="modes" id="modeGrid"></div></div>
@@ -185,6 +186,7 @@ p{margin:0;max-width:440px;font-family:system-ui,sans-serif;color:#b8c0ff;line-h
   <button class="btn pink" id="bMenu">☰ MENU</button>
 </div></div>
 
+<script src="more-games.js" data-game="neon-tag" data-button="#moreGames"></script>
 <script>
 const TAU = Math.PI * 2;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');

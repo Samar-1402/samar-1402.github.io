@@ -97,7 +97,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
 #best1{font-size:13px;opacity:.65;margin:4px 0 0}
 .row2{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
 .mini{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#dde;font:700 13px system-ui;padding:8px 14px;border-radius:18px;cursor:pointer}
-.more{margin-top:18px;margin-bottom:auto;color:#9ab;font-size:13px;text-decoration:none;opacity:.75;letter-spacing:.5px}
+.more{margin-top:4px;margin-bottom:auto;padding:14px 18px;color:#9ab;font-size:13px;text-decoration:none;opacity:.75;letter-spacing:.5px}
 .more:hover{opacity:1;color:#cff}
 .card{width:min(360px,92vw);text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(0,255,255,.25);border-radius:16px;padding:10px 14px;box-sizing:border-box;margin:8px 0}
 .hrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;line-height:1.35}
@@ -182,6 +182,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
   <div id="setList"></div>
   <button class="go" id="shopBack">BACK</button>
 </div>
+<script src="more-games.js" data-game="space-blaster" data-button="a.more"></script>
 <script>
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 let W,H,DPR;

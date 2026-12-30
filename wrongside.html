@@ -39,9 +39,10 @@ h1{margin:0;font-size:34px;font-style:italic;letter-spacing:1px}h1 span{color:va
 <div class="ov" id="menu"><div class="card"><h1>WRONG<span>SIDE</span></h1>
 <p>Night drive! Cars on the <b>right side</b> are coming AT you. Cars on the <b>left</b> are going your way.</p>
 <p>Squeeze past cars for <b>CLOSE CALL</b> combos. Every 3rd one in a row gives a bonus coin!</p><p id="info"></p><button class="big" id="play">DRIVE</button><div id="garage"></div>
-<p>Tap ◀ ▶, swipe, or use arrow keys. 📣 or H to honk.</p></div></div>
+<p>Tap ◀ ▶, swipe, or use arrow keys. 📣 or H to honk.</p><a id="moreGames" class="alt" href="https://samar-1402.github.io/" target="_blank" rel="noopener" style="display:block;box-sizing:border-box;text-align:center;color:inherit;font-size:14px;text-decoration:none">More Games</a></div></div>
 <div class="ov" id="over" hidden><div class="card"><h1>CRASH!</h1><p id="result"></p><button class="big" id="again">DRIVE AGAIN</button><button class="alt" id="toMenu">GARAGE</button></div></div>
 <div class="ov" id="paused" hidden><div class="card"><h1>PAUSED</h1><button class="big" id="resume">RESUME</button><button class="alt" id="quit">QUIT</button></div></div>
+<script src="more-games.js" data-game="wrongside" data-button="#moreGames"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id), cv=$('c'), ctx=cv.getContext('2d');

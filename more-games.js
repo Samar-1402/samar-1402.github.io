@@ -1,8 +1,9 @@
 /* More games pop-up, shared by every game on the arcade.
    To add a game: add one entry to GAMES. The first five (minus the game being played) are shown.
    A game with an empty url shows "Coming soon".
-   In a game: <script src="more-games.js"></script>, then
-   MoreGames.open({ current: 'neon-rush-3d', opener: button }) */
+   In a game: <script src="more-games.js" data-game="gem-pots" data-button="#moreGames"></script>
+   data-game is the game's id in GAMES (so it leaves itself out); data-button is the button that opens this.
+   Or call MoreGames.open({ current: 'gem-pots', opener: button }) yourself. */
 (function () {
   'use strict';
   var SITE = 'https://samar-1402.github.io/', SHOW = 5;
@@ -60,9 +61,10 @@
   ];
 
   var CSS =
-    ':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:flex;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;' +
-      'padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));' +
-      'background:rgba(4,6,16,.72);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}' +
+    // !important: a game's own page styles must not change the pop-up
+    ':host{all:initial !important;position:fixed !important;inset:0 !important;z-index:2147483000 !important;display:flex !important;overflow-y:auto !important;overscroll-behavior:contain !important;touch-action:pan-y !important;box-sizing:border-box !important;' +
+      'padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)) !important;' +
+      'background:rgba(4,6,16,.72) !important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif !important;-webkit-tap-highlight-color:transparent !important;-webkit-text-size-adjust:100% !important}' +
     '*{box-sizing:border-box;font-family:inherit}' +
     '.box{margin:auto;width:min(400px,100%);padding:18px;border-radius:26px;background:#1c2336;border:1px solid #37425f;color:#f5f7ff}' +
     '.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}' +
@@ -131,6 +133,15 @@
     if (opener) opener.focus({ preventScroll: true });
     if (done) done();
   }
+
+  // The click is caught first, so a game's own older pop-up only shows if this file did not load
+  var tag = document.currentScript, sel = tag && tag.getAttribute('data-button');
+  if (sel) window.addEventListener('click', function (e) {
+    var b = !host && e.target && e.target.closest && e.target.closest(sel);
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    open({ current: tag.getAttribute('data-game'), opener: b });
+  }, true);
 
   window.MoreGames = { open: open, close: close, isOpen: function () { return !!host; } };
 })();
