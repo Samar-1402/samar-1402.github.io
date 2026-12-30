@@ -168,6 +168,12 @@ body.locked .orb, body.locked .float { animation-play-state: paused; }
   .play { width: 40px; padding: 0; justify-content: center; font-size: 0; }
   .play svg { width: 16px; height: 16px; }
 }
+.tile { position: relative; }
+.store { position: absolute; z-index: 5; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .32); background: rgba(8, 11, 28, .84); color: #fff; font-size: .76rem; font-weight: 700; text-decoration: none; transition: background .2s, border-color .2s; }
+.store svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.store:hover { background: #1d2a63; border-color: #7fdcff; }
+.store:focus-visible { outline: 3px solid #22e4ff; outline-offset: 2px; }
+.store.big { position: static; min-height: 46px; padding: 0 20px 0 16px; font-size: .9rem; justify-content: center; }
 .card:focus-visible { outline: none; }
 .card:focus-visible::after { opacity: 1; }
 .card:focus-visible .play, .card:active .play { filter: brightness(1.25); }
@@ -368,6 +374,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
 
   // To add a project: add an entry here and a 16:9 screenshot at thumbs/<id>.png,
   // plus small copies thumbs/small/<id>-480.webp and <id>-960.webp (without them the page falls back to the png)
+  // store = Microsoft Store page, optional; its button only shows to visitors on Windows
   // pos = which part of the screenshot stays visible when the card crops its sides
   const PROJECTS = [
     { id: "synapse-daily", title: "Synapse Daily", cat: "puzzle", genre: "Brain Workout", color: "#a59fff", pos: "50% 50%",
@@ -393,13 +400,13 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
     { id: "kick-clash-fc", title: "Kick Clash FC", cat: "arcade", genre: "Football Cards", color: "#f2c53d", pos: "50% 50%",
       url: "./kick-clash-fc.html", keywords: "soccer football cards squad match" },
     { id: "geo-blitz", title: "Geo Blitz", cat: "arcade", genre: "Rhythm Runner", color: "#5ceaff", pos: "42% 50%",
-      url: "https://samar-1402.github.io/geo-blitz/", keywords: "jump dodge neon level editor" },
+      url: "https://samar-1402.github.io/geo-blitz/", store: "https://apps.microsoft.com/store/detail/9ND8KKNS2J30?cid=DevShareMCLPCB", keywords: "jump dodge neon level editor" },
     { id: "duel-zone", title: "Duel Zone", cat: "action", genre: "3D Shooter", color: "#ff8099", pos: "62% 50%",
       url: "./duel-zone.html", keywords: "first person arena zombies gun game" },
     { id: "neon-clash", title: "Neon Clash", cat: "action", genre: "Arena Shooter", color: "#82b4ff", pos: "18% 50%",
       url: "./neon-clash.html", keywords: "top down team battle duel brawl" },
     { id: "neon-rush-3d", title: "Neon Rush 3D", cat: "racing", genre: "3D Racer", color: "#ff5c5c", pos: "50% 50%",
-      url: "./neon-rush-3d.html", keywords: "cars highway dodge coins 3d driving police chase nitro sky" },
+      url: "./neon-rush-3d.html", store: "https://apps.microsoft.com/store/detail/9N5ZPTS718SZ?cid=DevShareMCLPCB", keywords: "cars highway dodge coins 3d driving police chase nitro sky" },
     { id: "taxi-rush-v2", title: "Taxi Rush", cat: "racing", genre: "Taxi Driver", color: "#ffd23f", pos: "50% 50%",
       url: "./taxi_rush_v2.html", keywords: "taxi cab city passengers coins traffic day tasks perks" },
     { id: "meteor-dodge-v3", title: "Meteor Dodge", cat: "arcade", genre: "Dodge Arcade", color: "#7ad7ff", pos: "50% 50%",
@@ -449,6 +456,23 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
         </div>
       </a>
     </li>`).join("");
+
+  // "Get it on Windows": only for visitors who can use it. A separate link beside the card, never inside its link
+  const onWindows = (navigator.userAgentData && navigator.userAgentData.platform === "Windows") || /Windows NT/.test(navigator.userAgent);
+  if (onWindows) {
+    const storeLink = p => {
+      const a = document.createElement("a");
+      a.className = "store"; a.href = p.store; a.target = "_blank"; a.rel = "noopener";
+      a.setAttribute("aria-label", `Get ${p.title} on Windows, free on the Microsoft Store (opens in a new tab)`);
+      a.dataset.goatcounterClick = `store-${p.id}`;   // counted in GoatCounter as an event
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Get it on Windows';
+      return a;
+    };
+    for (const p of PROJECTS) if (p.store) grid.querySelector(`[data-id="${p.id}"]`).append(storeLink(p));
+    const big = storeLink(byId.get("geo-blitz"));
+    big.classList.add("big");
+    document.querySelector(".hero-copy .launch").after(big);
+  }
 
   // 3D tilt that follows the mouse
   for (const tile of grid.children) {
