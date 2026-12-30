@@ -69,6 +69,11 @@ body.locked .orb, body.locked .float { animation-play-state: paused; }
 .brand { display: flex; align-items: center; gap: .5em; font-family: var(--display); font-weight: 900; font-size: 1.02rem; letter-spacing: .08em; white-space: nowrap; }
 .brand b { color: var(--cyan); text-shadow: 0 0 14px var(--cyan); }
 .brand em { font-style: normal; background: linear-gradient(90deg, var(--cyan), #b79bff, var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.clock { display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+.clock canvas { width: 58px; height: 58px; margin: -4px 0; flex: none; }
+.clock div { display: grid; line-height: 1.2; }
+.clock time { font-family: var(--display); font-weight: 800; font-size: 1.05rem; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.clock span { margin-top: 2px; font-size: .74rem; color: var(--muted); }
 .search { position: relative; flex: 1; min-width: 170px; }
 .search > svg { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search input {
@@ -221,7 +226,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1400px) {
+@media all {
   .nav { flex-wrap: wrap; border-radius: 30px; padding: 12px 14px; row-gap: 10px; }
   .brand { padding-left: 6px; }
   .search { flex-basis: 260px; }
@@ -252,7 +257,11 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
 @media (max-width: 640px) {
   .wrap { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
   .nav { border-radius: 24px; padding: 10px; }
-  .brand { width: 100%; justify-content: center; font-size: .92rem; }
+  .brand { flex: 1; font-size: .74rem; letter-spacing: .04em; }
+  .clock { gap: 7px; margin-right: 4px; }
+  .clock canvas { width: 40px; height: 40px; margin: -2px 0; }
+  .clock time { font-family: var(--body); font-weight: 700; font-size: .9rem; letter-spacing: 0; }
+  .clock span { font-size: .66rem; }
   .search { flex-basis: 100%; }
   .search input { height: 42px; }
   .pill { height: 36px; padding: 0 13px; font-size: .82rem; }
@@ -267,6 +276,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   .hero p.lead { margin-inline: auto; }
   .section-head { margin-top: 28px; }
 }
+@media (max-width: 355px) { .brand { font-size: .68rem; } .clock canvas { display: none; } }
 @media (max-height: 500px) { .top { position: static; } }
 @media (orientation: landscape) and (max-height: 500px) {
   .hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
@@ -297,7 +307,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   <header class="top wrap">
     <div class="nav glass">
       <a class="brand" href="./" id="home" aria-label="Samar1402 Arcade home"><span>SAMAR1402</span><b aria-hidden="true">//</b><em>ARCADE</em></a>
-      <a class="brand" href="polar-clock.html" style="font-size:.72rem;opacity:.8;margin-left:.6em">POLAR CLOCK</a>
+      <div class="clock" id="clock" role="group" aria-label="Clock" hidden><canvas id="clock-rings" aria-hidden="true"></canvas><div><time id="clock-time"></time><span id="clock-date"></span></div></div>
       <div class="search" role="search">
         <svg aria-hidden="true"><use href="#i-search"/></svg>
         <label for="q" class="sr-only">Search games and apps</label>
@@ -429,6 +439,40 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   const byId = new Map(PROJECTS.map(p => [p.id, p]));
   const catName = id => CATEGORIES.find(c => c.id === id).name;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- Polar clock in the header: seconds, minutes, hours, day, month, year from the outside in ---------- */
+  {
+    const cv = $("clock-rings"), g = cv.getContext("2d"), TAU = Math.PI * 2, TOP = -Math.PI / 2;
+    const RINGS = [["#a3e635", "#2dd4bf"], ["#fbbf24", "#f472b6"], ["#22d3ee", "#818cf8"], ["#fb7185", "#f97316"], ["#60a5fa", "#c084fc"], ["#e879f9", "#38bdf8"]];
+    const tick = () => {
+      if (document.hidden) return;
+      const now = new Date(), y = now.getFullYear(), min = now.getMinutes() + now.getSeconds() / 60, hour = now.getHours() + min / 60;
+      const day = (now.getDate() - 1 + hour / 24) / new Date(y, now.getMonth() + 1, 0).getDate(), start = new Date(y, 0, 1);
+      const parts = [now.getSeconds() / 60, min / 60, hour % 12 / 12, day, (now.getMonth() + day) / 12, (now - start) / (new Date(y + 1, 0, 1) - start)];
+      $("clock-time").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      $("clock-date").textContent = now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+      const size = cv.clientWidth, dpr = Math.min(devicePixelRatio || 1, 3);
+      if (!size) return;
+      if (cv.width !== Math.round(size * dpr)) cv.width = cv.height = Math.round(size * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, size, size);
+      const c = size / 2, R = c - 2, band = R * .8 / RINGS.length;
+      g.lineWidth = band * .68; g.lineCap = "round";
+      RINGS.forEach((colors, i) => {
+        const rad = R - band * (i + .5);
+        g.strokeStyle = "rgba(255, 255, 255, .1)"; g.beginPath(); g.arc(c, c, rad, 0, TAU); g.stroke();
+        if (parts[i] < .002) return;
+        let paint = colors[0];
+        if (g.createConicGradient) { paint = g.createConicGradient(TOP, c, c); paint.addColorStop(0, colors[0]); paint.addColorStop(1, colors[1]); }
+        g.strokeStyle = paint; g.beginPath(); g.arc(c, c, rad, TOP, TOP + parts[i] * TAU); g.stroke();
+      });
+    };
+    $("clock").hidden = false;
+    tick();
+    setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - Date.now() % 1000);  // tick on the second
+    document.addEventListener("visibilitychange", tick);
+    addEventListener("resize", tick);
+  }
 
   /* ---------- Browse ---------- */
   const grid = $("grid"), search = $("q");
