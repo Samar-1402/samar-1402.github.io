@@ -125,6 +125,10 @@ button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-
 .pot.no .lift{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 .pot.done .rimDone{opacity:1}
+.lock{left:50%;top:44%;width:calc(38*var(--u));height:calc(38*var(--u));margin-left:calc(-19*var(--u));opacity:0;transform:scale(1.5);transition:opacity .3s,transform .3s;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
+.lock svg{display:block;width:100%;height:100%}
+.pot.locked .lock{opacity:1;transform:none}
+.pot.locked .back,.pot.locked .front{filter:brightness(.55)}
 .cork{left:50%;top:calc(-5*var(--u));width:calc(48*var(--u));height:calc(26*var(--u));margin-left:calc(-24*var(--u));background-size:100% 100%;opacity:0}
 .pot.done .cork{opacity:1}
 .sweep{overflow:hidden;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
@@ -224,6 +228,7 @@ button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-
       <li>Tap a pot to pick it up, then tap another pot to move one gem.</li>
       <li>Gems can only land on the same shape and color, or in an empty pot.</li>
       <li>A “?” gem is hidden until the gem on top of it moves out.</li>
+      <li>A locked pot opens when you complete your first pot.</li>
       <li>Fill each pot with four matching gems to clear the level.</li>
     </ul>
     <button id="helpClose" class="primary">Got it</button>
@@ -261,18 +266,35 @@ function clone(T){return T.map(t=>t.slice());}
 function rnd(n){return Math.floor(Math.random()*n);}
 function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 function levelType(L){return L%10===0?'extreme':L%5===0?'hard':'normal';}
-function colorsFor(L){return Math.min(COLORS.length,4+Math.floor((L-1)/6));}
-function hiddenFor(L){
-  if(L%10===0) return Math.min(10,4+Math.floor(L/100));
-  if(L%5===0) return Math.min(6,2+Math.floor(L/100));
-  return 0;
+// Difficulty. Colors climb gently (2 on Level 1, all 10 by Level 150). From Level 21 each chapter of ten
+// opens with easier boards and builds up to its hard and extreme levels, so there is always a breather.
+const COLOR_STEPS=[1,2,4,8,15,25,45,80,150]; // the level where 2, 3, 4 ... 10 colors begin
+function colorsFor(L){
+  const top=1+COLOR_STEPS.filter(s=>L>=s).length, p=(L-1)%10;
+  if(L<21||L%5===0) return top;
+  return top-(p<2?2:p<6?1:0);
 }
+// Hidden "?" gems: hard and extreme levels from the start, every level from 31 on, and more of them all the way to 1000
+function hiddenFor(L){
+  const n=L%10===0?4+Math.floor(L/50):L%5===0?2+Math.floor(L/60):L<31?0:1+Math.floor(L/70);
+  return Math.min(n,Math.floor(colorsFor(L)*(L%10===0?2.4:2)));
+}
+// Locked pot: one of the two empty pots stays shut until this many pots are complete. 0 = no lock.
+function lockFor(L){
+  if(L<22) return 0;
+  const p=L%10, on=p===2||p===7||(L>200&&p===4)||(L>400&&p===9)||(L>600&&p===0);
+  return on?1:0;
+}
+let lockNeed=0; // the lock on the board in play (or being dealt); the locked pot is always the last one
+const doneCount=T=>T.reduce((n,p)=>n+(potDone(p)?1:0),0);
+const isLocked=(T,i)=>lockNeed>0&&i===T.length-1&&!T[i].length&&doneCount(T)<lockNeed;
 
 // A hidden gem turns visible when it becomes the top gem of its pot
 function reveal(T,i){const p=T[i]; if(p.length&&isHid(p[p.length-1])) p[p.length-1]-=HIDDEN;}
 
 function canMove(T,a,b){
   if(a===b||!T[a].length||T[b].length>=CAP) return false;
+  if(potDone(T[a])||(!T[b].length&&isLocked(T,b))) return false; // a finished pot stays finished
   if(isHid(T[a][T[a].length-1])) return false;
   if(!T[b].length) return T[a].length>1; // a lone gem moved into an empty pot changes nothing
   const top=T[b][T[b].length-1];
@@ -360,6 +382,7 @@ function solvable(T,limit=60000){ return solve(T,limit)!==null; }
 function makeLevel(L){
   const need=minMovesFor(L);
   let fallback=null;
+  lockNeed=lockFor(L);
   for(let t=0;t<200;t++){
     const T=dealRandom(L, t<150?hiddenFor(L):0);
     if(isSolved(T)||!solvable(T,6000)) continue; // no full solution found quickly: deal another
@@ -368,6 +391,7 @@ function makeLevel(L){
   }
   if(fallback) return fallback;
   // Last resort: a board one move away from solved, which is always solvable
+  lockNeed=0;
   const n=colorsFor(L);
   const T=[];
   for(let c=0;c<n;c++) T.push(Array(CAP).fill(c));
@@ -895,10 +919,18 @@ function celebrate(i){
   setTimeout(()=>{ if(!pot.isConnected) return; const r=pot.getBoundingClientRect(); burst(r.left+r.width/2,r.top,['#ffd166','#fff6cf',COLORS[pots[i][0]]||'#fff'],14,r.width*.8); },CALM?0:470);
 }
 
+function nudge(i){
+  const el=$('board').children[i];
+  el.classList.remove('no'); void el.offsetWidth; el.classList.add('no');
+  sfx('no');
+}
+
 function tap(i){
   markActive();
   if(won) return;
   flush();
+  if(isLocked(pots,i)){ sel=-1; nudge(i); toast('Locked. Complete a pot to open it.'); renderPlay(); return; }
+  if(sel<0&&potDone(pots[i])){ nudge(i); return; }
   if(sel<0){ if(pots[i].length){ sel=i; sfx('pick'); } renderPlay(); return; }
   if(sel===i){ sel=-1; renderPlay(); return; }
   if(canMove(pots,sel,i)){
@@ -914,10 +946,8 @@ function tap(i){
     else { flight={to:i,end(){flight=null;}}; renderPlay(); fly(i,g,from); }
     return;
   }
-  const el=$('board').children[i];
-  el.classList.remove('no'); void el.offsetWidth; el.classList.add('no');
-  sfx('no');
-  sel=pots[i].length?i:-1;
+  nudge(i);
+  sel=pots[i].length&&!potDone(pots[i])?i:-1;
   renderPlay();
 }
 
@@ -995,7 +1025,7 @@ function fitBoard(){
 function makePot(i){
   const el=document.createElement('button');
   el.className='pot';
-  el.innerHTML='<span class="shade"></span><span class="caustic"></span><span class="lift"><span class="back"></span><span class="glow"></span><span class="gems"></span><span class="sweep"></span><span class="cork"></span><span class="front"></span><span class="rimSel"></span><span class="rimDone"></span></span>';
+  el.innerHTML='<span class="shade"></span><span class="caustic"></span><span class="lift"><span class="back"></span><span class="glow"></span><span class="gems"></span><span class="sweep"></span><span class="cork"></span><span class="front"></span><span class="rimSel"></span><span class="rimDone"></span><span class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffe08a" stroke-width="2.6"/><rect x="4.5" y="10.500" width="15" height="11" rx="3" fill="#ffd166"/><circle cx="12" cy="15.500" r="1.800" fill="#5a3a00"/></svg></span></span>';
   el.onclick=()=>tap(i);
   return el;
 }
@@ -1025,8 +1055,11 @@ function renderPlay(){
     el.style.setProperty('--tint',!p.length?'transparent':isHid(p[0])?'#8d80c4':COLORS[p[0]]);
     el.classList.toggle('sel',i===sel);
     el.classList.toggle('done',potDone(p)&&!landing);
+    const shut=isLocked(pots,i);
+    if(el.classList.contains('locked')&&!shut) sfx('reveal');
+    el.classList.toggle('locked',shut);
     const t=p[p.length-1];
-    el.setAttribute('aria-label',`Pot ${i+1}, `+(p.length?`${p.length} of 4 gems, ${GEM_NAMES[col(t)]} on top`:'empty')+(potDone(p)?', complete':''));
+    el.setAttribute('aria-label',`Pot ${i+1}, `+(p.length?`${p.length} of 4 gems, ${GEM_NAMES[col(t)]} on top`:shut?'locked':'empty')+(potDone(p)?', complete':''));
     el.setAttribute('aria-pressed',String(i===sel));
     const src=!!hintPair&&!won&&hintPair[0]===i;
     if(src&&!el.classList.contains('hint-src')){

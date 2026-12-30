@@ -269,7 +269,7 @@
         <button class="pbtn" data-act="m2v2"><i>👥</i><b>2v2</b><small>Squad</small></button>
         <button class="pbtn hot" data-act="m3v3"><i>🔥</i><b>3v3</b><small>Brawl</small></button>
       </div>
-      <button class="onlineBtn" data-act="online"><span class="liveDot"></span>🌐 ONLINE 1v1 <small>vs a friend</small></button>
+      <button class="onlineBtn hidden" data-act="online"><span class="liveDot"></span>🌐 ONLINE 1v1 <small>vs a friend</small></button>
       <button type="button" id="moreGames" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;align-self:center;color:#b9c4e6;font-size:14px;font-weight:600">More Games</button>
     </div>
     <div class="mSetup">
@@ -876,7 +876,8 @@ function playerSay(txt){
 }
 /* ---- online 1v1 (room capability: everyone with the page open, synced through presence) ---- */
 let roomApi = null, net = null;
-(async () => { try { if (window.claude && typeof window.claude.use === 'function') roomApi = await window.claude.use('room'); } catch(e){ roomApi = null; } })();
+(async () => { try { if (window.claude && typeof window.claude.use === 'function') roomApi = await window.claude.use('room'); } catch(e){ roomApi = null; }
+  if (roomApi) document.querySelector('.onlineBtn').classList.remove('hidden'); })(); // online rooms only exist on claude.ai, so elsewhere the button stays hidden
 let nick = 'Player'; try { nick = localStorage.getItem('nc_nick') || 'Player'; } catch(e){}
 const cleanName = v => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮]/g, '').trim().slice(0, 12) || 'Friend';
 const cleanCol = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : d;
