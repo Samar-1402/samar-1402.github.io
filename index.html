@@ -35,7 +35,9 @@
 [hidden] { display: none !important; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font-family: var(--body); color: var(--text); min-height: 100vh; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-body.locked { overflow: hidden; }
+/* While a game is open the page is pinned, not just clipped: on iPhone a double tap still scrolls a page that is only overflow: hidden, which made the game drop and slide back */
+body.locked { position: fixed; top: var(--lock-y, 0px); left: 0; right: 0; width: 100%; overflow: hidden; }
+body.locked, .player { touch-action: manipulation; overscroll-behavior: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 a { color: inherit; text-decoration: none; }
@@ -584,7 +586,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
   const requestFs = player.requestFullscreen || player.webkitRequestFullscreen;  // iPhone Safari has neither
   const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-  let frame = null, current = null, opener = null, lastEsc = 0, toastTimer = 0;
+  let frame = null, current = null, opener = null, lastEsc = 0, toastTimer = 0, lockY = 0;
 
   if (!requestFs) fullBtn.hidden = true;
 
@@ -631,7 +633,11 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
 
     player.hidden = false;
     for (const el of background) el.inert = true;
-    document.body.classList.add("locked");
+    if (!document.body.classList.contains("locked")) {
+      lockY = window.scrollY;
+      document.body.style.setProperty("--lock-y", `${-lockY}px`);
+      document.body.classList.add("locked");
+    }
     document.title = `${p.title} — SAMAR1402 // ARCADE`;
     $("p-close").focus();
   }
@@ -644,6 +650,7 @@ kbd { font: 700 .72rem var(--body); padding: 2px 7px; border-radius: 6px; border
     player.hidden = true;
     for (const el of background) el.inert = false;
     document.body.classList.remove("locked");
+    window.scrollTo({ top: lockY, behavior: "instant" });  // back to the same place in the list
     document.title = "SAMAR1402 // ARCADE — Games & Apps Launcher";
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
   }
