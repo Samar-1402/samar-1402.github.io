@@ -76,7 +76,7 @@
   #play{flex:1.7;margin:0;height:62px;padding:0;border:0;border-radius:18px;font-size:25px;font-weight:900;letter-spacing:4px;color:#0a0420;background:linear-gradient(90deg,#00e0ff,#ff4fd8);box-shadow:0 0 24px rgba(255,60,214,.45)}
   #garage{flex:1;height:62px;padding:0;border-radius:18px;font-size:14px;letter-spacing:2px;background:rgba(10,8,30,.6);border:2px solid rgba(0,224,255,.6);color:#d8feff}
   #play:active,#garage:active{transform:scale(.97)}
-  #links{display:flex;justify-content:center;gap:6px} #saveOv label{display:block;margin:12px 0 5px;font-size:11px;letter-spacing:1.5px;color:#7deeff} #saveOv textarea{display:block;width:100%;box-sizing:border-box;padding:10px;border:2px solid rgba(255,255,255,.3);border-radius:11px;background:rgba(6,4,20,.6);color:#fff;font:600 16px ui-monospace,Menlo,Consolas,monospace;line-height:1.35;word-break:break-all;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto} #saveOv .box>button{width:100%;height:44px;margin-top:8px;border:0;border-radius:13px;font-size:14px;font-weight:900;letter-spacing:1.5px;color:#0a0420;background:linear-gradient(90deg,#3fe6ff,#d98aff)} #svLoad{background:linear-gradient(90deg,#ffd400,#ff9a3c)!important} #svMsg{min-height:20px;margin:10px 0 0!important;font-weight:600} #svMsg.ok{color:#8dffb0} #svMsg.bad{color:#ffb3a8}
+  #links{display:flex;justify-content:center;gap:6px} #saveOv label{display:block;margin:12px 0 5px;font-size:11px;letter-spacing:1.5px;color:#7deeff} #saveOv textarea{display:block;width:100%;box-sizing:border-box;padding:10px;border:2px solid rgba(255,255,255,.3);border-radius:11px;background:rgba(6,4,20,.6);color:#fff;font:600 16px ui-monospace,Menlo,Consolas,monospace;line-height:1.35;word-break:break-all;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto} #saveOv .box>button{width:100%;height:44px;margin-top:8px;border:0;border-radius:13px;font-size:14px;font-weight:900;letter-spacing:1.5px;color:#0a0420;background:linear-gradient(90deg,#3fe6ff,#d98aff)} #svLoad{background:linear-gradient(90deg,#ffd400,#ff9a3c)!important} #saveOv button:disabled{opacity:.5} #svCode{text-align:center} #noSave{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));width:min(440px,calc(100% - 24px));box-sizing:border-box;padding:9px 12px;border:0;border-radius:12px;background:#ffcf3f;color:#241500!important;font:600 13px/1.35 system-ui,sans-serif!important;text-align:left} #svMsg{min-height:20px;margin:10px 0 0!important;font-weight:600} #svMsg.ok{color:#8dffb0} #svMsg.bad{color:#ffb3a8}
   #more,#saveBtn{margin-top:8px;padding:9px 14px;border:0;background:none;font-size:11px;letter-spacing:1px;color:#cfc8ee;text-decoration:none}
   #more:hover{color:#fff;text-decoration:underline}
   #drawer{position:absolute;left:50%;bottom:0;width:min(720px,100%);box-sizing:border-box;transform:translate(-50%,105%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;pointer-events:auto;
@@ -254,12 +254,13 @@
       <button class="round" id="help" aria-label="How to play">?</button>
     </div>
   </div>
+  <button id="noSave" class="hidden">⚠ This browser is not saving. Your progress will be lost when you close the game.</button>
   <h1 class="glow-c" id="logo">NEON RUSH<span>3D</span></h1>
   <div id="show" aria-hidden="true"><div id="showName">STREET</div><div id="showDots"></div></div>
   <div id="home">
     <div class="row"><button id="play">PLAY</button><button id="garage" aria-controls="drawer">GARAGE</button></div>
     <div class="row r2"><button id="dailyBtn" aria-haspopup="dialog">DAILY RUN<small id="dailySub"></small></button><button id="missBtn" aria-haspopup="dialog">MISSIONS<small id="missSub"></small></button><button id="passBtn" aria-haspopup="dialog">PASSPORT<small id="passSub"></small></button></div>
-    <div id="links"><button id="saveBtn" aria-haspopup="dialog">Save Code</button><button id="more" aria-haspopup="dialog">More Games</button></div>
+    <div id="links"><button id="saveBtn" aria-haspopup="dialog">Sync Code</button><button id="more" aria-haspopup="dialog">More Games</button></div>
   </div>
   <div id="drawer" role="region" aria-label="Garage">
     <div class="dh"><div id="gTabs" role="group" aria-label="Garage"><button id="tCars">CARS</button><button id="tSty">STYLE</button></div><button class="round" id="closeGarage" aria-label="Close garage"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
@@ -287,12 +288,15 @@
   </div>
 </div>
 
-<div id="saveOv" class="dlg hidden" role="dialog" aria-modal="true" aria-label="Save code">
+<div id="saveOv" class="dlg hidden" role="dialog" aria-modal="true" aria-label="Sync code">
   <div class="box">
-    <div class="dh"><span>SAVE CODE</span><button class="round" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-    <p>Your game is saved on this device only. Use this code to carry your best score, coins, cars, stamps and looks to another one.</p>
-    <label for="svCode">YOUR CODE</label><textarea id="svCode" readonly rows="2"></textarea><button id="svCopy">COPY</button>
-    <label for="svIn">GOT A CODE?</label><textarea id="svIn" rows="2" placeholder="Paste or type it here" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><button id="svLoad">LOAD</button>
+    <div class="dh"><span>SYNC CODE</span><button class="round" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    <p id="svInfo"></p>
+    <div id="svMine" class="hidden"><label for="svCode">YOUR CODE</label><textarea id="svCode" readonly rows="1"></textarea></div>
+    <button id="svCopy" class="hidden">COPY</button>
+    <button id="svNew">GENERATE CODE</button>
+    <button id="svSync" class="hidden">SYNC NOW</button>
+    <label for="svIn">ENTER CODE</label><textarea id="svIn" rows="1" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><button id="svLoad">USE THIS CODE</button>
     <p id="svMsg" role="status"></p>
   </div>
 </div>
@@ -348,9 +352,10 @@
 <div id="toast"></div>
 <div id="zone"></div>
 
+<script src="game-save.js"></script>
 <script src="more-games.js"></script>
 <script>
-(() => {
+  (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1454,8 +1459,9 @@ RIDES.push(...RIDES.splice(RIDES.findIndex(r=>r.id==='glitch'),1)); // the prize
 RIDES.push(...RIDES.splice(RIDES.findIndex(r=>r.id==='jugg'),1));
 RIDES.sort((a,b)=>(a.win||0)-(b.win||0)||a.price-b.price);
 const PAINTS = ['#e01e2a','#1f6fe0','#f4f4f4','#ffbf00','#18a058','#7a2cff','#111317','#ff5ab4'];
-let ls = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
-let ss = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
+// This device is always the main save (see game-save.js). Each write is read back, and a blocked write is warned about.
+const store=GameSave.storage();
+const storeOK=()=>store.ok(), ls=k=>store.get(k), ss=(k,v)=>store.set(k,v);
 let best = +ls('nr3d_best') || 0, bank = +ls('nr3d_bank') || 0;
 let owned = ['sport','muscle']; try{ const o=JSON.parse(ls('nr3d_owned')||'null'); if (Array.isArray(o)) owned=[...new Set([...owned,...o])]; }catch(e){}
 if (owned.includes('kart')){ owned=owned.filter(i=>i!=='kart'); bank+=2000; ss('nr3d_owned',JSON.stringify(owned)); ss('nr3d_bank',bank); }
@@ -1473,7 +1479,7 @@ const STYLE = {
   top:{n:'TOPPER', items:[{id:'fin',n:'SHARK FIN',p:500},{id:'pizza',n:'PIZZA',p:1200},{id:'duck',n:'DUCK',p:1500},{id:'rocket',n:'ROCKETS',p:4000},{id:'crown',n:'CROWN',days:7}]},
   plate:{n:'PLATE', items:[{id:'name',n:'MY PLATE',p:500}]},
 };
-const CATS=Object.keys(STYLE), styItem=(k,id)=>STYLE[k].items.find(i=>i.id===id);
+const CATS=Object.keys(STYLE), styItem=(k,id)=>CATS.includes(k)?STYLE[k].items.find(i=>i.id===id):undefined;
 const plateTxt=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,8);
 const S={own:[], glow:'', flame:'', stk:'', top:'', plate:'', text:'NEON', num:7, seen:false};
 try{ const d=JSON.parse(ls('nr3d_style')||'null'); if (d && typeof d==='object'){
@@ -1595,7 +1601,7 @@ function finishDaily(){ const d=dayData(daily.day), out=[]; let pay=0;
     d.streak=d.last===yk?d.streak+1:1; d.last=daily.day; const b=50+Math.min(d.streak-1,5)*10; pay+=b; out.push((d.streak>1?d.streak+'-day streak':'First run today')+' +'+b); }
   for (let i=d.medals;i<3 && score>=MEDALS[i].n;i++){ d.medals=i+1; pay+=MEDALS[i].pay; out.push(MEDALS[i].e+' +'+MEDALS[i].pay); }
   const isBest=score>d.best; if (isBest) d.best=score; bank+=pay; ss('nr3d_daily',JSON.stringify(d)); earnSty(); return {isBest, best:d.best, note:out.join(' · ')}; }
-const saveBank = () => { ss('nr3d_bank', bank); ss('nr3d_owned', JSON.stringify(owned)); };
+const saveBank = () => { const a=ss('nr3d_bank', bank), b=ss('nr3d_owned', JSON.stringify(owned)); return a&&b; };
 
 let state='menu', t=0, speed=0, dist=0, score=0, bonus=0, coinCount=0, nearCount=0, combo=0, comboT=0, banked=0;
 let level=1, lc=0, shake=0, flash=0, rowDist=0, nextGap=60, lastFree=[0,1,2,3], overT=0, menuAng=2.5, menuD=9, menuY=0.7, menuShift=0, menuView={c:0.5,h:0.5}, spinX=null;
@@ -2609,31 +2615,75 @@ $('dayGo').onclick=()=>{ const k=dayKey(); daily={day:k, tw:twistOf(k)}; start()
 $('share').onclick=()=>{ const url='https://samar-1402.github.io/neon-rush-3d.html', text=(daily?'I scored '+score.toLocaleString()+" in today's Neon Rush 3D daily run ("+daily.tw.name+').':'I scored '+score.toLocaleString()+' in Neon Rush 3D.')+' Can you beat it?';
   const copy=()=>{ if (navigator.clipboard) navigator.clipboard.writeText(text+' '+url).then(()=>toast('Copied. Paste it to a friend!'),()=>toast('Could not copy the score')); else toast('Sharing is not available here'); };
   if (navigator.share) navigator.share({title:'Neon Rush 3D', text, url}).catch(e=>{ if (e.name!=='AbortError') copy(); }); else copy(); };
-// ---------- save code: the whole save in one short line, to carry to another phone, computer or website ----------
-// Loading a code adds to what is already here, so nobody can lose a car or a score by using one.
+// ---------- saving: the shared file game-save.js does the work, this part says what a Neon Rush save holds ----------
+const {all, nat, obj, fail, dash} = GameSave;
+const ids=v=>Array.isArray(v)?[...new Set(v.filter(i=>typeof i==='string'&&i.length<30))].slice(0,200):[];
+const worth=(o,st)=>o.reduce((n,id)=>n+((RIDES.find(r=>r.id===id)||{}).price||0),0)+st.reduce((n,k)=>{ const [c,i]=k.split(':'); return n+((styItem(c,i)||{}).p||0); },0);
+const wealth=()=>bank+worth(owned,S.own); // coins plus everything bought, so spending never looks like a loss
+function saveAll(){ // true only if every part was written and read back
+  const r=[saveBank(),saveSty(),saveMiss(),ss('nr3d_best',best),ss('nr3d_pass',JSON.stringify(pass)),ss('nr3d_myst',JSON.stringify(myst)),ss('nr3d_ride',rideId),ss('nr3d_paint',paint)]; if (prismWon) r.push(ss('nr3d_prism','1')); return r.every(Boolean); }
+function mergeDaily(c){ c=obj(c); const re=/^\d{4}-\d\d-\d\d$/; if (!re.test(c.day||'')) return true; const d=dayData(dayKey()), raw=obj((()=>{ try{ return JSON.parse(ls('nr3d_daily')||'null'); }catch(e){ return null; } })());
+  const n=x=>({day:x.day,best:nat(x.best),medals:Math.min(3,nat(x.medals)),done:!!x.done,streak:nat(x.streak),last:re.test(x.last||'')?x.last:''}), a=n(re.test(raw.day||'')?raw:d), b=n(c), t=a.day>=b.day?a:b;
+  const L=a.last===b.last?{last:a.last,streak:Math.max(a.streak,b.streak)}:a.last>b.last?a:b, same=a.day===b.day; // medals already paid on one device are not paid again on another
+  return ss('nr3d_daily',JSON.stringify({day:t.day,best:same?Math.max(a.best,b.best):t.best,medals:same?Math.max(a.medals,b.medals):t.medals,done:same?a.done||b.done:t.done,streak:L.streak,last:L.last})); }
+// Nothing is ever taken away: highest score wins, and cars, looks, stamps and worlds from both sides are kept
+function mergeSave(d,rich){ const fresh=best===0 && owned.length<=2 && !pass.length;
+  const cars=all(owned,ids(d.owned).filter(i=>RIDES.some(r=>r.id===i))), looks=all(S.own,ids(d.sty).filter(k=>{ const [c,i]=k.split(':'); return styItem(c,i); }));
+  owned=cars; S.own=looks; bank=Math.max(0,Math.floor(rich-worth(owned,S.own))); best=Math.max(best,nat(d.best));
+  pass=all(pass,(Array.isArray(d.pass)?d.pass:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<=WN)); myst.seen=all(myst.seen,ids(d.myst).filter(i=>MYST.includes(i))); myst.bag=myst.bag.filter(i=>!myst.seen.includes(i)); prismWon=prismWon||d.prism===true;
+  const T=obj(d.tier); for (const k of Object.keys(MISS)) if (nat(T[k])>(M.tier[k]||0)) M.tier[k]=Math.min(999,nat(T[k]));
+  if (fresh){ const L=obj(d.look); for (const k of CATS) if (!S[k] && S.own.includes(k+':'+L[k])) S[k]=L[k]; if (owned.includes(d.ride)) rideId=viewId=d.ride; if (PAINTS.includes(d.paint)) paint=d.paint; }
+  if (S.text==='NEON' && plateTxt(d.text).trim()) S.text=plateTxt(d.text); if (S.num===7 && Number.isInteger(d.num) && d.num>=0 && d.num<100) S.num=d.num;
+  const ok=mergeDaily(d.daily); return saveAll() && ok; }
+// Items this version does not know (from a newer version of the game) are passed along untouched
+const packSave=d=>({...d, v:1, best:Math.max(best,nat(d.best)), bank, owned:all(ids(d.owned),owned), sty:all(ids(d.sty),S.own), pass:[...pass].sort((a,b)=>a-b), myst:all(ids(d.myst),myst.seen), prism:prismWon||d.prism===true, tier:{...obj(d.tier),...M.tier}, daily:obj(JSON.parse(ls('nr3d_daily')||'null')), look:Object.fromEntries(CATS.map(k=>[k,S[k]||''])), text:S.text, num:S.num, ride:rideId, paint});
+const inRun=()=>state==='play'||state==='paused';
+const sync=GameSave.sync({ id:'neon-rush-3d', prefix:'nr3d_', store,
+  wealth, worthOf:d=>nat(d.bank)+worth(ids(d.owned),ids(d.sty)), pack:packSave, saveAll, playing:inRun,
+  merge:(d,rich)=>{ const ok=mergeSave(d,rich); earnSty(true); return ok; },
+  changed:()=>{ if (state==='menu'){ setPlayerMesh(); buildMenu(); } },
+  status:()=>drawSync() });
+
+const NOSAVE='This browser is not keeping saves. It may be a private window, or its storage is blocked or full.';
+function showStore(){ $('noSave').classList.toggle('hidden',storeOK()); }
+store.onTrouble=()=>{ showStore(); if (!storeOK()) toast('⚠ Progress is not being saved'); };
+
+// Where the cloud cannot be used, a long one-time code still carries the save by hand. Old Save Codes are read by the same lines.
 // These lists give every item its place in the code: only ever add to the end.
 const SAVE_TAG='NR3D', SAVE_CARS=['sport','muscle','hatch','jeep','police','super','gt','titan','volt','phantom','kart','hotrod','rig','cyber','glitch','jugg'],
   SAVE_MYST=['tunnel','gravity','origami','clock','kitchen','ink','pinball','dino','storm','scrap'],
   SAVE_STY=['glow:ice','glow:pink','glow:lime','glow:sunset','glow:rainbow','flame:blue','flame:toxic','flame:magenta','flame:prism','flame:ghost','stk:stripes','stk:stars','stk:bolt','stk:num','stk:check','stk:fire','top:fin','top:pizza','top:duck','top:rocket','top:crown','plate:name'];
 const packBits=(L,has)=>L.reduce((n,k,i)=>has.includes(k)?n+2**i:n,0), openBits=(L,n)=>L.filter((k,i)=>Math.floor(n/2**i)%2);
 const saveSum=t=>{ let h=7; for (const c of t) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36).padStart(4,'0').toUpperCase(); };
-const worth=(o,st)=>o.reduce((n,id)=>n+((RIDES.find(r=>r.id===id)||{}).price||0),0)+st.reduce((n,k)=>{ const [c,i]=k.split(':'); return n+((styItem(c,i)||{}).p||0); },0);
-function makeCode(){ const n36=v=>Math.max(0,Math.floor(v)).toString(36).toUpperCase(), t=[SAVE_TAG,n36(best),n36(bank),n36(packBits(SAVE_CARS,owned)),n36(packBits([...Array(WN+1).keys()],pass)),n36(packBits(SAVE_MYST,myst.seen)+(prismWon?1024:0)),n36(packBits(SAVE_STY,S.own)),n36(S.num),S.text.trim().replace(/ /g,'_')].join('-'); return t+'-'+saveSum(t); }
-function readCode(raw){ const t=String(raw).toUpperCase().replace(/[^A-Z0-9_-]/g,''), p=t.split('-'), tail=p.pop();
-  if (p[0]!==SAVE_TAG && /^NR3[DT]$/.test(p[0])) return {err:SAVE_TAG==='NR3D'?'That code is from the Tester. It only works there.':'That code is from the real game. It only works there.'};
-  if (p.length!==9 || p[0]!==SAVE_TAG || saveSum(p.join('-'))!==tail) return {err:'That code does not look right. Check that you copied all of it.'};
-  const v=p.slice(1,8).map(q=>parseInt(q,36)); if (v.some(q=>!Number.isSafeInteger(q))) return {err:'That code does not look right. Check that you copied all of it.'};
-  return {best:v[0],bank:v[1],owned:openBits(SAVE_CARS,v[2]).filter(i=>RIDES.some(r=>r.id===i)),pass:openBits([...Array(WN+1).keys()],v[3]),myst:openBits(SAVE_MYST,v[4]),prism:Math.floor(v[4]/1024)%2===1,sty:openBits(SAVE_STY,v[5]),num:v[6],text:plateTxt(p[8].replace(/_/g,' '))}; }
-function loadCode(raw){ const d=readCode(raw); if (d.err) return d;
-  const all=(a,b)=>[...new Set([...a,...b])], rich=Math.max(bank+worth(owned,S.own),d.bank+worth(d.owned,d.sty)); // bought things count, so a code cannot be used to get spent coins back
-  owned=all(owned,d.owned); S.own=all(S.own,d.sty); bank=Math.max(0,rich-worth(owned,S.own)); best=Math.max(best,d.best); pass=all(pass,d.pass); myst.seen=all(myst.seen,d.myst); prismWon=prismWon||d.prism;
-  if (S.text==='NEON' && d.text.trim()) S.text=d.text; if (S.num===7 && d.num<100) S.num=d.num;
-  saveBank(); saveSty(); ss('nr3d_best',best); ss('nr3d_pass',JSON.stringify(pass)); ss('nr3d_myst',JSON.stringify(myst)); if (prismWon) ss('nr3d_prism','1'); buildMenu(); return d; }
+function longCode(){ const n36=v=>Math.max(0,Math.floor(v)).toString(36).toUpperCase(), t=[SAVE_TAG,n36(best),n36(bank),n36(packBits(SAVE_CARS,owned)),n36(packBits([...Array(WN+1).keys()],pass)),n36(packBits(SAVE_MYST,myst.seen)+(prismWon?1024:0)),n36(packBits(SAVE_STY,S.own)),n36(S.num),S.text.trim().replace(/ /g,'_')].join('-'); return t+'-'+saveSum(t); }
+function readLong(raw){ const p=String(raw).toUpperCase().replace(/[^A-Z0-9_-]/g,'').split('-'), tail=p.pop(), v=p.slice(1,8).map(q=>parseInt(q,36));
+  if (p[0]==='NR3T') throw fail('tester'); if (p.length!==9 || p[0]!==SAVE_TAG || saveSum(p.join('-'))!==tail || v.some(q=>!Number.isSafeInteger(q))) throw fail('typo');
+  return {best:v[0],bank:v[1],owned:openBits(SAVE_CARS,v[2]),pass:openBits([...Array(WN+1).keys()],v[3]),myst:openBits(SAVE_MYST,v[4]),prism:Math.floor(v[4]/1024)%2===1,sty:openBits(SAVE_STY,v[5]),num:v[6],text:p[8].replace(/_/g,' ')}; }
+
+const WHY={...GameSave.WHY, tester:'That code is from the Tester. It only works there.'};
 const saveMsg=(t,ok)=>{ const e=$('svMsg'); e.textContent=t; e.className=ok?'ok':t?'bad':''; };
-$('saveBtn').onclick=()=>{ $('svCode').value=makeCode(); $('svIn').value=''; saveMsg(''); openDlg('saveOv',$('saveBtn')); };
+const whyMsg=e=>{ if (!e.why) console.error(e); const t=WHY[e.why]||WHY.reach; saveMsg(storeOK()?t:t.replace(/ Your progress is safe on this device( and will sync later)?\./,'')+' '+NOSAVE); };
+const tally=()=>'Best '+best.toLocaleString()+', '+owned.length+' cars, '+passN()+' stamps.';
+const done=(word,ok)=>{ if (ok){ powerSnd(); saveMsg(word+' '+tally(),true); } else saveMsg('This device could not keep the save, so it will be gone when you close the game. '+NOSAVE); };
+const ago=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; };
+let long='';
+function drawSync(){ if ($('saveOv').classList.contains('hidden')) return;
+  const has=!!sync.code(), at=sync.lastAt(), when=at?' Last saved '+ago(at)+'.':'';
+  const claude={wait:'Checking your Claude account…', on:'Your progress is saved on this device and in your Claude account.'+when, trouble:'Your progress is on this device. It could not be saved to your Claude account yet.', off:'Your progress is saved on this device only.'};
+  $('svInfo').textContent=sync.inClaude?claude[sync.claudeState()]+' To move it to the website, make a one-time code.':has?'Enter this code on another device to share one save. Write it down, and keep it private: anyone with it can change your save.'+(at?' Last synced '+ago(at)+'.':''):sync.web?'Your game saves on this device. Get a code to back it up online and play the same save on other devices.':'Cloud sync is not switched on yet. You can still move your save with a one-time code.';
+  $('svCode').value=has?dash(sync.code()):long; $('svCode').rows=has?1:2; $('svMine').classList.toggle('hidden',!has&&!long); $('svCopy').classList.toggle('hidden',!has&&!long); $('svNew').classList.toggle('hidden',has); $('svSync').classList.toggle('hidden',!has);
+  if (!$('svNew').disabled) $('svNew').textContent=sync.web?'GENERATE CODE':'MAKE A ONE-TIME CODE'; }
+async function work(b,f){ const B=['svNew','svSync','svLoad'].map($), t=b.textContent; if (b.disabled) return; B.forEach(x=>x.disabled=true); b.textContent='PLEASE WAIT…'; saveMsg(''); initAudio();
+  try{ await sync.settle(); await f(); }catch(e){ whyMsg(e); } B.forEach(x=>x.disabled=false); b.textContent=t; drawSync(); }
+$('saveBtn').onclick=$('noSave').onclick=()=>{ long=''; $('svIn').value=''; saveMsg(storeOK()?'':NOSAVE); openDlg('saveOv',$('saveBtn')); drawSync(); };
 $('svCode').onclick=()=>$('svCode').select();
-$('svCopy').onclick=()=>{ const e=$('svCode'), hand=()=>{ e.focus(); e.select(); saveMsg('Press and hold the code to copy it.',true); }; try{ navigator.clipboard.writeText(e.value).then(()=>saveMsg('Copied! Send it to your other device.',true),hand); }catch(x){ hand(); } };
-$('svLoad').onclick=()=>{ if (!$('svIn').value.trim()) return saveMsg('Paste a code in the box first.'); const d=loadCode($('svIn').value); if (d.err) return saveMsg(d.err); $('svIn').value=''; $('svIn').blur(); $('svCode').value=makeCode(); initAudio(); powerSnd(); saveMsg('Loaded! Best '+best.toLocaleString()+', '+owned.length+' cars, '+passN()+' stamps.',true); };
+$('svCopy').onclick=()=>{ const e=$('svCode'), hand=()=>{ e.focus(); e.select(); saveMsg('Press and hold the code to copy it.',true); }; try{ navigator.clipboard.writeText(e.value).then(()=>saveMsg('Copied!',true),hand); }catch(x){ hand(); } };
+const oneTime=()=>{ long=longCode(); saveMsg('One-time code ready. It holds your save as it is now.',true); };
+$('svNew').onclick=()=>work($('svNew'),async()=>{ if (!sync.web) return oneTime(); done('Saved!',await sync.create()); });
+$('svSync').onclick=()=>work($('svSync'),async()=>done('Synced!',await sync.now()));
+$('svLoad').onclick=()=>work($('svLoad'),async()=>{ const raw=$('svIn').value.trim().toUpperCase(); if (!raw) return saveMsg('Type or paste a code first.');
+  if (/^NR3[DT]-/.test(raw)){ const ok=sync.takeOnce(readLong(raw)); earnSty(true); setPlayerMesh(); buildMenu(); $('svIn').value=''; return done('Loaded!',ok); }
+  const ok=await sync.use(raw); $('svIn').value=''; $('svIn').blur(); done('Loaded!',ok); });
 $('garage').onclick=()=>{ setGarage(true); $('closeGarage').focus({preventScroll:true}); };
 $('closeGarage').onclick=()=>{ setGarage(false); $('garage').focus({preventScroll:true}); };
 $('help').onclick=()=>setGuide(true); $('closeGuide').onclick=()=>setGuide(false);
@@ -2694,6 +2744,7 @@ gl.clearColor(0,0,0,1); gl.disable(gl.CULL_FACE);
 let last=performance.now();
 function loop(now){ const dt=clamp((now-last)/1000,0,0.05); /* never negative: a slow load used to wash the title screen white */ last=now; try{ update(dt); render(now); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
+showStore();
 })();
 </script>
 <!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
