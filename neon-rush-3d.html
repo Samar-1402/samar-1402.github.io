@@ -2640,6 +2640,8 @@ const packSave=d=>({...d, v:1, best:Math.max(best,nat(d.best)), bank, owned:all(
 const inRun=()=>state==='play'||state==='paused';
 const sync=GameSave.sync({ id:'neon-rush-3d', prefix:'nr3d_', store,
   wealth, worthOf:d=>nat(d.bank)+worth(ids(d.owned),ids(d.sty)), pack:packSave, saveAll, playing:inRun,
+  claims:d=>{ const c={}, T=obj(d.tier), D=obj(d.daily); for (const k of Object.keys(MISS)) for (let i=0;i<Math.min(999,nat(T[k]));i++) c['m:'+k+':'+i]=MPAY[Math.min(i,MPAY.length-1)];
+    if (D.day){ if (D.done) c['d:'+D.day]=50+Math.min(Math.max(0,nat(D.streak)-1),5)*10; for (let i=0;i<Math.min(3,nat(D.medals));i++) c['d:'+D.day+':'+i]=MEDALS[i].pay; } return c; },
   merge:(d,rich)=>{ const ok=mergeSave(d,rich); earnSty(true); return ok; },
   changed:()=>{ if (state==='menu'){ setPlayerMesh(); buildMenu(); } },
   status:()=>drawSync() });

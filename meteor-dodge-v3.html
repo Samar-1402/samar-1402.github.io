@@ -174,6 +174,8 @@
   @media (prefers-reduced-motion:reduce){#moreModal,.mg-panel,#mgToast{transition:none!important}}
   button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   @media (prefers-reduced-motion:reduce){.timer.low,#combo.pop span{animation:none}#banner.go,#newBest.go{animation-timing-function:step-end}}
+#syncBtn{position:relative;z-index:2;background:#0f1230;border:1px solid rgba(255,255,255,.35);color:#cfe8ff;border-radius:20px;padding:7px 16px;margin-top:10px;font:inherit;font-size:13px;cursor:pointer}
+#overlay:not(.home) #syncBtn{display:none}
 </style>
 </head>
 <body class="home menu">
@@ -208,6 +210,7 @@
       <button id="shopBtn" class="sec">Upgrades</button>
       <button id="homeBtn" class="sec">Home</button>
     </div>
+    <button id="syncBtn" class="home-only">Sync Code</button>
     <button id="more" class="home-only">More Games</button>
   </div>
   <div id="moreModal" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
@@ -257,6 +260,7 @@
     <button class="btn" id="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
 </div>
+<script src="game-save.js"></script>
 <script src="more-games.js" data-game="meteor-dodge" data-button="#more"></script>
 <script>
 'use strict';
@@ -309,22 +313,20 @@ function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'
 
 /* ============================== Saved progress ============================== */
 let best=0,wallet=0;
+const gsStore=GameSave.storage();
 const upgrades={};
 function loadProgress(){
   TIMED.forEach(k=>upgrades[k]=0);
   try{
-    best=parseInt(localStorage.getItem('meteorBest')||'0',10)||0;
-    wallet=parseInt(localStorage.getItem('meteorWallet')||'0',10)||0;
-    const saved=JSON.parse(localStorage.getItem('meteorUpgrades')||'{}')||{};
+    best=parseInt(gsStore.get('meteorBest')||'0',10)||0;
+    wallet=parseInt(gsStore.get('meteorWallet')||'0',10)||0;
+    const saved=JSON.parse(gsStore.get('meteorUpgrades')||'{}')||{};
     TIMED.forEach(k=>upgrades[k]=clamp(parseInt(saved[k],10)||0,0,UPGRADE_MAX));
   }catch(e){/* storage blocked or unreadable: play on without it */}
 }
 function saveProgress(){
-  try{
-    localStorage.setItem('meteorBest',String(best));
-    localStorage.setItem('meteorWallet',String(wallet));
-    localStorage.setItem('meteorUpgrades',JSON.stringify(upgrades));
-  }catch(e){}
+  const a=gsStore.set('meteorBest',String(best)),b=gsStore.set('meteorWallet',String(wallet)),c=gsStore.set('meteorUpgrades',JSON.stringify(upgrades));
+  return a&&b&&c;
 }
 function durOf(k,lvl=upgrades[k]||0){return POWER[k].dur*(1+UPGRADE_STEP*lvl);}
 
@@ -1043,6 +1045,20 @@ function init(){
   requestAnimationFrame(t=>{last=t;loop(t);});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+
+// ---------- saving: game-save.js does the work, this says what a Meteor Dodge save holds ----------
+{
+  const {nat,obj}=GameSave, lvl=(k,v)=>Math.min(UPGRADE_MAX,nat(obj(v)[k]));
+  const worth=up=>TIMED.reduce((n,k)=>n+UPGRADE_COST.slice(0,lvl(k,up)).reduce((a,b)=>a+b,0),0);
+  const screen=GameSave.screen({store:gsStore,tally:()=>'Best '+best.toLocaleString()+', '+wallet+' coins.'});
+  screen.attach(GameSave.sync({id:'meteor-dodge',prefix:'meteor',store:gsStore,
+    wealth:()=>wallet+worth(upgrades), worthOf:d=>nat(d.wallet)+worth(d.up),
+    pack:d=>({...d,v:1,best:Math.max(best,nat(d.best)),wallet,up:{...obj(d.up),...upgrades}}),
+    merge:(d,rich)=>{TIMED.forEach(k=>upgrades[k]=Math.max(upgrades[k]||0,lvl(k,d.up)));wallet=Math.max(0,Math.floor(rich-worth(upgrades)));best=Math.max(best,nat(d.best));return saveProgress()},
+    saveAll:saveProgress, playing:()=>running,
+    changed:()=>{walletNumEl.textContent=wallet;drawHud();if(shopEl.classList.contains('show'))renderShop()},
+    status:screen.status}),$('syncBtn'));
+}
 </script>
 <!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
 <!-- © 2026 Samar (github.com/Samar-1402). All rights reserved. Do not copy, republish or sell this code or game without permission. Third-party parts keep their own licences. -->

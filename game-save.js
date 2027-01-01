@@ -56,6 +56,7 @@
        worthOf(data)   the same for a saved copy
        pack(data)      this device's save, laid over the copy it came from
        merge(data, rich)  add the copy to this device; rich is the wealth to end with. true if it was all written
+       claims(data)    optional: one-time rewards in a save, as {id: coins}, so one earned on two devices is paid once
        saveAll()       write everything again, true if it was all read back
        playing()       true while a run is on: nothing is merged during one
        changed()       the copy added something, so redraw the menu
@@ -70,21 +71,29 @@
 
     // link = what this device knows about a copy. seen: version last merged. base: wealth in it. sent: an upload not yet confirmed
     function linkBook(name) {
-      let l = { code: '', seen: '', base: null, sent: '', at: 0 };
-      try { const o = obj(JSON.parse(store.get(name) || 'null')); if (typeof o.code === 'string') l = { code: o.code, seen: String(o.seen || ''), base: Number.isFinite(o.base) ? o.base : null, sent: String(o.sent || ''), at: nat(o.at) }; } catch (e) {}
+      let l = { code: '', seen: '', base: null, sent: '', at: 0, got: null };
+      try { const o = obj(JSON.parse(store.get(name) || 'null')); if (typeof o.code === 'string') l = { code: o.code, seen: String(o.seen || ''), base: Number.isFinite(o.base) ? o.base : null, sent: String(o.sent || ''), at: nat(o.at), got: Array.isArray(o.got) ? o.got.map(String) : null }; } catch (e) {}
       return { get: () => l, set(v) { l = v; const was = quiet; quiet = true; try { return store.set(name, JSON.stringify(v)); } finally { quiet = was; } } };
     }
     const site = linkBook(game.prefix + 'sync'), acct = linkBook(game.prefix + 'claude');
 
+    const claims = d => game.claims ? game.claims(d) : {};
     // Add a copy to this device. Untouched since we last looked: our coins count.
     // Changed by another device: theirs plus what was earned here since. Not sure: the bigger. Never the sum.
     function takeIn(L, d, version, clash) {
       const far = game.worthOf(d), here = game.wealth();
       const ours = version === L.seen || (L.sent && d.w === L.sent);
-      const rich = ours ? here : L.base !== null && (!L.sent || clash) ? Math.max(0, far + here - L.base) : Math.max(here, far);
+      const adding = !ours && L.base !== null && (!L.sent || clash);
+      let rich = ours ? here : Math.max(here, far);
+      const theirs = claims(d);
+      if (adding) {
+        const mineNow = claims(game.pack({}));   // a reward earned on both since we last looked was paid twice: take one back
+        const twice = L.got ? Object.keys(theirs).filter(k => k in mineNow && !L.got.includes(k)).reduce((n, k) => n + theirs[k], 0) : 0;
+        rich = Math.max(0, far + here - L.base - twice);
+      }
       let local; quiet = true; try { local = game.merge(d, rich); } finally { quiet = false; }
       game.changed();
-      return { local, L: { ...L, seen: version, base: far, sent: '' } };
+      return { local, L: { ...L, seen: version, base: far, sent: '', got: Object.keys(theirs) } };
     }
     const writeBack = () => { quiet = true; try { return game.saveAll(); } finally { quiet = false; } };
 
@@ -115,9 +124,10 @@
         if (row && canon(out) === canon(d)) { return site.set({ ...L, at: Date.now() }) && local; }
         const w = rand(), mine = game.wealth(); out.w = w; if (row) site.set(L = { ...L, sent: w });
         const body = { save_data: out, updated_at: new Date().toISOString() };
+        const got = Object.keys(claims(out));
         const res = row ? await api('PATCH', code, '&updated_at=eq.' + encodeURIComponent(row.updated_at), body)
           : await api('POST', code, '', { sync_code: code, game_id: game.id, ...body });
-        if (res) { const a = site.set({ code, seen: res.updated_at, base: mine, sent: '', at: Date.now() }); return writeBack() && a && local; }
+        if (res) { const a = site.set({ code, seen: res.updated_at, base: mine, sent: '', at: Date.now(), got }); return writeBack() && a && local; }
         clash = true; if (kind === 'new') throw fail('taken');   // another device got in first: read again and merge
       }
       throw fail('busy');
@@ -144,7 +154,7 @@
           const back = await ref.get();   // read back before saying "Saved"
           if (!back.exists || JSON.parse(back.data().json).w === undefined) throw fail('reach');
           latest = back; const now = JSON.parse(back.data().json);
-          if (now.w === w) acct.set({ code: '', seen: w, base: mine, sent: '', at: Date.now() });
+          if (now.w === w) acct.set({ code: '', seen: w, base: mine, sent: '', at: Date.now(), got: Object.keys(claims(out)) });
           say(writeBack() && local ? 'on' : 'trouble');
         }
       } catch (e) { console.warn('Claude save:', e.code || e.why || e.message); say('trouble'); setTimeout(() => soon(0), 20000); }
@@ -206,5 +216,73 @@
     taken: 'Please tap Generate Code again.'
   };
 
-  window.GameSave = { storage, sync, dash, WHY, fail, all, nat, obj };
+  /* ---------- the save screen, for games that do not draw their own ----------
+     const screen = GameSave.screen({ store, tally: () => 'Best 10, 3 jets.' });
+     pass screen.status as the game's status(), then screen.attach(sync, button) */
+  function screen(opts) {
+    const store = opts.store;
+    let sync = null;
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>'
+      + '*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}'
+      + '.shade{position:fixed;inset:0;z-index:2147483000;background:rgba(5,6,20,.82);display:flex;align-items:center;justify-content:center;padding:16px;touch-action:auto}'
+      + '.box{width:100%;max-width:340px;max-height:100%;overflow:auto;background:#171a33;border:1px solid #454a7a;border-radius:18px;padding:18px;color:#fff;text-align:center}'
+      + 'h2{font-size:18px;letter-spacing:.14em;margin-bottom:10px}p{font-size:14px;line-height:1.45;color:#d5d8f0;margin-bottom:10px}'
+      + 'input{width:100%;font-size:18px;letter-spacing:.08em;text-align:center;text-transform:uppercase;padding:10px;margin-bottom:8px;border-radius:10px;border:2px solid #555b8c;background:#0d0f22;color:#fff;user-select:text;-webkit-user-select:text}'
+      + 'button{display:block;width:100%;font-size:15px;font-weight:700;padding:12px;margin-bottom:8px;border:0;border-radius:10px;cursor:pointer;background:#5ce0ff;color:#07101c}'
+      + 'button.alt{background:#ffc93c}button.shut{background:#2d3157;color:#fff;margin:0}button:disabled{opacity:.5}'
+      + '.msg{min-height:1.4em;font-weight:700}.ok{color:#7dffa0}.bad{color:#ff9c9c}a{color:#9fd8ff;font-size:12px;display:inline-block;margin-top:10px}.hidden{display:none}'
+      + '.warn{position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;width:auto;background:#ffc93c;color:#221500;font-size:13px}'
+      + '</style>'
+      + '<button class="warn hidden">⚠ Progress is not being saved. Tap for details.</button>'
+      + '<div class="shade hidden" role="dialog" aria-modal="true" aria-label="Sync code"><div class="box">'
+      + '<h2>SYNC CODE</h2><p class="info"></p>'
+      + '<input class="mine hidden" readonly aria-label="Your code"><button class="copy hidden">COPY</button>'
+      + '<button class="new">GENERATE CODE</button><button class="now hidden">SYNC NOW</button>'
+      + '<input class="in" placeholder="XXXX-XXXX-XXXX" aria-label="Enter a code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><button class="use alt">USE THIS CODE</button>'
+      + '<p class="msg" role="status"></p><button class="shut">CLOSE</button><a href="privacy.html" target="_blank" rel="noopener">Privacy</a>'
+      + '</div></div>';
+    const $ = c => root.querySelector('.' + c), shade = $('shade'), show = (c, on) => $(c).classList.toggle('hidden', !on);
+    // taps and typing here must not steer, jump or start a run in the game behind
+    ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click'].forEach(t => host.addEventListener(t, e => e.stopPropagation()));
+    const NOSAVE = 'This browser is not keeping saves. It may be a private window, or its storage is blocked or full.';
+    const say = (t, ok) => { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : t ? 'bad' : ''); };
+    const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+    function draw() {
+      if (!sync || shade.classList.contains('hidden')) return;
+      const has = !!sync.code(), at = sync.lastAt(), when = at ? ' Last saved ' + ago(at) + '.' : '';
+      const claude = { wait: 'Checking your Claude account…', on: 'Your progress is saved on this device and in your Claude account.' + when, trouble: 'Your progress is on this device. It could not be saved to your Claude account yet.', off: 'Your progress is saved on this device only.' };
+      $('info').textContent = sync.inClaude ? claude[sync.claudeState()] : has ? 'Enter this code on another device to share one save. Keep it private: anyone with it can change your save.' + when
+        : sync.web ? 'Your game saves on this device. Get a code to back it up online and play the same save on other devices.' : 'Your game saves on this device. Online sync is not available here.';
+      if (has) $('mine').value = dash(sync.code());
+      show('mine', has); show('copy', has); show('now', has); show('new', sync.web && !has); show('in', sync.web); show('use', sync.web);
+    }
+    async function work(f) {
+      const buttons = ['new', 'now', 'use'].map($); if (buttons.some(b => b.disabled)) return;
+      buttons.forEach(b => b.disabled = true); say('Please wait…', true);
+      try {
+        await sync.settle(); const word = await f();
+        if (word.ok) say(word.text + ' ' + opts.tally(), true); else say('This device could not keep the save. ' + NOSAVE);
+      } catch (e) {
+        if (!e.why) console.error(e);
+        say(e.why === 'run' ? WHY.run : WHY[e.why] || WHY.reach);
+      }
+      buttons.forEach(b => b.disabled = false); draw();
+    }
+    const open = () => { $('in').value = ''; say(store.ok() ? '' : NOSAVE); shade.classList.remove('hidden'); draw(); };
+    const close = () => shade.classList.add('hidden');
+    $('shut').onclick = close; $('warn').onclick = open;
+    shade.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    $('new').onclick = () => work(async () => ({ ok: await sync.create(), text: 'Saved!' }));
+    $('now').onclick = () => work(async () => ({ ok: await sync.now(), text: 'Synced!' }));
+    $('use').onclick = () => { const raw = $('in').value.trim(); if (!raw) return say('Type or paste a code first.'); work(async () => { const ok = await sync.use(raw); $('in').value = ''; $('in').blur(); return { ok, text: 'Loaded!' }; }); };
+    $('mine').onclick = () => $('mine').select();
+    $('copy').onclick = () => { const hand = () => { $('mine').focus(); $('mine').select(); say('Press and hold the code to copy it.', true); }; try { navigator.clipboard.writeText($('mine').value).then(() => say('Copied!', true), hand); } catch (e) { hand(); } };
+    const warn = () => show('warn', !store.ok());
+    store.onTrouble = warn;
+    return { status: draw, open, attach(s, button) { sync = s; document.body.appendChild(host); warn(); if (button) button.addEventListener('click', e => { e.stopPropagation(); open(); }); } };
+  }
+
+  window.GameSave = { storage, sync, screen, dash, WHY, fail, all, nat, obj };
 })();

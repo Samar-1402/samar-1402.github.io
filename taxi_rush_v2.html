@@ -129,6 +129,8 @@
   @media (max-width:350px){#games li{flex-wrap:wrap;gap:2px 14px}#games li em{flex-basis:100%;padding-left:70px}}
   @media (max-width:340px){#cols{gap:5px}}
   @media (max-height:480px){body.home #ov{gap:8px;padding:12px 70px 48px}body.home #ov h1{font-size:34px}#ride{width:110px;height:68px}body.home #go{margin-top:0;padding:8px 32px}#more{bottom:0}}
+#syncBtn{background:none;border:1px solid rgba(255,255,255,.35);color:#cdd3e0;border-radius:20px;padding:7px 16px;margin-top:8px;font:inherit;font-size:13px;cursor:pointer}
+body:not(.home) #syncBtn{display:none}
 </style>
 </head>
 <body class="home">
@@ -165,6 +167,7 @@
   <div id="perks"></div>
   <button id="go">Start</button>
   <div id="ovRow"><button id="garBtn">Garage · <span id="garBank">$0</span></button><button id="shareBtn" style="display:none">Share score</button><button id="quitBtn" style="display:none">End shift and bank it</button></div>
+  <button id="syncBtn">Sync Code</button>
   <button id="more" class="homeOnly" aria-haspopup="dialog">More Games</button>
 </div>
 <dialog id="games" aria-labelledby="gamesT">
@@ -217,6 +220,7 @@
   </dl>
 </dialog>
 
+<script src="game-save.js"></script>
 <script src="more-games.js" data-game="taxi-rush" data-button="#more"></script>
 <script>
 /* ============ setup ============ */
@@ -250,9 +254,10 @@ const UPS=[
   {k:'clock',i:'⏱️',n:'Overtime',d:'Every shift 5 seconds longer each'}];
 const UP_COST=[300,800,1800];
 const G={bank:0,cabs:[0],cab:0,up:{},cols:[],col:0,seen:[]};
-function saveG(){try{localStorage.setItem('taxiRushGarage',JSON.stringify(G))}catch(e){}}
+const gsStore=GameSave.storage();
+function saveG(){return gsStore.set('taxiRushGarage',JSON.stringify(G))}
 {
-  let d=null;try{d=JSON.parse(localStorage.getItem('taxiRushGarage'))}catch(e){}
+  let d=null;try{d=JSON.parse(gsStore.get('taxiRushGarage'))}catch(e){}
   const whole=v=>Number.isInteger(v)&&v>=0;
   if(d&&typeof d==='object'){
     if(whole(d.bank))G.bank=d.bank;
@@ -263,7 +268,7 @@ function saveG(){try{localStorage.setItem('taxiRushGarage',JSON.stringify(G))}ca
     if(TAXIS[d.col]&&(!TAXIS[d.col].p||G.cols.includes(d.col)))G.col=d.col;
     if(Array.isArray(d.seen))G.seen=d.seen.filter(k=>typeof k==='string');
   }else{                                 // drivers from before the garage start with their best shift banked
-    let b=0;try{b=+localStorage.getItem('taxiRushBest')||0}catch(e){}
+    const b=+gsStore.get('taxiRushBest')||0;
     G.bank=Math.min(1500,Math.max(0,Math.floor(b)));
   }
   taxiCol=G.col;
@@ -282,7 +287,7 @@ let rests=[],powers=[],powerT=0,fatigue=100,restT=0,effects={espresso:0,magnet:0
 let day=1,levelIdx=0,levelDrops=0,shiftBonus=0,perks={},nextFn=null,levelPending=false;
 const FXI={espresso:'☕',magnet:'🧲',shield:'🛡️',double:'💵',siren:'🚨'};
 
-try{best=+localStorage.getItem('taxiRushBest')||0}catch(e){}
+best=+gsStore.get('taxiRushBest')||0;
 
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');                                   // half-resolution night layer
 const wc=document.createElement('canvas');wc.width=wc.height=(WW+380)*1.5;const wcx=wc.getContext('2d');   // static city
@@ -1222,7 +1227,7 @@ function end(){
   running=false;keys={};
   best=Math.max(best,money);
   G.bank+=money;saveG();
-  try{localStorage.setItem('taxiRushBest',best)}catch(e){}
+  gsStore.set('taxiRushBest',best);
   showOv('Shift over!',
     'You made it to <b>Day '+day+'</b>, task '+(levelIdx+1)+'/3 ('+levelDrops+'/'+levelGoal()+' passengers).<br>You earned <b>$'+money+'</b> and <b>'+coinCount+'</b> coins.<br>Savings: <b>$'+G.bank.toLocaleString()+'</b> · Best shift: $'+best,
     'Drive again',true);
@@ -1703,6 +1708,29 @@ drawCols();
 showOv('Taxi Rush','','Start',true);
 fitCanvas();
 setTimeout(fitCanvas,100);
+
+// ---------- saving: game-save.js does the work, this says what a Taxi Rush save holds ----------
+{
+  const {all,nat,obj}=GameSave, nums=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(i=>Number.isInteger(i)&&ok(i)))]:[];
+  const cabs=v=>nums(v,i=>CABS[i]), cols=v=>nums(v,i=>TAXIS[i]), seen=v=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==='string'&&k.length<30))].slice(0,100):[];
+  const lvl=(k,v)=>Math.min(3,nat(obj(v)[k]));
+  const worth=d=>cabs(d.cabs).reduce((n,i)=>n+CABS[i].p,0)+cols(d.cols).reduce((n,i)=>n+(TAXIS[i].p||0),0)+UPS.reduce((n,u)=>n+UP_COST.slice(0,lvl(u.k,d.up)).reduce((a,b)=>a+b,0),0);
+  const saveAll=()=>{const a=saveG(),b=gsStore.set('taxiRushBest',best);return a&&b};
+  function merge(d,rich){
+    const fresh=!best&&G.cabs.length<=1&&!G.cols.length;
+    G.cabs=all(G.cabs,cabs(d.cabs));G.cols=all(G.cols,cols(d.cols));G.seen=all(G.seen,seen(d.seen));for(const u of UPS)G.up[u.k]=Math.max(G.up[u.k]||0,lvl(u.k,d.up));
+    G.bank=Math.max(0,Math.floor(rich-worth(G)));best=Math.max(best,nat(d.best));
+    if(fresh){if(G.cabs.includes(d.cab))G.cab=d.cab;if(TAXIS[d.col]&&(!TAXIS[d.col].p||G.cols.includes(d.col)))G.col=taxiCol=d.col}
+    return saveAll()}
+  const screen=GameSave.screen({store:gsStore,tally:()=>'Best $'+best.toLocaleString()+', $'+G.bank.toLocaleString()+' savings, '+G.cabs.length+' cabs.'});
+  screen.attach(GameSave.sync({id:'taxi-rush',prefix:'taxiRush',store:gsStore,
+    wealth:()=>G.bank+worth(G), worthOf:d=>nat(d.bank)+worth(d),
+    pack:d=>({...d,v:1,best:Math.max(best,nat(d.best)),bank:G.bank,cabs:all(cabs(d.cabs),G.cabs),cab:G.cab,up:{...obj(d.up),...G.up},cols:all(cols(d.cols),G.cols),col:G.col,seen:all(seen(d.seen),G.seen)}),
+    merge, saveAll, playing:()=>running||levelPending,
+    claims:d=>Object.fromEntries(seen(d.seen).map(k=>['L:'+k,100])),
+    changed:()=>{$('garBank').textContent='$'+G.bank.toLocaleString();drawCols();drawRide()},
+    status:screen.status}),$('syncBtn'));
+}
 </script>
 <!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
 <!-- © 2026 Samar (github.com/Samar-1402). All rights reserved. Do not copy, republish or sell this code or game without permission. Third-party parts keep their own licences. -->

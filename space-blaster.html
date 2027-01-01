@@ -109,6 +109,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
 .leg{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;font-size:13px;margin:4px 0 8px}
 #gtoast{position:fixed;left:50%;top:116px;transform:translate(-50%,-10px);opacity:0;transition:opacity .2s,transform .2s;z-index:3;pointer-events:none;max-width:calc(100vw - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 13px system-ui;letter-spacing:.5px;padding:5px 14px;border-radius:14px;background:rgba(5,8,17,.8);border:1px solid #fff;box-sizing:border-box;text-shadow:0 0 8px currentColor}
 #gtoast.show{opacity:1;transform:translate(-50%,0)}
+.gsbtn{background:none;border:1px solid rgba(255,255,255,.35);color:#cfe8ff;border-radius:20px;padding:7px 16px;margin-top:8px;font:inherit;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -123,6 +124,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
   <button class="go" id="play">PLAY</button>
   <p id="giftChip">🎁 Play a run to open today's gift</p>
   <button class="go alt" id="shopBtn">🛒 HANGAR</button>
+  <button class="gsbtn" id="syncBtn">☁️ Sync Code</button>
   <div class="row2"><button class="mini" id="badgeBtn">🏆 BADGES</button><button class="mini" id="missBtn">🎯 MISSIONS</button></div>
   <button type="button" class="more" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')">More Games →</button>
 </div>
@@ -194,6 +196,7 @@ button.alt{background:linear-gradient(90deg,#ffcc33,#ff8800);box-shadow:0 0 20px
   <div id="setList"></div>
   <button class="go" id="shopBack">BACK</button>
 </div>
+<script src="game-save.js"></script>
 <script src="more-games.js" data-game="space-blaster" data-button="button.more"></script>
 <script>
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -202,7 +205,8 @@ const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let save={coins:0,up:{fire:0,dmg:0,life:0,magnet:0,bomb:0}};
 save.skin='falcon';save.owned=['falcon'];save.ms=[];save.ml={};save.pet=false;save.petOn=true;save.daily={last:'',streak:0};save.rk=0;save.ach={};save.st={k:0,r:0,b:0,g:0,bt:[],pu:[]};
-try{const d=JSON.parse(localStorage.getItem('sb_save'));if(d){save.trialDay=String(d.trialDay||'');save.rk=Math.max(0,Math.floor(+d.rk)||0);save.coins=d.coins||0;Object.assign(save.up,d.up||{});save.skin=d.skin||'falcon';save.owned=d.owned||['falcon'];save.ms=d.ms||[];save.ml=d.ml||{};if(typeof d.holiday==='boolean')save.holiday=d.holiday;save.pet=!!d.pet;save.petOn=d.petOn!==false;if(d.daily&&typeof d.daily==='object')save.daily={last:String(d.daily.last||''),streak:+d.daily.streak||0};if(d.ach&&typeof d.ach==='object')save.ach=d.ach;if(d.st&&typeof d.st==='object'){const t=d.st;save.st={k:+t.k||0,r:+t.r||0,b:+t.b||0,g:+t.g||0,bt:Array.isArray(t.bt)?t.bt:[],pu:Array.isArray(t.pu)?t.pu:[]}}}}catch(e){}
+const gsStore=GameSave.storage();
+try{const d=JSON.parse(gsStore.get('sb_save'));if(d){save.trialDay=String(d.trialDay||'');save.rk=Math.max(0,Math.floor(+d.rk)||0);save.coins=d.coins||0;Object.assign(save.up,d.up||{});save.skin=d.skin||'falcon';save.owned=d.owned||['falcon'];save.ms=d.ms||[];save.ml=d.ml||{};if(typeof d.holiday==='boolean')save.holiday=d.holiday;save.pet=!!d.pet;save.petOn=d.petOn!==false;if(d.daily&&typeof d.daily==='object')save.daily={last:String(d.daily.last||''),streak:+d.daily.streak||0};if(d.ach&&typeof d.ach==='object')save.ach=d.ach;if(d.st&&typeof d.st==='object'){const t=d.st;save.st={k:+t.k||0,r:+t.r||0,b:+t.b||0,g:+t.g||0,bt:Array.isArray(t.bt)?t.bt:[],pu:Array.isArray(t.pu)?t.pu:[]}}}}catch(e){}
 const SKINS={
   falcon:{w1:'#0d2440',w2:'#3c86c4',edge:'#00ffff',edge2:'#5ffcff',acc:'#ff4dff',fin:'#21507e',f1:'#5a7890',f2:'#f0f8ff',nose:'#ff2d8a',c1:'#aaf6ff',c2:'#1d7fb0',flame:'#66e8ff',flame2:'#2060ff',glowc:'#00ccff'},
   viper:{w1:'#2a0508',w2:'#c42030',edge:'#ff2a2a',edge2:'#ff6a5a',acc:'#ffcc00',fin:'#701018',f1:'#3a3a44',f2:'#c8c8d0',nose:'#ffcc00',c1:'#ffd0a0',c2:'#b04010',flame:'#ff8a50',flame2:'#ff2000',glowc:'#ff5522'},
@@ -218,7 +222,7 @@ const SECTORS=[{n:'VIOLET EXPANSE',c:['#3a0a78','#0a2a78','#6a0a52','#0a5068','#
   {n:'FROZEN RIFT',c:['#0a4a7a','#2a6a8a','#0a2a6a','#4a7a9a','#103050']}];
 let curSec=0;
 let realSkin=null; // your own jet while on a test flight
-function persist(){try{localStorage.setItem('sb_save',JSON.stringify(realSkin?{...save,skin:realSkin}:save))}catch(e){}}
+function persist(){return gsStore.set('sb_save',JSON.stringify(realSkin?{...save,skin:realSkin}:save))}
 const UPG=[{k:'fire',ic:'⚡',nm:'Fire Rate',ds:'Shoot faster',max:5,cost:50},{k:'dmg',ic:'💥',nm:'Laser Power',ds:'Lasers hit harder',max:5,cost:60},
   {k:'life',ic:'❤️',nm:'Armor',ds:'+1 starting life',max:3,cost:150},{k:'magnet',ic:'🧲',nm:'Coin Magnet',ds:'Pull coins from further away',max:3,cost:40},
   {k:'bomb',ic:'💣',nm:'Bomb Bay',ds:'+1 starting mega bomb',max:3,cost:100}];
@@ -240,7 +244,7 @@ function mstat(t,v){let ch=false;
   if(ch){save.ms=save.ms.filter(m=>!m.done);while(save.ms.length<3)newMission();persist()}}
 function renderMissions(){$('mlist').innerHTML=save.ms.map(m=>{const l=save.ml[m.t]||0,g=MT[m.t].n(l);
   return `<div class="mi">${MT[m.t].f(g)} <b>+${MT[m.t].r(l)} 🪙</b><div class="mbar"><i style="width:${Math.min(100,m.p/g*100)}%"></i></div></div>`}).join('')}
-let musicOn=true;try{musicOn=localStorage.getItem('sb_music')!=='0'}catch(e){}
+let musicOn=gsStore.get('sb_music')!=='0';
 
 // ---------- sprite helpers ----------
 const GRAIN=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),id=g.createImageData(96,96),d=id.data;
@@ -589,7 +593,7 @@ const stars=[];for(let i=0;i<120;i++)stars.push({x:Math.random(),y:Math.random()
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);makeBg()}
 addEventListener('resize',resize);resize();
 
-let best=0;try{best=+localStorage.getItem('sb_best')||0}catch(e){}
+let best=+gsStore.get('sb_best')||0;
 function showBest(){$('best1').textContent=best?'Best score: '+best:'';$('best2').textContent='Best: '+best}
 showBest();
 
@@ -652,7 +656,7 @@ function musicTick(){if(!ac||!musicOn||!running||paused||ac.state!=='running'){m
     mnote(mf(ch[[0,1,2,1][st%4]]+12+(st>=8?12:0)),mNext,spb*.9,'square',.03,2600);
     mNext+=spb;mStep++}}catch(e){}}
 setInterval(musicTick,25);
-function toggleMusic(){musicOn=!musicOn;try{localStorage.setItem('sb_music',musicOn?'1':'0')}catch(e){}musicLabel()}
+function toggleMusic(){musicOn=!musicOn;gsStore.set('sb_music',musicOn?'1':'0');musicLabel()}
 function musicLabel(){const b=$('musicBtn');b.textContent=musicOn?'🔊':'🔇';b.title=musicOn?'Music: on':'Music: off'}
 
 // ---------- state ----------
@@ -890,7 +894,7 @@ function hurtPlayer(){const p=S.p;if(p.inv>0||p.star>0)return;
   S.lives--;p.inv=2.2;S.shake=14;S.flash=.35;boom(p.x,p.y,'#00ffff',40,300);SFX.hurt();S.combo=0;p.triple=0;p.rapid=0;p.homing=0;if(S.wlv>1){S.wlv--;txt(p.x,p.y-60,'WEAPON LV '+S.wlv,'#ff9933')}
   if(S.lives<=0)gameOver()}
 function gameOver(){running=false;S.shake=0;S.zoom=0;S.hs=0;S.warn=0;S.flash=0;S.texts=[];gtClear();cx.setTransform(DPR,0,0,DPR,0,0);showPads(false);padClear();if(realSkin){save.skin=realSkin;realSkin=null}
-  if(S.score>best){best=S.score;try{localStorage.setItem('sb_best',best)}catch(e){}}
+  if(S.score>best){best=S.score;gsStore.set('sb_best',best)}
   save.coins+=S.runCoins;persist();metaAch();refreshCoins();$('earned').textContent='+'+S.runCoins+' 🪙  (total '+save.coins+')';
   showBest();$('final').textContent='Score: '+S.score+'  ·  Wave '+S.wave;setTimeout(()=>$('over').classList.remove('hide'),800);
   setTimeout(()=>{if(!running){try{checkDaily()}catch(e){}}},1700)}
@@ -1311,6 +1315,38 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(t=>{last=t;loop(t)});
+
+// ---------- saving: game-save.js does the work, this says what a Space Blaster save holds ----------
+{
+  const {all,nat,obj}=GameSave, list=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<30))].slice(0,200):[];
+  const jets=v=>list(v).filter(k=>JETS.some(j=>j.k===k)), lvl=(u,v)=>Math.min(u.max,nat(obj(v)[u.k]));
+  const worth=d=>jets(d.owned).reduce((n,k)=>n+JETS.find(j=>j.k===k).cost,0)+UPG.reduce((n,u)=>{const l=lvl(u,d.up);return n+u.cost*l*(l+1)/2},0)+(d.pet===true?250:0);
+  const here=()=>realSkin||save.skin;
+  const pack=d=>{const D=obj(d.st),day=obj(d.daily),mine=save.daily||{last:'',streak:0};
+    return {...d,v:1,best:Math.max(best,nat(d.best)),coins:save.coins,up:{...obj(d.up),...save.up},owned:all(list(d.owned),save.owned),pet:save.pet||d.pet===true,petOn:save.petOn,skin:here(),
+      rk:Math.max(save.rk,nat(d.rk)),ach:{...obj(d.ach),...save.ach},st:{k:save.st.k,r:save.st.r,b:save.st.b,g:save.st.g,bt:all(list(D.bt),save.st.bt),pu:all(list(D.pu),save.st.pu)},
+      ml:{...obj(d.ml),...save.ml},ms:save.ms,daily:String(day.last||'')>mine.last?day:mine,trialDay:String(d.trialDay||'')>(save.trialDay||'')?String(d.trialDay):save.trialDay||'',...(typeof save.holiday==='boolean'?{holiday:save.holiday}:{})}};
+  const saveAll=()=>{const a=persist(),b=gsStore.set('sb_best',best);return a&&b};
+  // Nothing is ever taken away: highest score wins, and jets, upgrades, badges and ranks from both sides are kept
+  function merge(d,rich){
+    const fresh=best===0&&save.owned.length<=1&&!save.coins&&!save.st.k;
+    save.owned=all(save.owned,jets(d.owned));for(const u of UPG)save.up[u.k]=Math.max(save.up[u.k]||0,lvl(u,d.up));save.pet=save.pet||d.pet===true;
+    save.coins=Math.max(0,Math.floor(rich-worth(save)));best=Math.max(best,nat(d.best));save.rk=Math.max(save.rk,Math.min(RANKS.length-1,nat(d.rk)));
+    save.ach={...obj(d.ach),...save.ach};const T=obj(d.st);for(const k of ['k','r','b','g'])save.st[k]=Math.max(save.st[k],nat(T[k]));save.st.bt=all(save.st.bt,list(T.bt));save.st.pu=all(save.st.pu,list(T.pu));
+    for(const k of Object.keys(MT))if(nat(obj(d.ml)[k])>(save.ml[k]||0))save.ml[k]=nat(obj(d.ml)[k]);
+    const day=obj(d.daily);if(String(day.last||'')>(save.daily.last||''))save.daily={last:String(day.last),streak:nat(day.streak)};
+    if(String(d.trialDay||'')>(save.trialDay||''))save.trialDay=String(d.trialDay);
+    if(fresh){if(save.owned.includes(d.skin))save.skin=d.skin;save.petOn=d.petOn!==false;if(typeof d.holiday==='boolean')save.holiday=d.holiday;
+      if(Array.isArray(d.ms))save.ms=d.ms.filter(m=>m&&MT[m.t])}
+    return saveAll()}
+  const claims=d=>{const c={},a=obj(d.ach);for(const x of ACH)if(a[x.k])c['a:'+x.k]=x.c;for(let i=1;i<=Math.min(RANKS.length-1,nat(d.rk));i++)c['r:'+i]=RANKS[i].c;
+    for(const k of Object.keys(MT))for(let i=0;i<Math.min(999,nat(obj(d.ml)[k]));i++)c['m:'+k+':'+i]=MT[k].r(i);
+    const day=obj(d.daily);if(day.last)c['g:'+day.last]=DREW[(Math.max(1,nat(day.streak))-1)%7];return c};
+  const changed=()=>{refreshCoins();showBest();giftChip();musicLabel();if(!$('shop').classList.contains('hide'))renderShop()};
+  const screen=GameSave.screen({store:gsStore,tally:()=>'Best '+best.toLocaleString()+', '+save.coins+' coins, '+save.owned.length+' jets.'});
+  screen.attach(GameSave.sync({id:'space-blaster',prefix:'sb_',store:gsStore,wealth:()=>save.coins+worth(save),worthOf:d=>nat(d.coins)+worth(d),
+    pack,merge,saveAll,claims,playing:()=>running,changed,status:screen.status}),$('syncBtn'));
+}
 </script>
 
 <!-- GoatCounter: page visits, plus one "play" on the first tap or key press -->
