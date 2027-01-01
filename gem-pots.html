@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gem Pots</title>
-<meta name="claude:search" content="Gem Pots, an original sorting brain puzzle with a candy-style level map of 1000 levels. Tap a glass pot, then another, to move one faceted gem at a time. Some gems are hidden under others until uncovered. Earn coins to reshuffle stuck boards. Each chapter has its own scenery, from a sunny meadow to crystal caves.">
+<meta name="claude:search" content="Gem Pots, an original sorting brain puzzle with a candy-style level map of 1000 levels. Tap a glass pot, then another, to move one faceted gem at a time. Some gems are hidden under others until uncovered. Earn coins to reshuffle stuck boards. The home screen is a painted shelf of glowing gem jars. Each chapter has its own scenery, from a sunny meadow to crystal caves.">
 <style>
 :root{--ink:#fff;--muted:#b9b2e0;--gold:#ffd166}
 *{box-sizing:border-box}
@@ -28,21 +28,38 @@ button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-
 .icon svg{width:19px;height:19px}
 .screen{height:calc(100vh - 64px);height:calc(100dvh - 64px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* HOME */
-.home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
-.logo{font-size:4rem;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,209,102,.6))}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.home h2{font-size:2.2rem;margin:0;background:linear-gradient(90deg,#ffd166,#ff7ab6,#7ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.home p{color:var(--muted);margin:0 0 10px}
-.big{font-size:1.2rem;padding:14px 40px;min-width:220px}
-#home-screen{position:relative;overflow:hidden;background:radial-gradient(circle at 25% 20%,rgba(255,122,182,.55) 0,transparent 35%),radial-gradient(circle at 85% 65%,rgba(47,155,255,.5) 0,transparent 40%),radial-gradient(circle at 50% 115%,rgba(255,209,102,.6) 0,transparent 50%),linear-gradient(180deg,#2a0f4f,#120828)}
-#home-screen .home{position:relative;z-index:2}
-.float{position:absolute;pointer-events:none;animation:floatUp linear infinite;opacity:.75;z-index:1}
-@keyframes floatUp{0%{transform:translateY(0) rotate(0deg)}100%{transform:translateY(-130vh) rotate(360deg)}}
-.sparkle{position:absolute;color:#fff3c4;text-shadow:0 0 8px #ffd166;animation:twinkle 2.4s ease-in-out infinite;pointer-events:none;z-index:1}
-@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
-.rays{position:absolute;left:50%;top:40%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 40s linear infinite;pointer-events:none;z-index:0}
+/* HOME: painted layers in gem-pots-art/, placed on a 736 x 1404 grid where one unit is --s */
+body.at-home header{position:absolute;left:0;right:0;top:0;z-index:4}
+body.at-home .titles{visibility:hidden}
+body.at-home header .pill{background:rgba(58,32,110,.72);box-shadow:inset 0 0 0 1.5px #7b5fc0;padding:8px 14px;font-size:.95rem}
+body.at-home header .icon{width:44px;height:44px;background:radial-gradient(circle at 50% 22%,#b295e8,#7250b8 55%,#4d3090);box-shadow:inset 0 0 0 2px #9d82d8,0 3px 8px rgba(20,8,50,.45)}
+.coin{display:inline-block;width:1.15em;height:1.15em;margin-right:6px;vertical-align:-.2em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc93c 45%,#d08a0c);box-shadow:inset 0 0 0 .13em #e09a12,inset 0 0 0 .2em rgba(255,240,170,.75)}
+#home-screen{--s:min(calc(100vh/1330),calc(100vw/612));position:fixed;inset:0;height:auto;overflow:hidden;background:#33306f url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAABACAIAAADTQmMRAAAFBElEQVR4Xr1aAY4kNwgEm0nuB3lN/pH/vyLRriGqwnbPRpHuINEhq0XPqtvVGAqMV3//7Q8pi4aqq8qAImMElRgqvFIfoipafrVJlJ8JDfky1T9uj9TRiIj1HhMJVeA6jwfscW+p1780AdURKSbb0yuXb78kTfIFWdn8pjrKD+WsxAE0HPrcEt4eZURdQPTfvKqKw5HHuVUZIrh9VvTHxUbLQoyjvGIMKjvu3rDW3QGAylZNl8b0Xwc+7aJJpf5u6zyEaTjbBTSwfOMYibcEV0dkP766j4TIOFOpxJsX00g5CKsu1uQLcCFs9B2yqUNqWSjl8OJXTIceO8tFYmz5NHzj4rhWeNaOZm8ydSfK4DfMoxnt6S4juZExeJ25sWRmHaZO1gEfDlVenUr+wpwPtuwAelnZjVQwWc69rxscKZs/elYjdbFf6oCEgC6ajeAd39HreMRm6zu4TGPMZ9XGBYQfWbK13mwS9Wh4fPcwwHZzcFPsOkCi45xiHl42bDCXRYQPKhqhHoKrHF3we/nNLNDqFjoS4kCDuYeHHzTqEh4jeoBeNqvfEVgOXYxzJNShOqFn2O8sNtRny0L2Koc9WDih0Kn3+De9+qmZOlq+R3s8gxYa85gnlZ6FViPKBKHpOVjww2ZKnVEG50EV2zCQ2PJ6lImAmoV0jNKRLuxMJtvHt9JAZCjO64K0mvUQlIFA27o64O7RENNRjjIRGXQRn4iv1J9b6tuN6jYybzwkAsoR0qCMzFxIFHcA6NCmUzdcSOHOEXBnOnW6NhwrdyO8gho6S/bpZabeMaUS7pge7jxQALkj8yOTDMZg41v/k1M/JkF8MdqPO0felr8VxNhwakX5QTIUuMtJHUEfvwO39TWzzwYxBkoLz9x+2Cj7VFkooluVgVaXjg8hyuDUcBm49uVrLtm+jm499LFW+TNUfJEPR7ijzIBf33pIRihLkRblWicSdpBnqCOWsFiozxD/rnACmApsVV41m7PD1Kh1BtyWvjJ8ItUncYMPecVffxqgnDhh5fTQzwijbmXzNHuMLE13Gy9LInRAszwiC6BamqId04MYG+y1y51nM58xlWNyZIuobiObswwIFDzZUTZxUyi0h/OqE39V/rUhpnVA6HJO4S4RXXyYB94DwwDo3Jkfa1c3kf36rfwZSK4vdRPHleMFR4bCiGO4oSwpv1rE7FV/TLFSy5TrohhvEcd+CHszPWKcHUAnqhnem41yb4/zBhRJ6xRJVTFtESPYj+Ed9Bh2g/ZYqagsUHbZ/Pax6kW+yuIeY4UuxxbWRRdHbkUW20XNhtWfH1WjInRyR7ayInNZTqsEV4o/0k5lQoFT//VZtioAbRuIL0JBamVmFeTaXTf2oqxTU6OaBgiMUw/dap+wdlXUEOv0TFCFodjgLvFun7OO3r+kqRpio87U3CnmaQYGu1a7sZ8nDYQLZA1pHXHeXgJzw+4uHP3t9C7rgpp0Ovk7yWcyzzIku+anu3gPqep44EONp/KRt+MpOcdTSLfPYWPNOJTm3p49IYx7ZIbT4HsSS5M16tc8Ju98xz4tfLPU26kZ3vh2gl4Ty1OmomjG0fbok0e5I9vBD24svvQuWUMCOYst96TBOzLVX8puiDXsc4iRZji71Wwt7NTBBhIsVHeHLg8959FvVPR/iPWOag+g/MeKHVH06/OPDh3rZJQ15B5DU8N/peROLW+Jcf8LRl3+BktxZY6ur1RgAAAAAElFTkSuQmCC) 0 0/100% 100%}
+@supports (height:100dvh){#home-screen{--s:min(calc(100dvh/1330),calc(100vw/612))}}
+.home{position:absolute;left:50%;top:50%;width:calc(736*var(--s));height:calc(1404*var(--s));transform:translate(-50%,-50%)}
+.home>*{position:absolute;left:calc(var(--x)*var(--s));top:calc(var(--y)*var(--s));width:calc(var(--w)*var(--s));height:calc(var(--h)*var(--s));margin:0}
+.homeBack{inset:0;width:100%;height:100%;background:url(gem-pots-art/back.webp) 0 0/100% 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 2.5%,#000 97.5%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 2.5%,#000 97.5%,transparent);mask-composite:intersect}
+.rays{position:absolute;left:50%;top:40%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.045) 0 6deg,transparent 6deg 18deg);-webkit-mask-image:radial-gradient(closest-side,transparent 12%,#000 26%,transparent 80%);mask-image:radial-gradient(closest-side,transparent 12%,#000 26%,transparent 80%);animation:spin 90s linear infinite;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+.home .hero{animation:bob 5s ease-in-out infinite;pointer-events:none}
+@keyframes bob{50%{transform:translateY(calc(-7*var(--s)))}}
+.bitArt{background:url(gem-pots-art/bits.webp) calc(var(--c)*-96*var(--s)) calc(var(--r)*-96*var(--s))/calc(480*var(--s)) calc(384*var(--s));pointer-events:none;animation:drift 5s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(calc(-2*var(--s)),calc(5*var(--s)))}to{transform:translate(calc(2*var(--s)),calc(-6*var(--s)))}}
+.bitArt.bee{animation:buzz 3.2s ease-in-out infinite}
+@keyframes buzz{0%,100%{transform:none}20%{transform:translate(calc(5*var(--s)),calc(-6*var(--s)))}45%{transform:translate(calc(-3*var(--s)),calc(-9*var(--s)))}70%{transform:translate(calc(-6*var(--s)),calc(3*var(--s)))}}
+.sparkle{position:absolute;color:#fff3c4;text-shadow:0 0 8px #ffd166;animation:twinkle 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes twinkle{0%,100%{opacity:.1;transform:scale(.7)}50%{opacity:.9;transform:scale(1.2)}}
+.home .art{display:flex;align-items:center;justify-content:center;padding:0;border-radius:calc(26*var(--s));background:0 0/100% 100% no-repeat;font-weight:700;white-space:nowrap;line-height:1}
+.home button.art{transition:transform .12s,filter .12s}
+.home button.art:hover{filter:brightness(1.07)}
+.home button.art:active{transform:scale(.96)}
+#homeLevel{background-image:url(gem-pots-art/level.webp);color:#fff;font-size:calc(25*var(--s));text-shadow:0 1px 3px rgba(40,8,70,.7)}
+#homeLevel.long{font-size:calc(22*var(--s))}
+#homePlay{background-image:url(gem-pots-art/play.webp);color:#3b2209;font-size:calc(46*var(--s));gap:calc(14*var(--s));filter:drop-shadow(0 calc(6*var(--s)) calc(10*var(--s)) rgba(25,10,60,.35))}
+#homePlay svg{width:calc(36*var(--s));height:calc(40*var(--s))}
+#homeMap{background-image:url(gem-pots-art/map.webp);color:#fff;font-size:calc(37*var(--s));padding-left:calc(70*var(--s));text-shadow:0 2px 4px rgba(40,14,100,.6)}
+.home .textlink{display:flex;align-items:center;justify-content:center;height:max(32px,calc(64*var(--s)));margin-top:calc(-.5*max(32px,64*var(--s)));padding:0;white-space:nowrap;background:none;color:#f3dfae;font-size:max(11px,calc(25*var(--s)));font-weight:600;text-decoration:underline;text-decoration-color:rgba(243,223,174,.6);text-decoration-thickness:1.5px;text-underline-offset:.35em}
+.home #reset{color:#dfeaf5;font-size:max(12px,calc(20*var(--s)));text-decoration-color:rgba(223,234,245,.5)}
 /* MAP */
 #map{overflow-y:auto;width:100%;height:100%;position:relative;background:radial-gradient(ellipse at 50% 100%,#3b1d63,#140b2e 70%)}
 #mapInner{position:relative;margin:0 auto;width:360px}
@@ -173,20 +190,40 @@ button.quiet{background:none;color:#d6cff5;font-size:.9rem;font-weight:600;text-
     <h1 id="title">Gem Pots</h1>
     <div class="sub" id="sub" hidden><span class="tag" id="typeTag"></span><span id="moves"></span></div>
   </div>
-  <span class="pill" id="coins">🪙 0</span>
+  <span class="pill" id="coins"></span>
   <button id="sound" class="icon" aria-label="Sound"></button>
   <button id="help" class="icon" aria-label="How to play" hidden>?</button>
 </header>
 
 <main id="home-screen" class="screen" hidden>
+  <div class="rays"></div>
   <div class="home">
-    <div class="logo">💎</div>
-    <h2>Gem Pots</h2>
-    <p id="homeLevel"></p>
-    <button id="homePlay" class="primary big">▶ Play</button>
-    <button id="homeMap">Level Map</button>
-    <button type="button" id="moreGames" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:underline;text-underline-offset:4px;color:#d6cff5;font-size:.9rem;font-weight:600">More Games</button>
-    <button id="reset" class="quiet" hidden>Reset progress</button>
+    <div class="homeBack"></div>
+    <span class="bitArt" style="--x:275;--y:153;--w:96;--h:96;--c:0;--r:0;animation-delay:-0.0s"></span>
+    <span class="bitArt" style="--x:397;--y:209;--w:96;--h:96;--c:1;--r:0;animation-delay:-1.7s"></span>
+    <span class="bitArt" style="--x:113;--y:302;--w:96;--h:96;--c:2;--r:0;animation-delay:-3.4s"></span>
+    <span class="bitArt bee" style="--x:85;--y:238;--w:96;--h:96;--c:3;--r:0;animation-delay:-0.1s"></span>
+    <span class="bitArt bee" style="--x:554;--y:265;--w:96;--h:96;--c:4;--r:0;animation-delay:-1.8s"></span>
+    <span class="bitArt" style="--x:49;--y:869;--w:96;--h:96;--c:0;--r:1;animation-delay:-3.5s"></span>
+    <span class="bitArt" style="--x:-10;--y:953;--w:96;--h:96;--c:1;--r:1;animation-delay:-0.2s"></span>
+    <span class="bitArt" style="--x:64;--y:1018;--w:96;--h:96;--c:2;--r:1;animation-delay:-1.9s"></span>
+    <span class="bitArt" style="--x:498;--y:829;--w:96;--h:96;--c:3;--r:1;animation-delay:-3.6s"></span>
+    <span class="bitArt" style="--x:602;--y:844;--w:96;--h:96;--c:4;--r:1;animation-delay:-0.3s"></span>
+    <span class="bitArt" style="--x:623;--y:955;--w:96;--h:96;--c:0;--r:2;animation-delay:-2.0s"></span>
+    <span class="bitArt" style="--x:542;--y:1027;--w:96;--h:96;--c:1;--r:2;animation-delay:-3.7s"></span>
+    <span class="bitArt bee" style="--x:57;--y:1140;--w:96;--h:96;--c:2;--r:2;animation-delay:-0.4s"></span>
+    <span class="bitArt" style="--x:49;--y:1236;--w:96;--h:96;--c:3;--r:2;animation-delay:-2.1s"></span>
+    <span class="bitArt" style="--x:139;--y:1274;--w:96;--h:96;--c:4;--r:2;animation-delay:-3.8s"></span>
+    <span class="bitArt" style="--x:475;--y:1232;--w:96;--h:96;--c:0;--r:3;animation-delay:-0.5s"></span>
+    <span class="bitArt" style="--x:621;--y:1209;--w:96;--h:96;--c:1;--r:3;animation-delay:-2.2s"></span>
+    <span class="bitArt" style="--x:546;--y:1278;--w:96;--h:96;--c:2;--r:3;animation-delay:-3.9s"></span>
+    <span class="bitArt bee" style="--x:574;--y:1129;--w:96;--h:96;--c:3;--r:3;animation-delay:-0.6s"></span>
+    <img class="hero" src="gem-pots-art/hero.webp" alt="Gem Pots" style="--x:48;--y:256;--w:646;--h:472" fetchpriority="high">
+    <p id="homeLevel" class="art" style="--x:212;--y:720;--w:312;--h:66"></p>
+    <button id="homePlay" class="art" style="--x:158;--y:912;--w:420;--h:144"><svg viewBox="0 0 36 40" aria-hidden="true"><path d="M3 3.500L33 20 3 36.500Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>Play</button>
+    <button id="homeMap" class="art" style="--x:202;--y:1068;--w:332;--h:118">Level Map</button>
+    <button type="button" id="moreGames" class="textlink" onclick="window.open('https://samar-1402.github.io/','_blank','noopener')" style="--x:288;--y:1229;--w:160">More Games</button>
+    <button id="reset" class="textlink" style="--x:268;--y:1300;--w:200" hidden>Reset progress</button>
   </div>
 </main>
 
@@ -423,7 +460,7 @@ function toast(msg){
 }
 
 function updateTop(){
-  $('coins').textContent='🪙 '+P.coins;
+  $('coins').innerHTML='<i class="coin"></i>'+P.coins;
   $('shufCost').textContent=SHUFFLE_COST;
 }
 
@@ -668,6 +705,7 @@ function applyPlayTheme(L){
 
 function show(s){
   screen=s;
+  document.body.classList.toggle('at-home',s==='home');
   $('home-screen').hidden=s!=='home';
   $('map-screen').hidden=s!=='map';
   $('play-screen').hidden=s!=='play';
@@ -686,24 +724,16 @@ function show(s){
   updateTop();
 }
 
-// Floating gems, sparkles and a slowly turning light burst behind the home screen
+// A few extra twinkles over the painted home screen
 function buildHomeBg(){
   const s=$('home-screen');
   if(s.dataset.built) return;
   s.dataset.built='1';
-  const rays=document.createElement('div'); rays.className='rays'; s.appendChild(rays);
-  for(let k=0;k<26;k++){
-    const d=document.createElement('div');
-    const sz=14+Math.random()*26, c=k%COLORS.length;
-    d.className='float gem s'+c;
-    d.style.cssText=`left:${Math.random()*100}%;top:100%;width:${sz}px;height:${sz}px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 10%,${COLORS[c]} 48%,rgba(0,0,0,.25) 100%);animation-duration:${12+Math.random()*16}s;animation-delay:${-Math.random()*20}s`;
-    s.appendChild(d);
-  }
-  for(let k=0;k<30;k++){
+  for(let k=0;k<16;k++){
     const d=document.createElement('div');
     d.className='sparkle'; d.textContent='✦';
-    d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${8+Math.random()*16}px;animation-delay:${-Math.random()*2.4}s`;
-    s.appendChild(d);
+    d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${7+Math.random()*11}px;animation-delay:${-Math.random()*2.4}s`;
+    s.insertBefore(d,s.querySelector('.home').nextSibling);
   }
 }
 
@@ -711,6 +741,7 @@ function showHome(){
   buildHomeBg();
   show('home');
   $('homeLevel').textContent='Next up: Level '+P.unlocked;
+  $('homeLevel').classList.toggle('long',P.unlocked>99);
   $('reset').hidden=P.unlocked===1&&!Object.keys(P.stars).length&&P.coins===START_COINS;
   snap();
 }
